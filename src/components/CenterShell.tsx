@@ -1,14 +1,15 @@
+import AccountMenu from "./AccountMenu";
 import BigLogo from "./BigLogo";
 import PageBackground from "./PageBackground";
 
-/** หน้าสำหรับผู้เข้าร่วม: พื้นส้ม โลโก้ หัวข้อ แล้วตามด้วยการ์ดเนื้อหา */
+/** หน้าสำหรับผู้เข้าร่วม: พื้นส้ม (โลโก้) หัวข้อ แล้วตามด้วยเนื้อหา — ใส่ account เพื่อแสดง Top bar พร้อมเมนูออกจากระบบ */
 export default function CenterShell({
-  title, subtitle, children,
-}: { title: string; subtitle?: string; children: React.ReactNode }) {
+  title, subtitle, children, account, showLogo = true,
+}: { title: string; subtitle?: string; children: React.ReactNode; account?: { email: string }; showLogo?: boolean }) {
   return (
-    <PageBackground>
-      <BigLogo size="md" />
-      <h1 className="mt-6 text-center text-3xl font-extrabold leading-tight">{title}</h1>
+    <PageBackground top={account ? <AccountMenu email={account.email} /> : undefined}>
+      {showLogo && <div className="mb-6"><BigLogo size="md" /></div>}
+      <h1 className="text-center text-3xl font-extrabold leading-tight">{title}</h1>
       {subtitle && <p className="mt-1 text-center text-white/90">{subtitle}</p>}
       <div className="mt-6 w-full text-ink">{children}</div>
     </PageBackground>

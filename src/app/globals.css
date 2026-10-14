@@ -93,3 +93,30 @@ select.field:invalid { color: #94a3b8; }
 .lbl {
   display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; line-height: 1.6; color: #475569;
 }
+
+/* ---------- บัตรรูปตั๋ว ---------- */
+.ticket { color: var(--ink); filter: drop-shadow(0 12px 24px rgb(80 30 0 / .25)); }
+.ticket-top, .ticket-bottom { position: relative; background: #fff; }
+.ticket-top {
+  border-radius: 24px 24px 0 0;
+  -webkit-mask: radial-gradient(circle 14px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 14px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 14px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 14px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+.ticket-bottom {
+  border-radius: 0 0 24px 24px;
+  -webkit-mask: radial-gradient(circle 14px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 14px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 14px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 14px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+/* เส้นปะรอยฉีกระหว่างหัวตั๋วกับส่วน QR */
+.ticket-top::after {
+  content: ""; position: absolute; left: 26px; right: 26px; bottom: 0;
+  border-top: 2px dashed #d8dde8;
+}
+
+/* ตัดลวดลายพื้นหลังที่ล้นขอบจอ โดยไม่ทำให้เป็นกล่องที่เลื่อนได้ (กันหน้าเลื่อนไปด้านข้าง) */
+.hero { overflow: clip; }
+html, body { overflow-x: clip; }
