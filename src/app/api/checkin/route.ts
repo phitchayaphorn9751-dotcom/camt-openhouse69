@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { requireRole } from "@/lib/auth";
+import { verifyPayload } from "@/lib/code";
+
+type Result =
+  | { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string }
+  | { status: "invalid" | "notfound" };
+
+/** เช็คอินด้วย QR (payload) หรือแมนนวล (participantId) — ต้องเป็นสตาฟเท่านั้น */
+export async function POST(req: Request) {
+  const role = await requireRole("staff");
+  if (!role) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+
+  const body = await req.json().catch(() => ({}));
+  const station = typeof body.station === "string" ? body.station.slice(0, 40) : null;
+  const sb = db();
+
+  let query = sb.from("participants").select("id, code, name, school, source");
+  let method: "qr" | "manual" = "qr";
+  if (typeof body.participantId === "string") {
+    method = "manual";
+    query = query.eq("id", body.participantId);
+  } else if (typeof body.payload === "string") {
+    const code = verifyPayload(body.payload);
+    if (!code) return NextResponse.json<Result>({ status: "invalid" });
+    query = query.eq("code", code);
+  } else {
+    return NextResponse.json({ error: "bad request" }, { status: 400 });
+  }
+
+  const { data: p } = await query.maybeSingle();
+  if (!p) return NextResponse.json<Result>({ status: "notfound" });
+
+  const info = { name: p.name, code: p.code, school: p.school, source: p.source };
+  const { data: ins, error } = await sb
+    .from("checkins")
+    .insert({ participant_id: p.id, station, staff: role, method })
+    .select("checked_in_at")
+    .single();
+
+  if (!error) return NextResponse.json<Result>({ status: "ok", ...info, at: ins.checked_in_at });
+
+  if (error.code === "23505") {
+    const { data: prev } = await sb.from("checkins").select("checked_in_at").eq("participant_id", p.id).single();
+    return NextResponse.json<Result>({ status: "duplicate", ...info, at: prev?.checked_in_at ?? "" });
+  }
+  return NextResponse.json({ error: "บันทึกไม่สำเร็จ" }, { status: 500 });
+}
