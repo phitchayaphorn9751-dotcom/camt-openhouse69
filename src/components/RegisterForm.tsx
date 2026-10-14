@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import SchoolAutocomplete from "./SchoolAutocomplete";
 
-const GRADES: Record<string, string[]> = {
+const GradeS: Record<string, string[]> = {
   "ประถมศึกษา": ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6"],
   "มัธยมศึกษาตอนต้น": ["ม.1", "ม.2", "ม.3"],
   "มัธยมศึกษาตอนปลาย": ["ม.4", "ม.5", "ม.6"],
@@ -39,28 +39,28 @@ export default function RegisterForm({ email }: { email: string }) {
   return (
     <form onSubmit={submit} className="card space-y-4 p-5">
       <div>
-        <label className="lbl">อีเมล / EMAIL (จากบัญชี Google)</label>
-        <input className="field text-muted" value={email} readOnly disabled />
+        <label className="lbl">อีเมล / Email (จากบัญชี Google)</label>
+        <input className="field" value={email} readOnly tabIndex={-1} />
       </div>
       <div>
-        <label className="lbl">ชื่อ-นามสกุล / FULL NAME *</label>
+        <label className="lbl">ชื่อ-นามสกุล / Full Name *</label>
         <input name="name" className="field" required minLength={2} autoComplete="name" />
       </div>
       <div>
-        <label className="lbl">เบอร์โทรศัพท์ / PHONE *</label>
+        <label className="lbl">เบอร์โทรศัพท์ / Phone *</label>
         <input name="phone" className="field" required inputMode="tel" autoComplete="tel" placeholder="08x-xxx-xxxx" />
       </div>
       <SchoolAutocomplete name="school" />
       <div>
-        <label className="lbl">ระดับชั้น / GRADE *</label>
+        <label className="lbl">ระดับชั้น / Grade *</label>
         <div className="grid grid-cols-2 gap-3">
           <select name="level" className="field" required value={level} onChange={(e) => setLevel(e.target.value)}>
-            <option value="" disabled>ระดับการศึกษา</option>
-            {Object.keys(GRADES).map((l) => <option key={l} value={l}>{l}</option>)}
+            <option value="" disabled>เลือกระดับ</option>
+            {Object.keys(GradeS).map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
-          <select name="grade" className="field" required={(GRADES[level] ?? []).length > 0} disabled={(GRADES[level] ?? []).length === 0} defaultValue="" key={level}>
-            <option value="" disabled>ชั้น / ปี</option>
-            {(GRADES[level] ?? []).map((g) => <option key={g} value={g}>{g}</option>)}
+          <select name="grade" className="field" required={(GradeS[level] ?? []).length > 0} disabled={(GradeS[level] ?? []).length === 0} defaultValue="" key={level}>
+            <option value="" disabled>เลือกชั้น/ปี</option>
+            {(GradeS[level] ?? []).map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
         </div>
       </div>

@@ -66,7 +66,7 @@ export default function SchoolAutocomplete({ name }: { name: string }) {
   return (
     <div ref={box} className="relative">
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <label className="lbl !mb-0">โรงเรียน / SCHOOL *</label>
+        <label className="lbl !mb-0">โรงเรียน / School *</label>
         <button type="button" onClick={toggleManual} className="text-sm font-bold text-brand underline">
           {manual ? "กลับไปค้นหาจากรายการ" : "ไม่พบโรงเรียนของฉัน"}
         </button>
