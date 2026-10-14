@@ -18,15 +18,18 @@
   --color-surface: var(--surface);
   --color-page: var(--page);
   --color-line: var(--line);
-  --font-sans: var(--font-thai), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-anuphan), var(--font-sarabun), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bai), var(--font-sarabun), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   background: var(--page);
   color: var(--ink);
-  font-family: var(--font-thai), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-anuphan), var(--font-sarabun), ui-sans-serif, system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
+
+h1, h2 { font-family: var(--font-bai), var(--font-sarabun), ui-sans-serif, system-ui, sans-serif; }
 
 .bg-brand-gradient {
   background: linear-gradient(135deg, var(--brand-from) 0%, #f47a20 55%, var(--brand-to) 100%);
@@ -48,7 +51,7 @@ body {
 }
 .field:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgb(241 90 36 / .15); background: #fff; }
 
-.card { background: var(--surface); border-radius: 1.5rem; box-shadow: 0 8px 30px rgb(30 42 68 / .08); }
+.card { color: var(--ink); background: var(--surface); border-radius: 1.5rem; box-shadow: 0 8px 30px rgb(30 42 68 / .08); }
 
 /* ---------- พื้นหลังตกแต่งหน้าแรก ---------- */
 .hero-grid {

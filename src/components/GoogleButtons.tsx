@@ -25,11 +25,11 @@ export function GoogleSignIn() {
   );
 }
 
-export function SignOut() {
+export function SignOut({ dark = false }: { dark?: boolean }) {
   const router = useRouter();
   return (
     <button
-      className="mt-4 w-full text-sm font-bold text-muted underline"
+      className={`mt-4 w-full text-sm font-bold underline ${dark ? "text-muted" : "text-white/90"}`}
       onClick={async () => { await browserClient().auth.signOut(); router.replace("/"); router.refresh(); }}
     >
       ออกจากระบบ

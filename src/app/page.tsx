@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import BigLogo from "@/components/BigLogo";
+import PageBackground from "@/components/PageBackground";
 import { GoogleSignIn } from "@/components/GoogleButtons";
 import { getMe } from "@/lib/me";
 
@@ -12,22 +13,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   const sp = await searchParams;
   return (
-    <main className="bg-brand-gradient hero relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 py-10 text-center text-white">
-      <div className="hero-grid" aria-hidden />
-      <div className="hero-blob hero-blob-a" aria-hidden />
-      <div className="hero-blob hero-blob-b" aria-hidden />
-      <div className="hero-ring hero-ring-a" aria-hidden />
-      <div className="hero-ring hero-ring-b" aria-hidden />
-
-      <div className="relative flex w-full max-w-sm flex-col items-center">
-        <BigLogo />
-        <h1 className="mt-8 text-4xl font-extrabold leading-tight">CAMT Openhouse69</h1>
-
-        <div className="card mt-8 w-full space-y-3 p-5 text-ink">
-          {sp.error && <p className="text-sm font-bold text-red-600">เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่</p>}
-          <GoogleSignIn />
-        </div>
+    <PageBackground>
+      <BigLogo />
+      <h1 className="mt-8 text-center text-4xl font-extrabold leading-tight">CAMT Openhouse69</h1>
+      <div className="card mt-8 w-full space-y-3 p-5">
+        {sp.error && <p className="text-center text-sm font-bold text-red-600">เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่</p>}
+        <GoogleSignIn />
       </div>
-    </main>
+    </PageBackground>
   );
 }
