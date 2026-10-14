@@ -43,7 +43,7 @@ export default function SchoolAutocomplete({ name }: { name: string }) {
         const r = await fetch(`/api/schools/search?q=${encodeURIComponent(q)}`);
         const data: School[] = await r.json();
         if (mine !== seq.current) return; // ข้ามผลลัพธ์ของคำค้นเก่า
-        setResults(data); setOpen(data.length > 0);
+        setResults(data); setOpen(true);
       } catch { setResults([]); setOpen(false); }
     }, 200);
   }
@@ -75,8 +75,8 @@ export default function SchoolAutocomplete({ name }: { name: string }) {
         ref={input} className="field" type="text" required autoComplete="off" role="combobox"
         aria-controls="school-listbox" aria-expanded={open} aria-autocomplete="list"
         value={text} onChange={(e) => change(e.target.value)} onKeyDown={onKey}
-        onFocus={() => results.length > 0 && setOpen(true)}
-        placeholder={manual ? "พิมพ์ชื่อโรงเรียนของคุณ" : "พิมพ์เพื่อค้นหาชื่อโรงเรียน..."}
+        onFocus={() => text.trim() && !picked && !manual && setOpen(true)}
+        placeholder={manual ? "พิมพ์ชื่อโรงเรียนของคุณ (ไทย/อังกฤษ)" : "พิมพ์เพื่อค้นหาชื่อโรงเรียน..."}
       />
       <input type="hidden" name={name} value={text} />
       {open && (
@@ -85,12 +85,21 @@ export default function SchoolAutocomplete({ name }: { name: string }) {
             <li
               key={`${s.name}-${s.province}`} role="option" aria-selected={i === hi}
               onPointerDown={(e) => { e.preventDefault(); pick(s); }} onMouseEnter={() => setHi(i)}
-              className={`cursor-pointer border-b border-line px-4 py-3 text-[14px] last:border-b-0 ${i === hi ? "bg-orange-50" : ""}`}
+              className={`cursor-pointer border-b border-line px-4 py-3 text-[14px] ${i === hi ? "bg-orange-50" : ""}`}
             >
               {s.name}
               {s.province && <span className="ml-1.5 text-muted">({s.province})</span>}
             </li>
           ))}
+          {text.trim() && (
+            <li
+              role="option" aria-selected={false}
+              onPointerDown={(e) => { e.preventDefault(); pick({ name: text.trim(), province: "" }); }}
+              className="cursor-pointer px-4 py-3 text-[14px] font-medium text-brand"
+            >
+              ใช้ “{text.trim()}” เป็นชื่อโรงเรียน
+            </li>
+          )}
         </ul>
       )}
     </div>
