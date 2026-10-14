@@ -67,7 +67,7 @@ export default function SchoolAutocomplete({ name }: { name: string }) {
     <div ref={box} className="relative">
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
         <label className="lbl !mb-0">โรงเรียน / School *</label>
-        <button type="button" onClick={toggleManual} className="text-sm font-bold text-brand underline">
+        <button type="button" onClick={toggleManual} className="text-[13px] font-semibold text-brand underline">
           {manual ? "กลับไปค้นหาจากรายการ" : "ไม่พบโรงเรียนของฉัน"}
         </button>
       </div>
@@ -85,7 +85,7 @@ export default function SchoolAutocomplete({ name }: { name: string }) {
             <li
               key={`${s.name}-${s.province}`} role="option" aria-selected={i === hi}
               onPointerDown={(e) => { e.preventDefault(); pick(s); }} onMouseEnter={() => setHi(i)}
-              className={`cursor-pointer border-b border-line px-4 py-3 text-[15px] last:border-b-0 ${i === hi ? "bg-orange-50" : ""}`}
+              className={`cursor-pointer border-b border-line px-4 py-3 text-[14px] last:border-b-0 ${i === hi ? "bg-orange-50" : ""}`}
             >
               {s.name}
               {s.province && <span className="ml-1.5 text-muted">({s.province})</span>}
