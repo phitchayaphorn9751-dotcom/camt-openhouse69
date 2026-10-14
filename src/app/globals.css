@@ -49,3 +49,31 @@ body {
 .field:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgb(241 90 36 / .15); background: #fff; }
 
 .card { background: var(--surface); border-radius: 1.5rem; box-shadow: 0 8px 30px rgb(30 42 68 / .08); }
+
+/* ---------- พื้นหลังตกแต่งหน้าแรก ---------- */
+.hero-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgb(255 255 255 / .09) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / .09) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 80%);
+}
+.hero-blob {
+  position: absolute; border-radius: 9999px; filter: blur(60px); pointer-events: none;
+  animation: drift 14s ease-in-out infinite alternate;
+}
+.hero-blob-a { width: 20rem; height: 20rem; top: -6rem; left: -6rem; background: rgb(255 255 255 / .28); }
+.hero-blob-b { width: 22rem; height: 22rem; bottom: -8rem; right: -7rem; background: rgb(120 20 0 / .28); animation-delay: -6s; }
+.hero-ring {
+  position: absolute; border-radius: 9999px; pointer-events: none;
+  border: 2px solid rgb(255 255 255 / .22);
+}
+.hero-ring-a { width: 26rem; height: 26rem; top: -9rem; right: -9rem; box-shadow: 0 0 0 3rem rgb(255 255 255 / .06); }
+.hero-ring-b { width: 18rem; height: 18rem; bottom: 3rem; left: -8rem; box-shadow: 0 0 0 2rem rgb(255 255 255 / .05); }
+
+@keyframes drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(2rem, 1.5rem, 0) scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) { .hero-blob { animation: none; } }
