@@ -9,7 +9,7 @@ export function GoogleSignIn() {
     setBusy(true);
     await browserClient().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${location.origin}/auth/callback?next=/my`, queryParams: { prompt: "select_account" } },
+      options: { redirectTo: `${location.origin}/auth/callback?next=/`, queryParams: { prompt: "select_account" } },
     });
   }
   return (
@@ -30,7 +30,7 @@ export function SignOut() {
   return (
     <button
       className="mt-4 w-full text-sm font-bold text-muted underline"
-      onClick={async () => { await browserClient().auth.signOut(); router.refresh(); }}
+      onClick={async () => { await browserClient().auth.signOut(); router.replace("/"); router.refresh(); }}
     >
       ออกจากระบบ
     </button>
