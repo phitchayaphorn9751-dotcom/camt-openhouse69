@@ -9,6 +9,7 @@ const schema = z.object({
   name: z.string().trim().min(2).max(120),
   phone: z.string().trim().regex(/^[0-9+\-\s]{9,15}$/),
   school: z.string().trim().max(160).optional(),
+  level: z.string().trim().max(20).optional(),
   consent: z.literal(true),
   website: z.string().max(0).optional(), // honeypot สำหรับบอท
 });
@@ -41,6 +42,7 @@ export async function POST(req: Request) {
     const code = generateCode();
     const { error } = await sb.from("participants").insert({
       code, name: d.name, email, email_key: key, phone, school: d.school || null, source: "walkin",
+      extra: d.level ? { level: d.level } : {},
     });
     if (!error) return NextResponse.json({ code });
     if (error.code !== "23505") break; // ชนรหัสซ้ำ → สุ่มใหม่ ส่วน error อื่นหยุด

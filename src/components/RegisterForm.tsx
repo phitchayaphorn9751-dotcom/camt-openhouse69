@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import SchoolAutocomplete from "./SchoolAutocomplete";
 
 export default function RegisterForm({ email }: { email: string }) {
   const router = useRouter();
@@ -14,7 +15,7 @@ export default function RegisterForm({ email }: { email: string }) {
     const r = await fetch("/api/register", {
       method: "POST",
       body: JSON.stringify({
-        name: f.get("name"), phone: f.get("phone"), school: f.get("school") || "",
+        name: f.get("name"), phone: f.get("phone"), school: f.get("school") || "", level: f.get("level") || "",
         consent: f.get("consent") === "on", website: f.get("website") || "",
       }),
     });
@@ -39,8 +40,15 @@ export default function RegisterForm({ email }: { email: string }) {
         <input name="phone" className="field" required inputMode="tel" autoComplete="tel" placeholder="08x-xxx-xxxx" />
       </div>
       <div>
-        <label className="mb-1 block text-sm font-bold">โรงเรียน / ระดับชั้น</label>
-        <input name="school" className="field" />
+        <label className="mb-1 block text-sm font-bold">โรงเรียน</label>
+        <SchoolAutocomplete name="school" />
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-bold">ระดับชั้น</label>
+        <select name="level" className="field" defaultValue="">
+          <option value="">เลือกระดับชั้น</option>
+          {["ม.1","ม.2","ม.3","ม.4","ม.5","ม.6","ปวช.","ปวส.","อุดมศึกษา","อื่นๆ"].map((l) => <option key={l} value={l}>{l}</option>)}
+        </select>
       </div>
       <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <label className="flex items-start gap-3 text-sm text-muted">
