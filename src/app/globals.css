@@ -80,3 +80,9 @@ h1, h2 { font-family: var(--font-bai), var(--font-sarabun), ui-sans-serif, syste
   to   { transform: translate3d(2rem, 1.5rem, 0) scale(1.12); }
 }
 @media (prefers-reduced-motion: reduce) { .hero-blob { animation: none; } }
+
+/* ป้ายกำกับฟอร์มแบบสองภาษา เช่น "ชื่อ / NAME *" */
+.lbl {
+  display: block; margin-bottom: .35rem; font-size: .8rem; font-weight: 700;
+  letter-spacing: .03em; color: var(--muted);
+}

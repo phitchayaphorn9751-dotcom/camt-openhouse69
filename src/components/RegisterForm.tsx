@@ -3,10 +3,21 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import SchoolAutocomplete from "./SchoolAutocomplete";
 
+const GRADES: Record<string, string[]> = {
+  "ประถมศึกษา": ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6"],
+  "มัธยมศึกษาตอนต้น": ["ม.1", "ม.2", "ม.3"],
+  "มัธยมศึกษาตอนปลาย": ["ม.4", "ม.5", "ม.6"],
+  "ปวช.": ["ปวช.1", "ปวช.2", "ปวช.3"],
+  "ปวส./อนุปริญญา": ["ปีที่ 1", "ปีที่ 2"],
+  "ปริญญาตรี": ["ปีที่ 1", "ปีที่ 2", "ปีที่ 3", "ปีที่ 4", "ปีที่ 5+"],
+  "อื่นๆ": [],
+};
+
 export default function RegisterForm({ email }: { email: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [level, setLevel] = useState("");
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -15,7 +26,7 @@ export default function RegisterForm({ email }: { email: string }) {
     const r = await fetch("/api/register", {
       method: "POST",
       body: JSON.stringify({
-        name: f.get("name"), phone: f.get("phone"), school: f.get("school") || "", level: f.get("level") || "",
+        name: f.get("name"), phone: f.get("phone"), school: f.get("school") || "", level: f.get("level") || "", grade: f.get("grade") || "",
         consent: f.get("consent") === "on", website: f.get("website") || "",
       }),
     });
@@ -28,27 +39,30 @@ export default function RegisterForm({ email }: { email: string }) {
   return (
     <form onSubmit={submit} className="card space-y-4 p-5">
       <div>
-        <label className="mb-1 block text-sm font-bold">อีเมล (จากบัญชี Google)</label>
+        <label className="lbl">อีเมล / EMAIL (จากบัญชี Google)</label>
         <input className="field text-muted" value={email} readOnly disabled />
       </div>
       <div>
-        <label className="mb-1 block text-sm font-bold">ชื่อ-นามสกุล *</label>
+        <label className="lbl">ชื่อ-นามสกุล / FULL NAME *</label>
         <input name="name" className="field" required minLength={2} autoComplete="name" />
       </div>
       <div>
-        <label className="mb-1 block text-sm font-bold">เบอร์โทรศัพท์ *</label>
+        <label className="lbl">เบอร์โทรศัพท์ / PHONE *</label>
         <input name="phone" className="field" required inputMode="tel" autoComplete="tel" placeholder="08x-xxx-xxxx" />
       </div>
+      <SchoolAutocomplete name="school" />
       <div>
-        <label className="mb-1 block text-sm font-bold">โรงเรียน</label>
-        <SchoolAutocomplete name="school" />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-bold">ระดับชั้น</label>
-        <select name="level" className="field" defaultValue="">
-          <option value="">เลือกระดับชั้น</option>
-          {["ม.1","ม.2","ม.3","ม.4","ม.5","ม.6","ปวช.","ปวส.","อุดมศึกษา","อื่นๆ"].map((l) => <option key={l} value={l}>{l}</option>)}
-        </select>
+        <label className="lbl">ระดับชั้น / GRADE *</label>
+        <div className="grid grid-cols-2 gap-3">
+          <select name="level" className="field" required value={level} onChange={(e) => setLevel(e.target.value)}>
+            <option value="" disabled>ระดับการศึกษา</option>
+            {Object.keys(GRADES).map((l) => <option key={l} value={l}>{l}</option>)}
+          </select>
+          <select name="grade" className="field" required={(GRADES[level] ?? []).length > 0} disabled={(GRADES[level] ?? []).length === 0} defaultValue="" key={level}>
+            <option value="" disabled>ชั้น / ปี</option>
+            {(GRADES[level] ?? []).map((g) => <option key={g} value={g}>{g}</option>)}
+          </select>
+        </div>
       </div>
       <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <label className="flex items-start gap-3 text-sm text-muted">
