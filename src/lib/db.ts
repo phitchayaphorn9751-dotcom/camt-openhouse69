@@ -7,9 +7,9 @@ let client: SupabaseClient<any, "public", any> | null = null;
 /** ใช้ฝั่งเซิร์ฟเวอร์เท่านั้น (service role ข้าม RLS) */
 export function db() {
   if (!client) {
-    const url = process.env.SUPABASE_URL;
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !key) throw new Error("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY is not set");
+    if (!url || !key) throw new Error("NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY is not set");
     client = createClient(url, key, { auth: { persistSession: false } });
   }
   return client;

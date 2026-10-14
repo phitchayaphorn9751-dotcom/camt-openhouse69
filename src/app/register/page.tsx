@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import Shell from "@/components/Shell";
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const prefillEmail = useSearchParams().get("email") ?? "";
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -34,7 +36,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <Shell title="ลงทะเบียนหน้างาน" subtitle="กรอกข้อมูลเพื่อรับ QR Code แล้วแสดงให้เจ้าหน้าที่สแกน">
+    <>
       <form onSubmit={submit} className="card space-y-4 p-5">
         <div>
           <label className="mb-1 block text-sm font-bold">ชื่อ-นามสกุล *</label>
@@ -46,7 +48,7 @@ export default function RegisterPage() {
         </div>
         <div>
           <label className="mb-1 block text-sm font-bold">อีเมล (ไม่บังคับ)</label>
-          <input name="email" type="email" className="field" autoComplete="email" placeholder="รับสำเนา QR ทางอีเมล" />
+          <input name="email" type="email" className="field" autoComplete="email" defaultValue={prefillEmail} placeholder="รับสำเนา QR ทางอีเมล" />
         </div>
         <div>
           <label className="mb-1 block text-sm font-bold">โรงเรียน / ระดับชั้น</label>
@@ -60,6 +62,14 @@ export default function RegisterPage() {
         {err && <p className="text-sm font-bold text-red-600">{err}</p>}
         <button className="btn w-full" disabled={busy}>{busy ? "กำลังบันทึก..." : "ลงทะเบียนและรับ QR"}</button>
       </form>
+    </>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Shell title="ลงทะเบียนหน้างาน" subtitle="กรอกข้อมูลเพื่อรับ QR Code แล้วแสดงให้เจ้าหน้าที่สแกน">
+      <Suspense><RegisterForm /></Suspense>
     </Shell>
   );
 }

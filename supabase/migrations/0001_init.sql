@@ -5,7 +5,8 @@ create table if not exists participants (
   id          uuid primary key default gen_random_uuid(),
   code        text not null unique,
   name        text not null,
-  email       text,
+  email       text,                   -- เก็บเป็นตัวพิมพ์เล็กเสมอ
+  email_key   text,                   -- อีเมลที่ normalize แล้ว (Gmail ตัดจุด/+tag) ใช้จับคู่ตอนล็อกอิน Google
   phone       text,
   school      text,
   source      text not null default 'form' check (source in ('form','walkin','admin')),
@@ -13,7 +14,8 @@ create table if not exists participants (
   extra       jsonb not null default '{}'::jsonb,
   created_at  timestamptz not null default now()
 );
-create index if not exists participants_email_idx on participants (lower(email));
+create index if not exists participants_email_idx on participants (email);
+create index if not exists participants_email_key_idx on participants (email_key);
 create index if not exists participants_phone_idx on participants (phone);
 
 -- participant_id เป็น UNIQUE: เช็คอินได้ครั้งเดียว แม้สแกนพร้อมกันหลายจุด
