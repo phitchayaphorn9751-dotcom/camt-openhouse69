@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
-import Shell from "@/components/Shell";
+import Logo from "@/components/Logo";
 import { GoogleSignIn } from "@/components/GoogleButtons";
 import { getMe } from "@/lib/me";
 
@@ -13,17 +12,20 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   const sp = await searchParams;
   return (
-    <Shell title="CAMT Openhouse69" subtitle="เข้าสู่ระบบด้วย Gmail เพื่อดู QR Code หรือลงทะเบียน">
-      <div className="card space-y-4 p-5">
-        {sp.error && <p className="text-center text-sm font-bold text-red-600">เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่</p>}
-        <GoogleSignIn />
-        <p className="text-center text-sm text-muted">
-          สมัครล่วงหน้าไว้แล้ว ให้ใช้ Gmail เดียวกับที่กรอกในใบสมัคร ถ้ายังไม่ได้สมัคร ระบบจะพาไปลงทะเบียนต่อ
-        </p>
-        <Link href="/login" className="block pt-1 text-center text-sm font-bold text-muted underline">
-          เจ้าหน้าที่เข้าสู่ระบบ
-        </Link>
+    <main className="bg-brand-gradient flex min-h-dvh flex-col items-center justify-center px-6 py-10 text-center text-white">
+      <div className="flex w-full max-w-sm flex-col items-center">
+        <Logo light />
+        <h1 className="mt-10 text-4xl font-extrabold leading-tight">CAMT Openhouse69</h1>
+        <p className="mt-2 text-white/90">เข้าสู่ระบบด้วย Gmail เพื่อดู QR Code หรือลงทะเบียน</p>
+
+        <div className="card mt-8 w-full space-y-4 p-5 text-ink">
+          {sp.error && <p className="text-sm font-bold text-red-600">เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่</p>}
+          <GoogleSignIn />
+          <p className="text-sm text-muted">
+            สมัครล่วงหน้าไว้แล้ว ให้ใช้ Gmail เดียวกับที่กรอกในใบสมัคร ถ้ายังไม่ได้สมัคร ระบบจะพาไปลงทะเบียนต่อ
+          </p>
+        </div>
       </div>
-    </Shell>
+    </main>
   );
 }

@@ -9,7 +9,7 @@ export default function Logo({ light = false }: { light?: boolean }) {
       >
         LOGO
       </div>
-      <div className={`leading-tight ${light ? "text-white" : "text-ink"}`}>
+      <div className={`text-left leading-tight ${light ? "text-white" : "text-ink"}`}>
         <div className="text-[11px] opacity-80">College of Arts, Media and Technology</div>
         <div className="text-base font-extrabold">CAMT Openhouse69</div>
       </div>
