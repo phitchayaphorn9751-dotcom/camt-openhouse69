@@ -7,6 +7,7 @@ const ITEMS: { href: string; label: string; short: string; icon: IconName; admin
   { href: "/admin", label: "Dashboard", short: "Dashboard", icon: "dashboard", adminOnly: true },
   { href: "/participants", label: "รายชื่อ / เช็คอิน", short: "รายชื่อ", icon: "users" },
   { href: "/scan", label: "จุดเช็คอิน (Check-In)", short: "เช็คอิน", icon: "scan" },
+  { href: "/admin/import", label: "นำเข้าผู้สมัคร", short: "นำเข้า", icon: "upload", adminOnly: true },
 ];
 
 /** เดสก์ท็อป: Sidebar สีขาวด้านซ้าย / มือถือ: แถบเมนูด้านล่าง (bottom bar) */
