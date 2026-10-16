@@ -23,7 +23,7 @@ export default function AdminShell({
           <div className="rounded-xl border border-line bg-white px-4 py-2 text-[14px] font-semibold">CAMT Nextopia</div>
         </div>
 
-        <main className="mx-auto w-full max-w-7xl space-y-4 px-4 pb-28 pt-5 md:space-y-5 md:px-8 md:pt-7 lg:pb-8">
+        <main className="mx-auto w-full max-w-7xl space-y-4 px-4 pb-36 pt-5 md:space-y-5 md:px-8 md:pt-7 lg:pb-8">
           <section className="flex flex-wrap items-center justify-between gap-4 py-1">
             <div className="flex items-center gap-4">
               <div className="bg-brand-gradient grid h-12 w-12 shrink-0 place-items-center rounded-xl text-white shadow-md shadow-orange-500/25">

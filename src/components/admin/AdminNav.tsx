@@ -66,27 +66,45 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
         </div>
       </header>
 
-      {/* Bottom bar (มือถือ/แท็บเล็ต) */}
-      <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(30_42_68/.06)] lg:hidden"
-        aria-label="เมนูหลัก"
-      >
-        <div className="mx-auto flex max-w-xl">
-          {items.map((i) => (
-            <Link
-              key={i.href} href={i.href}
-              className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-semibold ${isActive(i.href) ? "text-brand" : "text-muted"}`}
+      {/* Bottom bar (มือถือ/แท็บเล็ต): แคปซูลลอยเหมือนฝั่งผู้เข้าร่วม */}
+      <div className="lg:hidden">
+        <nav
+          aria-label="เมนูหลัก"
+          style={{ position: "fixed", left: 0, right: 0, bottom: "calc(12px + env(safe-area-inset-bottom))", zIndex: 40, display: "flex", justifyContent: "center", padding: "0 12px", pointerEvents: "none" }}
+        >
+          <div
+            style={{
+              pointerEvents: "auto", width: "100%", maxWidth: 480, display: "flex", gap: 2, padding: 8, borderRadius: 32,
+              background: "rgba(255,255,255,.9)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
+              border: "1px solid rgba(255,255,255,.8)", boxShadow: "0 12px 32px rgba(70,30,10,.28)",
+            }}
+          >
+            {items.map((i) => {
+              const on = isActive(i.href);
+              return (
+                <Link
+                  key={i.href} href={i.href} aria-current={on ? "page" : undefined}
+                  style={{
+                    flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "9px 2px 8px",
+                    borderRadius: 26, color: on ? "#f15a24" : "#5b6785", background: on ? "#fde8df" : "transparent",
+                    fontSize: 11, fontWeight: on ? 800 : 600, textDecoration: "none", whiteSpace: "nowrap",
+                  }}
+                >
+                  <Icon name={i.icon} size={24} />
+                  {i.short}
+                </Link>
+              );
+            })}
+            <button
+              onClick={logout}
+              style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "9px 2px 8px", borderRadius: 26, color: "#dc2626", background: "transparent", fontSize: 11, fontWeight: 600, border: 0 }}
             >
-              <Icon name={i.icon} size={22} />
-              {i.short}
-            </Link>
-          ))}
-          <button onClick={logout} className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-semibold text-red-600">
-            <Icon name="logout" size={22} />
-            ออก
-          </button>
-        </div>
-      </nav>
+              <Icon name="logout" size={24} />
+              ออก
+            </button>
+          </div>
+        </nav>
+      </div>
     </>
   );
 }
