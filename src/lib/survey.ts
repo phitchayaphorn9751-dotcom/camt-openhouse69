@@ -33,7 +33,7 @@ export const DEFAULT_SURVEY: Survey = {
   description: "ขอบคุณที่มาร่วมงาน CAMT Openhouse69 กรุณาตอบแบบประเมินเพื่อรับตั๋วแลกของรางวัล",
   questions: [
     { id: "q_overall", type: "rating", label: "ความพึงพอใจโดยรวมต่องาน", required: true },
-    { id: "q_like", type: "multi", label: "กิจกรรมที่ชอบมากที่สุด (เลือกได้หลายข้อ)", required: false, options: ["ชมนิทรรศการ", "ลองเล่นเกม/เทคโนโลยี", "พูดคุยกับรุ่นพี่และอาจารย์", "กิจกรรมบนเวที"] },
+    { id: "q_like", type: "multi", label: "กิจกรรมที่ชอบมากที่สุด", required: false, options: ["ชมนิทรรศการ", "ลองเล่นเกม/เทคโนโลยี", "พูดคุยกับรุ่นพี่และอาจารย์", "กิจกรรมบนเวที"] },
     { id: "q_interest", type: "single", label: "สนใจเข้าศึกษาต่อที่ CAMT หรือไม่", required: true, options: ["สนใจมาก", "สนใจ", "ยังไม่แน่ใจ", "ไม่สนใจ"] },
     { id: "q_comment", type: "text", label: "ข้อเสนอแนะเพิ่มเติม", required: false },
   ],

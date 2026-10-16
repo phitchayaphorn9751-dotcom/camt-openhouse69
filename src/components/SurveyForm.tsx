@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Mark, TypeHint } from "@/components/Mark";
 import type { Answers, Survey } from "@/lib/survey";
 
 /** แบบประเมินฝั่งผู้ใช้: ให้ดาว / เลือกข้อเดียว / เลือกหลายข้อ / ข้อความ */
@@ -41,6 +42,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
       {survey.questions.map((q, i) => (
         <section key={q.id} className="card p-4">
           <p className="font-semibold leading-snug">{i + 1}. {q.label}{q.required && <span className="text-red-500"> *</span>}</p>
+          <TypeHint type={q.type} />
 
           {q.type === "rating" && (
             <div className="mt-3 flex justify-between gap-1" role="radiogroup" aria-label={q.label}>
@@ -60,9 +62,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
             <div className="mt-3 space-y-2">
               {(q.options ?? []).map((o) => (
                 <button key={o} type="button" onClick={() => set(q.id, o)} className={chip(a[q.id] === o)}>
-                  <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${a[q.id] === o ? "border-brand" : "border-[#c5cddb]"}`}>
-                    {a[q.id] === o && <span className="h-2.5 w-2.5 rounded-full bg-brand" />}
-                  </span>
+                  <Mark kind="single" checked={a[q.id] === o} />
                   {o}
                 </button>
               ))}
@@ -75,7 +75,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
                 const on = ((a[q.id] as string[] | undefined) ?? []).includes(o);
                 return (
                   <button key={o} type="button" onClick={() => toggle(q.id, o)} className={chip(on)}>
-                    <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 text-[12px] leading-none text-white ${on ? "border-brand bg-brand" : "border-[#c5cddb]"}`}>{on && "✓"}</span>
+                    <Mark kind="multi" checked={on} />
                     {o}
                   </button>
                 );

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import PageBackground from "@/components/PageBackground";
 import SurveyForm from "@/components/SurveyForm";
 import { QUESTION_TYPES, TYPE_LABEL, type Question, type QuestionType, type Survey } from "@/lib/survey";
+import { Mark, TypeHint } from "@/components/Mark";
 import Icon from "./Icon";
 
 const newId = () => `q_${Math.random().toString(36).slice(2, 8)}`;
@@ -28,7 +29,8 @@ function AutoTextarea({ value, onChange, className, placeholder, maxLength }: {
   return (
     <textarea
       ref={ref} rows={1} value={value} maxLength={maxLength} placeholder={placeholder}
-      className={`${className ?? ""} resize-none overflow-hidden`}
+      style={{ display: "block", width: "100%", resize: "none", overflow: "hidden" }}
+      className={className}
       onChange={(e) => onChange(e.target.value.replace(/\n/g, " "))}
     />
   );
@@ -134,7 +136,7 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
     const setOpts = (next: string[]) => patch(q.id, { options: next });
     return (
       <div key={oi} className="group flex items-center gap-3">
-        <span className={`h-[18px] w-[18px] shrink-0 border-2 border-[#b8c0d0] ${q.type === "multi" ? "rounded-[4px]" : "rounded-full"}`} />
+        <Mark kind={q.type === "multi" ? "multi" : "single"} />
         <input
           className="gf-input" value={opts[oi]} placeholder={`ตัวเลือกที่ ${oi + 1}`} autoFocus={oi === opts.length - 1 && opts[oi] === "" && oi > 0}
           onChange={(e) => setOpts(opts.map((o, k) => (k === oi ? e.target.value : o)))}
@@ -240,7 +242,7 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
                           <>
                             {(q.options ?? []).map((_, oi) => optionRow(q, oi))}
                             <div className="flex items-center gap-3">
-                              <span className={`h-[18px] w-[18px] shrink-0 border-2 border-dashed border-[#d5dbe6] ${q.type === "multi" ? "rounded-[4px]" : "rounded-full"}`} />
+                              <Mark kind={q.type === "multi" ? "multi" : "single"} dashed />
                               <button onClick={() => patch(q.id, { options: [...(q.options ?? []), ""] })} className="py-2 text-[14px] font-semibold text-brand hover:underline">เพิ่มตัวเลือก</button>
                             </div>
                           </>
@@ -272,10 +274,11 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
                   ) : (
                     <div className="pointer-events-none">
                       <p className="font-semibold leading-snug">{i + 1}. {q.label || <span className="text-muted">คำถามที่ยังไม่มีชื่อ</span>}{q.required && <span className="text-red-500"> *</span>}</p>
+                      <TypeHint type={q.type} />
                       <div className="mt-3 space-y-2 text-[14px]">
                         {needsOptions(q.type) && (q.options ?? []).filter(Boolean).map((o, k) => (
                           <div key={k} className="flex items-center gap-3">
-                            <span className={`h-[18px] w-[18px] shrink-0 border-2 border-[#c5cddb] ${q.type === "multi" ? "rounded-[4px]" : "rounded-full"}`} />{o}
+                            <Mark kind={q.type === "multi" ? "multi" : "single"} />{o}
                           </div>
                         ))}
                         {q.type === "rating" && <div className="flex gap-1 text-2xl text-[#d5dbe6]">{"★★★★★"}</div>}

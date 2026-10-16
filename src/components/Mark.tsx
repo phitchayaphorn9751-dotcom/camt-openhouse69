@@ -1,0 +1,36 @@
+import type { QuestionType } from "@/lib/survey";
+
+const ORANGE = "#f15a24";
+
+/** สัญลักษณ์ตัวเลือก: วงกลม = เลือกได้ข้อเดียว / สี่เหลี่ยม = เลือกได้หลายข้อ (ใช้สไตล์ในตัว เห็นชัดเจนเสมอ) */
+export function Mark({ kind, checked = false, dashed = false, size = 20 }: { kind: "single" | "multi"; checked?: boolean; dashed?: boolean; size?: number }) {
+  return (
+    <span
+      aria-hidden
+      style={{
+        display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+        width: size, height: size, boxSizing: "border-box",
+        border: `2px ${dashed ? "dashed" : "solid"} ${checked ? ORANGE : dashed ? "#d5dbe6" : "#8e98ad"}`,
+        borderRadius: kind === "multi" ? Math.max(2, Math.round(size * 0.2)) : 999,
+        background: checked && kind === "multi" ? ORANGE : "#fff",
+        color: "#fff", fontSize: size * 0.62, lineHeight: 1, fontWeight: 800,
+      }}
+    >
+      {checked && (kind === "multi" ? "✓" : <span style={{ width: size * 0.48, height: size * 0.48, borderRadius: 999, background: ORANGE }} />)}
+    </span>
+  );
+}
+
+/** คำกำกับใต้คำถาม: บอกชัดว่าเลือกได้กี่ข้อ */
+export function TypeHint({ type }: { type: QuestionType }) {
+  if (type === "single" || type === "multi") {
+    return (
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 6, fontSize: 13, color: "#64708a" }}>
+        <Mark kind={type} size={14} />
+        {type === "single" ? "เลือกได้ 1 ข้อ" : "เลือกได้หลายข้อ"}
+      </span>
+    );
+  }
+  if (type === "rating") return <span style={{ display: "block", marginTop: 6, fontSize: 13, color: "#64708a" }}>ให้คะแนน 1–5 ดาว</span>;
+  return null;
+}
