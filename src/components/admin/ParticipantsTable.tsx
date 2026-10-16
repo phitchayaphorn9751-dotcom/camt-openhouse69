@@ -11,6 +11,7 @@ const FILTERS = [
 ] as const;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 
+/** รายชื่อผู้เข้าร่วมแบบการ์ดรายคน + ค้นหา/กรอง + เช็คอินแมนนวล (ใช้ร่วมกันทั้งสตาฟและแอดมิน) */
 export default function ParticipantsTable({ loginNext }: { loginNext: string }) {
   const router = useRouter();
   const [q, setQ] = useState("");
@@ -39,79 +40,37 @@ export default function ParticipantsTable({ loginNext }: { loginNext: string }) 
     load();
   }
 
-  const action = (r: Row) =>
-    r.checkedInAt ? null : (
-      <button onClick={() => manual(r)} className="btn min-h-10 px-4 text-[13px]">เช็คอิน</button>
-    );
-
-  const status = (r: Row) =>
-    r.checkedInAt
-      ? <span className="rounded-full bg-green-100 px-2.5 py-1 text-[12px] font-semibold text-green-700">เข้างานแล้ว {time(r.checkedInAt)}</span>
-      : <span className="rounded-full bg-page px-2.5 py-1 text-[12px] font-semibold text-muted">ยังไม่มา</span>;
-  const source = (r: Row) => (r.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า");
-
   return (
-    <div className="rounded-3xl border border-line bg-white p-4 md:p-6">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <input className="field lg:max-w-sm" placeholder="ค้นหาชื่อ / เบอร์ / อีเมล / รหัส" value={q} onChange={(e) => setQ(e.target.value)} />
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:pb-0">
+    <div className="space-y-3">
+      <div className="card space-y-3 p-4 md:p-5">
+        <input className="field md:max-w-md" placeholder="ค้นหาชื่อ / เบอร์ / อีเมล / รหัส" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
           {FILTERS.map(([k, label]) => (
             <button key={k} onClick={() => setFilter(k)}
-              className={`shrink-0 rounded-full border px-4 py-2 text-[13px] font-semibold ${
+              className={`shrink-0 rounded-[10px] border px-4 py-2 text-[14px] font-semibold ${
                 filter === k ? "border-brand bg-brand text-white" : "border-line bg-white text-ink"}`}>
               {label}
             </button>
           ))}
         </div>
       </div>
-      {msg && <div className="mt-3 rounded-xl bg-orange-50 px-4 py-2.5 text-center text-[14px] font-semibold text-brand">{msg}</div>}
-      <p className="mt-3 text-[13px] text-muted">{loading ? "กำลังโหลด..." : `พบ ${rows.length.toLocaleString("th-TH")} รายการ`}</p>
 
-      {/* ตาราง (จอกว้าง) */}
-      <div className="mt-2 hidden overflow-x-auto md:block">
-        <table className="w-full text-left text-[14px]">
-          <thead>
-            <tr className="border-b border-line text-[12px] uppercase tracking-wide text-muted">
-              <th className="py-3 pr-4 font-semibold">ชื่อ-นามสกุล</th>
-              <th className="py-3 pr-4 font-semibold">ติดต่อ</th>
-              <th className="py-3 pr-4 font-semibold">โรงเรียน</th>
-              <th className="py-3 pr-4 font-semibold">ที่มา</th>
-              <th className="py-3 pr-4 font-semibold">รหัส</th>
-              <th className="py-3 pr-4 font-semibold">สถานะ</th>
-              <th className="py-3 text-right font-semibold">เช็คอิน</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-b border-line/70 last:border-0">
-                <td className="py-3 pr-4 font-semibold">{r.name}</td>
-                <td className="py-3 pr-4"><div>{r.phone ?? "-"}</div><div className="text-[12px] text-muted">{r.email ?? ""}</div></td>
-                <td className="max-w-56 truncate py-3 pr-4">{r.school ?? "-"}</td>
-                <td className="py-3 pr-4">{source(r)}</td>
-                <td className="py-3 pr-4 font-mono text-[13px]">{r.code}</td>
-                <td className="py-3 pr-4">{status(r)}</td>
-                <td className="py-3 text-right">{action(r)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {msg && <div className="card px-4 py-3 text-center text-[14px] font-semibold text-brand">{msg}</div>}
+      <p className="px-1 text-[13px] text-muted">{loading ? "กำลังโหลด..." : `พบ ${rows.length.toLocaleString("th-TH")} รายการ`}</p>
 
-      {/* การ์ด (มือถือ) */}
-      <div className="mt-2 space-y-2 md:hidden">
+      <div className="grid gap-3 xl:grid-cols-2">
         {rows.map((r) => (
-          <div key={r.id} className="rounded-2xl border border-line p-3.5">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="truncate font-semibold">{r.name}</div>
-                <div className="truncate text-[13px] text-muted">{r.phone ?? r.email ?? "-"}</div>
+          <div key={r.id} className="card flex items-center gap-3 p-4">
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-bold">{r.name}</div>
+              <div className="truncate text-[14px] text-muted">{r.phone ?? r.email ?? "-"} · {r.code}</div>
+              {r.school && <div className="truncate text-[13px] text-muted">{r.school}</div>}
+              <div className="mt-1.5 flex flex-wrap gap-2 text-[12px] font-semibold">
+                <span className="rounded-md bg-page px-2 py-0.5">{r.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}</span>
+                {r.checkedInAt && <span className="rounded-md bg-green-100 px-2 py-0.5 text-green-700">เข้างานแล้ว {time(r.checkedInAt)} น.</span>}
               </div>
-              {status(r)}
             </div>
-            <div className="mt-1.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
-              <span>{r.school ?? "-"}</span><span>{source(r)}</span><span className="font-mono">{r.code}</span>
-            </div>
-            {!r.checkedInAt && <div className="mt-3">{action(r)}</div>}
+            {!r.checkedInAt && <button onClick={() => manual(r)} className="btn min-h-11 px-4 text-[14px]">เช็คอิน</button>}
           </div>
         ))}
       </div>

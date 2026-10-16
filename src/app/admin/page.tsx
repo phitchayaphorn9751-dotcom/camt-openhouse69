@@ -51,7 +51,7 @@ export default async function AdminPage() {
     >
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
         {stats.map((x) => (
-          <div key={x.label} className={`relative overflow-hidden rounded-3xl border p-4 md:p-5 ${x.box}`}>
+          <div key={x.label} className={`relative overflow-hidden rounded-[14px] border p-4 md:p-5 ${x.box}`}>
             <div className={`text-[14px] font-bold ${x.text}`}>{x.label}</div>
             <div className={`mt-1 flex items-baseline gap-1.5 ${x.text}`}>
               <span className="text-3xl font-extrabold md:text-4xl">{n(x.value)}</span>
@@ -64,7 +64,7 @@ export default async function AdminPage() {
       </div>
 
       <div>
-        <section className="rounded-3xl border border-line bg-white p-5 md:p-6">
+        <section className="card p-5 md:p-6">
           <h2 className="font-bold">เช็คอินล่าสุด</h2>
           {(recent ?? []).length === 0 ? (
             <p className="py-8 text-center text-muted">ยังไม่มีผู้เช็คอิน</p>

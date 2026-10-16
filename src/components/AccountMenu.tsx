@@ -34,7 +34,7 @@ export default function AccountMenu({ email }: { email: string }) {
           {email.charAt(0)}
         </button>
         {open && (
-          <div className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-white p-2 text-ink shadow-xl">
+          <div className="absolute right-0 top-full mt-2 w-64 rounded-xl bg-white p-2 text-ink shadow-xl">
             <p className="truncate px-3 pb-2 pt-1.5 text-[13px] text-muted">{email}</p>
             <button
               onClick={signOut} disabled={busy}

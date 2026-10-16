@@ -34,7 +34,7 @@ body {
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  min-height: 3rem; padding: 0 1.5rem; border-radius: 12px; font-size: 15px; font-weight: 600;
+  min-height: 3rem; padding: 0 1.5rem; border-radius: 10px; font-size: 15px; font-weight: 600;
   background: var(--brand); color: #fff; box-shadow: 0 6px 16px rgb(241 90 36 / .3);
   transition: transform .1s, opacity .2s;
 }
@@ -59,7 +59,7 @@ select.field:invalid { color: #94a3b8; }
 .field:disabled { opacity: 1; color: #94a3b8; cursor: not-allowed; }
 .field:focus { border-color: #f97316; box-shadow: 0 0 0 3px rgba(249, 115, 22, .15); background-color: #fff; }
 
-.card { color: var(--ink); background: var(--surface); border-radius: 1.5rem; box-shadow: 0 8px 30px rgb(30 42 68 / .08); }
+.card { color: var(--ink); background: var(--surface); border-radius: 14px; box-shadow: 0 8px 30px rgb(30 42 68 / .08); }
 
 /* ---------- พื้นหลังตกแต่งหน้าแรก ---------- */
 .hero-grid {
@@ -98,8 +98,8 @@ select.field:invalid { color: #94a3b8; }
 .ticket { color: var(--ink); filter: drop-shadow(0 12px 24px rgb(80 30 0 / .25)); }
 .ticket-top, .ticket-mid, .ticket-bottom { position: relative; background: #fff; }
 .ticket-mid, .ticket-bottom { margin-top: -1px; } /* ซ้อน 1px กันเส้นรอยต่อ */
-.ticket-top { border-radius: 24px 24px 0 0; }
-.ticket-bottom { border-radius: 0 0 24px 24px; }
+.ticket-top { border-radius: 16px 16px 0 0; }
+.ticket-bottom { border-radius: 0 0 16px 16px; }
 /* รอยเว้าครึ่งวงกลมที่ขอบซ้าย-ขวาตรงรอยฉีก */
 .ticket-top {
   -webkit-mask: radial-gradient(circle 14px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat,
@@ -135,3 +135,7 @@ html, body { overflow-x: clip; }
 
 /* ช่อง PIN: ซ่อนตัวอักษรเป็นจุดโดยไม่ใช้ type=password (กัน Safari ขึ้นตัวช่วยกรอกรหัสผ่านมารบกวน) */
 .pin-field { -webkit-text-security: disc; text-security: disc; }
+
+/* ซ่อนแถบเลื่อนของแถวปุ่มกรอง (ยังเลื่อนด้วยนิ้วได้) */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

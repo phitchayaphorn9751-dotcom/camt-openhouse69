@@ -68,8 +68,8 @@ export default function Scanner() {
 
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-3xl border border-line bg-white p-3 md:p-4">
-        <div id="reader" className="overflow-hidden rounded-2xl bg-black [&_video]:w-full" />
+      <div className="card overflow-hidden p-3 md:p-4">
+        <div id="reader" className="overflow-hidden rounded-xl bg-black [&_video]:w-full" />
         {err && <p className="mt-3 text-center text-sm font-bold text-red-600">{err}</p>}
         <input
           className="field mt-3 min-h-11 text-center text-sm" placeholder="ชื่อจุดเช็คอิน (เช่น ประตู A)" value={station}
@@ -91,7 +91,7 @@ export default function Scanner() {
               {res.source === "walkin" && <div className="mt-3 rounded-full bg-white/25 px-4 py-1 text-sm font-bold">Walk-in</div>}
             </>
           )}
-          <button onClick={next} className="mt-10 min-h-14 rounded-2xl bg-white px-10 text-lg font-extrabold text-ink">
+          <button onClick={next} className="mt-10 min-h-14 rounded-xl bg-white px-10 text-lg font-extrabold text-ink">
             สแกนคนถัดไป
           </button>
         </div>
