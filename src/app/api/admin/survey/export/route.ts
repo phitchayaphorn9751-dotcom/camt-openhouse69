@@ -17,13 +17,13 @@ export async function GET() {
     .not("extra->survey", "is", null).limit(20000);
   if (error) return NextResponse.json({ error: "query failed" }, { status: 500 });
 
-  const head = ["รหัส", "ชื่อ-นามสกุล", "โรงเรียน", "ตอบเมื่อ", "แลกของรางวัล", ...survey.questions.map((q) => q.label)];
+  const head = ["รหัส", "ชื่อ-นามสกุล", "โรงเรียน", "ตอบเมื่อ", ...survey.questions.map((q) => q.label)];
   const lines = [head.map(esc).join(",")];
   for (const p of data ?? []) {
     const x = (p.extra ?? {}) as ParticipantExtra;
     const a = (x.survey?.answers ?? {}) as Record<string, unknown>;
     lines.push([
-      p.code, p.name, p.school, x.survey?.at, x.reward?.at ?? "",
+      p.code, p.name, p.school, x.survey?.at,
       ...survey.questions.map((q) => (Array.isArray(a[q.id]) ? (a[q.id] as string[]).join("; ") : a[q.id] ?? "")),
     ].map(esc).join(","));
   }

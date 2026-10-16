@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 
-type Extra = { province?: string; slot?: string; slotKey?: string; survey?: unknown; reward?: unknown };
+type Extra = { province?: string; slot?: string; slotKey?: string; survey?: unknown };
 
 /** ค้นหาผู้สมัคร (ชื่อ/เบอร์/อีเมล/รหัส/โรงเรียน) พร้อมสถานะเช็คอิน กรองตามรอบเวลาได้ และส่งรายการรอบเวลาทั้งหมดกลับไปด้วย */
 export async function GET(req: Request) {
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
     const rest: Record<string, unknown> = { ...r };
     delete rest.checkins;
     delete rest.extra;
-    return { ...rest, province: x.province ?? null, slot: x.slot ?? null, slotKey: x.slotKey ?? null, surveyDone: !!x.survey, rewarded: !!x.reward, checkedInAt: c?.checked_in_at ?? null };
+    return { ...rest, province: x.province ?? null, slot: x.slot ?? null, slotKey: x.slotKey ?? null, surveyDone: !!x.survey, checkedInAt: c?.checked_in_at ?? null };
   });
   if (filter === "in") rows = rows.filter((r) => r.checkedInAt);
   if (filter === "out") rows = rows.filter((r) => !r.checkedInAt);

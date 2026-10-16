@@ -15,7 +15,7 @@ export default function HomeView({ email, p, survey }: { email: string; p: P; su
 
   return (
     <CenterShell title="หน้าหลัก" subtitle="ตั๋วเข้างานและแบบประเมินของคุณ" account={{ email }} showLogo={false}>
-      <LiveRefresh active={!checkedIn || (eligible && !p.rewardAt)} />
+      <LiveRefresh active={!checkedIn} />
       <div className="space-y-4">
         <TicketCard code={p.code} name={p.name} school={p.school} slot={p.slot} checkedInAt={p.checkedInAt} />
 
@@ -44,7 +44,7 @@ export default function HomeView({ email, p, survey }: { email: string; p: P; su
           </section>
         )}
 
-        {eligible && <RewardTicket code={p.code} name={p.name} redeemedAt={p.rewardAt} />}
+        {eligible && <RewardTicket code={p.code} name={p.name} school={p.school} />}
       </div>
     </CenterShell>
   );

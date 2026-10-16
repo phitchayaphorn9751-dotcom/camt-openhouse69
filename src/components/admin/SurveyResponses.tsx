@@ -4,7 +4,6 @@ import { Mark } from "@/components/Mark";
 import type { Question, Survey } from "@/lib/survey";
 
 export type Resp = { name: string; school: string | null; at: string; answers: Record<string, unknown> };
-type Stats = { checkedIn: number; redeemed: number };
 
 const COLORS = ["#f15a24", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#64748b", "#ef4444", "#84cc16"];
 const ORANGE = "#f15a24";
@@ -14,7 +13,7 @@ const present = (v: unknown) => v != null && v !== "" && !(Array.isArray(v) && v
 const pctOf = (c: number, t: number) => (t ? Math.round((c / t) * 100) : 0);
 
 /** หน้าคำตอบแบบ Google Form: สรุป / คำถาม / รายบุคคล */
-export default function SurveyResponses({ survey, rows, stats }: { survey: Survey; rows: Resp[]; stats: Stats }) {
+export default function SurveyResponses({ survey, rows }: { survey: Survey; rows: Resp[] }) {
   const [view, setView] = useState<"sum" | "q" | "p">("sum");
   const n = rows.length;
   const qs = survey.questions;
@@ -23,13 +22,8 @@ export default function SurveyResponses({ survey, rows, stats }: { survey: Surve
     <div className="space-y-3">
       {/* การ์ดหัว: จำนวนคำตอบ + แท็บย่อย */}
       <section className="rounded-[10px] bg-white shadow-[0_1px_3px_rgba(30,42,68,.12),0_1px_2px_rgba(30,42,68,.08)]">
-        <div className="flex flex-wrap items-end justify-between gap-3 px-5 pb-3 pt-5 md:px-6">
+        <div className="px-5 pb-3 pt-5 md:px-6">
           <h2 className="text-2xl font-bold">{n.toLocaleString("th-TH")} คำตอบ</h2>
-          <div className="flex flex-wrap gap-2 text-[12px] font-semibold">
-            <span className="rounded-full bg-sky-50 px-3 py-1 text-sky-700">เช็คอินแล้ว {stats.checkedIn.toLocaleString("th-TH")} คน</span>
-            <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">ทำแบบประเมิน {pctOf(n, stats.checkedIn)}% ของผู้เช็คอิน</span>
-            <span className="rounded-full bg-violet-50 px-3 py-1 text-violet-700">แลกของรางวัลแล้ว {stats.redeemed.toLocaleString("th-TH")} คน</span>
-          </div>
         </div>
         <div className="flex justify-center gap-2 border-t border-line px-3">
           {([["sum", "สรุป"], ["q", "คำถาม"], ["p", "รายบุคคล"]] as const).map(([k, label]) => (

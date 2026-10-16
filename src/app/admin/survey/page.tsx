@@ -15,11 +15,7 @@ export default async function AdminSurveyPage() {
 
   const sb = db();
   const survey = await getSurvey();
-  const [{ data: done }, { count: checked }, { count: redeemed }] = await Promise.all([
-    sb.from("participants").select("name, school, extra").not("extra->survey", "is", null).limit(20000),
-    sb.from("checkins").select("id", { count: "exact", head: true }),
-    sb.from("participants").select("id", { count: "exact", head: true }).not("extra->reward", "is", null),
-  ]);
+  const { data: done } = await sb.from("participants").select("name, school, extra").not("extra->survey", "is", null).limit(20000);
   const rows: Resp[] = (done ?? [])
     .map((p) => {
       const sv = ((p.extra ?? {}) as ParticipantExtra).survey;
@@ -38,7 +34,7 @@ export default async function AdminSurveyPage() {
     >
       <SurveyStudio
         initial={survey} responses={rows.length}
-        results={<SurveyResponses survey={survey} rows={rows} stats={{ checkedIn: checked ?? 0, redeemed: redeemed ?? 0 }} />}
+        results={<SurveyResponses survey={survey} rows={rows} />}
       />
     </AdminShell>
   );

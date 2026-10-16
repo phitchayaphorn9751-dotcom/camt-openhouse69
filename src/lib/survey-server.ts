@@ -11,7 +11,6 @@ export async function getSurvey(): Promise<Survey> {
 
 export type ParticipantExtra = {
   survey?: { answers: Record<string, unknown>; at: string };
-  reward?: { at: string; by: string };
   [k: string]: unknown;
 };
 
