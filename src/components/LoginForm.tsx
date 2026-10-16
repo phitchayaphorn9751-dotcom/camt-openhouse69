@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 export default function LoginForm() {
   const router = useRouter();
-  const next = useSearchParams().get("next") || "/scan";
+  const nextParam = useSearchParams().get("next");
   const [pin, setPin] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -13,7 +13,12 @@ export default function LoginForm() {
     e.preventDefault();
     setBusy(true); setErr("");
     const r = await fetch("/api/login", { method: "POST", body: JSON.stringify({ pin }) });
-    if (r.ok) { router.replace(next.startsWith("/") ? next : "/scan"); router.refresh(); }
+    if (r.ok) {
+      const { role } = await r.json();
+      const fallback = role === "admin" ? "/admin" : "/scan";
+      router.replace(nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : fallback);
+      router.refresh();
+    }
     else { setErr("PIN ไม่ถูกต้อง"); setBusy(false); }
   }
 

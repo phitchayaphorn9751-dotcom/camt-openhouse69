@@ -20,7 +20,7 @@ export default async function ParticipantsPage() {
         </a>
       }
     >
-      <ParticipantsTable />
+      <ParticipantsTable loginNext="/admin/participants" />
     </AdminShell>
   );
 }

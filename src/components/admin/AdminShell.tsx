@@ -6,17 +6,17 @@ import Icon, { type IconName } from "./Icon";
  * โครงหน้าแอดมิน: Sidebar ขาวซ้าย + Top bar (breadcrumb) + การ์ดหัวหน้า (ไอคอน ชื่อ คำอธิบาย ปุ่มด้านขวา)
  */
 export default function AdminShell({
-  title, subtitle, icon = "chart", actions, children,
-}: { title: string; subtitle?: string; icon?: IconName; actions?: React.ReactNode; children: React.ReactNode }) {
+  role = "admin", title, subtitle, icon = "chart", actions, children,
+}: { role?: "admin" | "staff"; title: string; subtitle?: string; icon?: IconName; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-[#f7f8fb] lg:flex">
-      <AdminNav logo={<BigLogo size="sm" onLight />} />
+      <AdminNav logo={<BigLogo size="sm" onLight />} role={role} />
       <div className="min-w-0 flex-1">
         {/* Top bar เดสก์ท็อป: breadcrumb */}
         <div className="sticky top-0 z-20 hidden h-16 items-center justify-between border-b border-line bg-white/90 px-8 backdrop-blur lg:flex">
           <div className="flex items-center gap-2 text-[15px]">
             <Icon name="shield" size={18} className="text-brand" />
-            <span className="font-semibold">Admin</span>
+            <span className="font-semibold">{role === "admin" ? "Admin" : "Staff"}</span>
             <span className="text-muted">/</span>
             <span className="font-semibold text-brand">{title}</span>
           </div>

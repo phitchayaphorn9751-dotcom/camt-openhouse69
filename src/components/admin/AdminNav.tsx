@@ -4,18 +4,20 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import Icon, { type IconName } from "./Icon";
 
-const ITEMS: { href: string; label: string; icon: IconName }[] = [
-  { href: "/admin", label: "Dashboard", icon: "dashboard" },
-  { href: "/admin/participants", label: "รายชื่อผู้เข้าร่วม", icon: "users" },
+const ITEMS: { href: string; label: string; icon: IconName; adminOnly?: boolean }[] = [
+  { href: "/admin", label: "Dashboard", icon: "dashboard", adminOnly: true },
+  { href: "/admin/participants", label: "รายชื่อผู้เข้าร่วม", icon: "users", adminOnly: true },
   { href: "/scan", label: "จุดสแกน (Check-In)", icon: "scan" },
   { href: "/search", label: "ค้นหา / เช็คอินแมนนวล", icon: "search" },
 ];
 
 /** Sidebar สีขาว (เดสก์ท็อป) + แถบบนพร้อมเมนูเลื่อน (มือถือ/แท็บเล็ต) */
-export default function AdminNav({ logo }: { logo: React.ReactNode }) {
+export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNode; role?: "admin" | "staff" }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const items = ITEMS.filter((i) => role === "admin" || !i.adminOnly);
+  const panel = role === "admin" ? "ADMIN PANEL" : "STAFF PANEL";
 
   async function logout() {
     await fetch("/api/login", { method: "DELETE" });
@@ -27,7 +29,7 @@ export default function AdminNav({ logo }: { logo: React.ReactNode }) {
     <div className="flex items-center gap-3 border-b border-line px-5 py-5">
       {logo}
       <div className="leading-tight">
-        <div className="text-[15px] font-extrabold tracking-wide text-brand">ADMIN PANEL</div>
+        <div className="text-[15px] font-extrabold tracking-wide text-brand">{panel}</div>
         <div className="text-[12px] text-muted">CAMT Openhouse69</div>
       </div>
     </div>
@@ -37,7 +39,7 @@ export default function AdminNav({ logo }: { logo: React.ReactNode }) {
     <>
       <div className="px-5 pb-2 pt-5 text-[11px] font-semibold tracking-wider text-muted">เมนูหลัก</div>
       <nav className="flex flex-1 flex-col gap-1 px-3">
-        {ITEMS.map((i) => {
+        {items.map((i) => {
           const active = i.href === "/admin" ? pathname === "/admin" : pathname.startsWith(i.href);
           return (
             <Link
@@ -76,7 +78,7 @@ export default function AdminNav({ logo }: { logo: React.ReactNode }) {
         <div className="flex items-center gap-3">
           {logo}
           <div className="leading-tight">
-            <div className="text-[14px] font-extrabold tracking-wide text-brand">ADMIN PANEL</div>
+            <div className="text-[14px] font-extrabold tracking-wide text-brand">{panel}</div>
             <div className="text-[11px] text-muted">CAMT Openhouse69</div>
           </div>
         </div>

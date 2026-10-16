@@ -68,7 +68,7 @@ export default function Scanner() {
 
   return (
     <div className="space-y-3">
-      <div className="card overflow-hidden p-3">
+      <div className="overflow-hidden rounded-3xl border border-line bg-white p-3 md:p-4">
         <div id="reader" className="overflow-hidden rounded-2xl bg-black [&_video]:w-full" />
         {err && <p className="mt-3 text-center text-sm font-bold text-red-600">{err}</p>}
         <input

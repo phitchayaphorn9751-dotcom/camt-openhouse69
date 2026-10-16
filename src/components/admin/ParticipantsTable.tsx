@@ -11,23 +11,38 @@ const FILTERS = [
 ] as const;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 
-export default function ParticipantsTable() {
+export default function ParticipantsTable({ loginNext }: { loginNext: string }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<string>("all");
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
     const r = await fetch(`/api/participants?q=${encodeURIComponent(q)}&filter=${filter}&limit=1000`);
-    if (r.status === 401) { router.replace("/login?next=/admin/participants"); return; }
+    if (r.status === 401) { router.replace(`/login?next=${loginNext}`); return; }
     const j = await r.json();
     setRows(j.rows ?? []);
     setLoading(false);
-  }, [q, filter, router]);
+  }, [q, filter, router, loginNext]);
 
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
+
+  async function manual(r: Row) {
+    if (!confirm(`เช็คอินให้ ${r.name} ?`)) return;
+    const station = (() => { try { return localStorage.getItem("oh69_station"); } catch { return null; } })();
+    const res = await fetch("/api/checkin", { method: "POST", body: JSON.stringify({ participantId: r.id, station }) });
+    const j = await res.json().catch(() => ({}));
+    setMsg(j.status === "ok" ? `✓ เช็คอิน ${r.name} แล้ว` : j.status === "duplicate" ? `${r.name} เช็คอินไปแล้ว` : "ทำรายการไม่สำเร็จ");
+    load();
+  }
+
+  const action = (r: Row) =>
+    r.checkedInAt ? null : (
+      <button onClick={() => manual(r)} className="btn min-h-10 px-4 text-[13px]">เช็คอิน</button>
+    );
 
   const status = (r: Row) =>
     r.checkedInAt
@@ -49,6 +64,7 @@ export default function ParticipantsTable() {
           ))}
         </div>
       </div>
+      {msg && <div className="mt-3 rounded-xl bg-orange-50 px-4 py-2.5 text-center text-[14px] font-semibold text-brand">{msg}</div>}
       <p className="mt-3 text-[13px] text-muted">{loading ? "กำลังโหลด..." : `พบ ${rows.length.toLocaleString("th-TH")} รายการ`}</p>
 
       {/* ตาราง (จอกว้าง) */}
@@ -61,7 +77,8 @@ export default function ParticipantsTable() {
               <th className="py-3 pr-4 font-semibold">โรงเรียน</th>
               <th className="py-3 pr-4 font-semibold">ที่มา</th>
               <th className="py-3 pr-4 font-semibold">รหัส</th>
-              <th className="py-3 font-semibold">สถานะ</th>
+              <th className="py-3 pr-4 font-semibold">สถานะ</th>
+              <th className="py-3 text-right font-semibold">เช็คอิน</th>
             </tr>
           </thead>
           <tbody>
@@ -72,7 +89,8 @@ export default function ParticipantsTable() {
                 <td className="max-w-56 truncate py-3 pr-4">{r.school ?? "-"}</td>
                 <td className="py-3 pr-4">{source(r)}</td>
                 <td className="py-3 pr-4 font-mono text-[13px]">{r.code}</td>
-                <td className="py-3">{status(r)}</td>
+                <td className="py-3 pr-4">{status(r)}</td>
+                <td className="py-3 text-right">{action(r)}</td>
               </tr>
             ))}
           </tbody>
@@ -93,6 +111,7 @@ export default function ParticipantsTable() {
             <div className="mt-1.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
               <span>{r.school ?? "-"}</span><span>{source(r)}</span><span className="font-mono">{r.code}</span>
             </div>
+            {!r.checkedInAt && <div className="mt-3">{action(r)}</div>}
           </div>
         ))}
       </div>
