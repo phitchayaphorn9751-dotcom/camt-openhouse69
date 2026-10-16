@@ -4,9 +4,11 @@ import { usePathname, useRouter } from "next/navigation";
 import Icon, { type IconName } from "./Icon";
 
 const ITEMS: { href: string; label: string; short: string; icon: IconName; adminOnly?: boolean }[] = [
-  { href: "/admin", label: "Dashboard", short: "Dashboard", icon: "dashboard", adminOnly: true },
+  { href: "/admin", label: "Dashboard", short: "ภาพรวม", icon: "dashboard", adminOnly: true },
   { href: "/participants", label: "รายชื่อ / เช็คอิน", short: "รายชื่อ", icon: "users" },
   { href: "/scan", label: "จุดเช็คอิน (Check-In)", short: "เช็คอิน", icon: "scan" },
+  { href: "/redeem", label: "แลกของรางวัล", short: "แลกรางวัล", icon: "gift" },
+  { href: "/admin/survey", label: "แบบประเมิน", short: "ประเมิน", icon: "clipboard", adminOnly: true },
   { href: "/admin/import", label: "นำเข้าผู้สมัคร", short: "นำเข้า", icon: "upload", adminOnly: true },
 ];
 
@@ -74,13 +76,13 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
           {items.map((i) => (
             <Link
               key={i.href} href={i.href}
-              className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${isActive(i.href) ? "text-brand" : "text-muted"}`}
+              className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-semibold ${isActive(i.href) ? "text-brand" : "text-muted"}`}
             >
               <Icon name={i.icon} size={22} />
               {i.short}
             </Link>
           ))}
-          <button onClick={logout} className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-semibold text-red-600">
+          <button onClick={logout} className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-semibold text-red-600">
             <Icon name="logout" size={22} />
             ออก
           </button>
