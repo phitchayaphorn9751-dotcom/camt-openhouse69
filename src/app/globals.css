@@ -139,3 +139,10 @@ html, body { overflow-x: clip; }
 /* ซ่อนแถบเลื่อนของแถวปุ่มกรอง (ยังเลื่อนด้วยนิ้วได้) */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ช่องกรอกรหัสในกรอบสแกน: ขอบส้มพร้อมแสงเรือง */
+.scan-input {
+  border: 2px solid var(--brand) !important; background-color: #fff !important;
+  box-shadow: 0 0 0 6px rgba(249, 115, 22, .15);
+  height: 56px !important; font-size: 16px !important; text-align: center;
+}

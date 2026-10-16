@@ -18,7 +18,6 @@ export default function CheckInStation() {
   const [res, setRes] = useState<Res | null>(null);
   const [err, setErr] = useState("");
   const [toast, setToast] = useState("");
-  const [station, setStation] = useState("");
   const [camOn, setCamOn] = useState(false);
   const [code, setCode] = useState("");
   const [q, setQ] = useState("");
@@ -27,14 +26,7 @@ export default function CheckInStation() {
   const [hist, setHist] = useState<Hist[]>([]);
   const [total, setTotal] = useState(0);
   const busy = useRef(false);
-  const stationRef = useRef("");
   const codeInput = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    // อ่านค่าจาก localStorage ได้เฉพาะฝั่งเบราว์เซอร์ จึงตั้งค่าหลัง mount
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    try { const s = localStorage.getItem("oh69_station") || ""; setStation(s); stationRef.current = s; } catch {}
-  }, []);
 
   const loadHist = useCallback(async () => {
     try {
@@ -53,7 +45,7 @@ export default function CheckInStation() {
   }, [loadHist]);
 
   const post = useCallback(async (body: Record<string, unknown>) => {
-    const r = await fetch("/api/checkin", { method: "POST", body: JSON.stringify({ ...body, station: stationRef.current || null }) });
+    const r = await fetch("/api/checkin", { method: "POST", body: JSON.stringify(body) });
     if (r.status === 401) { router.replace("/login?next=/scan"); return null; }
     return (await r.json()) as Res;
   }, [router]);
@@ -82,8 +74,11 @@ export default function CheckInStation() {
     const v = code.trim();
     if (!v) return;
     setCode("");
-    // มีจุด = เนื้อหา QR (รหัส+ลายเซ็น) / ไม่มี = รหัสเปล่า
-    scanFlow(v.includes(".") ? { payload: v } : { code: v });
+    // มีจุด = เนื้อหา QR (รหัส+ลายเซ็น) / ไม่มี = รหัสเปล่า (พิมพ์แค่ 6 หลักท้ายก็ได้)
+    if (v.includes(".")) return scanFlow({ payload: v });
+    const bare = v.replace(/\s+/g, "").toUpperCase();
+    const full = /^[A-Z0-9]{6}$/.test(bare) ? `OH69-${bare}` : /^OH69[A-Z0-9]{6}$/.test(bare) ? `OH69-${bare.slice(4)}` : bare;
+    scanFlow({ code: full });
   }
 
   // กล้องมือถือ (เปิดเมื่อกดปุ่มเท่านั้น)
@@ -144,7 +139,7 @@ export default function CheckInStation() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
       {/* ค้นหาด้วยชื่อ */}
-      <section className="card border-2 border-orange-200 p-4 md:p-5">
+      <section className="card p-4 md:p-5">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h2 className="flex items-center gap-2 font-bold text-brand"><Icon name="search" size={18} /> ค้นหาด้วยชื่อเพื่อเช็คอิน</h2>
           <span className="text-[13px] text-muted">กรณีไม่มี QR / จำรหัสไม่ได้</span>
@@ -178,43 +173,46 @@ export default function CheckInStation() {
       </section>
 
       {/* พื้นที่สแกน / กรอกรหัส */}
-      <section className="card p-5 md:p-6">
+      <section className="relative rounded-[20px] border-[6px] border-[#d0d9e5] bg-[#f9fafc] px-5 pb-8 pt-10 md:px-8">
+        <div className="absolute right-4 top-4 rounded-xl bg-white px-4 py-2 shadow-sm">
+          <span className="text-2xl font-extrabold">{total.toLocaleString("th-TH")}</span>
+          <span className="ml-2 text-[13px] font-semibold text-muted">คนวันนี้</span>
+        </div>
+
         {camOn ? (
-          <div>
+          <div className="mx-auto max-w-xl pt-6">
             <div id="reader" className="overflow-hidden rounded-xl bg-black [&_video]:w-full" />
             <button onClick={() => setCamOn(false)} className="btn btn-ghost mt-3 w-full">ปิดกล้อง</button>
           </div>
         ) : (
           <div className="text-center">
-            <div className="mx-auto grid h-16 w-16 place-items-center rounded-xl bg-page text-muted"><Icon name="scan" size={30} /></div>
-            <h2 className="mt-3 text-xl font-extrabold">พร้อมสแกน</h2>
-            <p className="text-[14px] text-muted">สแกน QR ด้วยกล้อง ยิงด้วยเครื่องสแกน หรือกรอกรหัสผู้เข้าร่วมเพื่อเช็คอิน</p>
+            <div className="mx-auto grid h-20 w-20 place-items-center rounded-2xl border border-line bg-[#f1f4f9] text-[#64708a]">
+              <Icon name="camera" size={38} />
+            </div>
+            <h2 className="mt-5 text-3xl font-extrabold text-[#475569]">พร้อมสแกน</h2>
+            <p className="mt-1 text-[15px] text-muted">สแกน QR หรือยิงบาร์โค้ดเพื่อเช็คอิน</p>
           </div>
         )}
 
-        <form onSubmit={submitCode} className="mx-auto mt-4 flex max-w-xl gap-2">
+        <form onSubmit={submitCode} className="mx-auto mt-6 max-w-xl">
           <input
-            ref={codeInput} className="field" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters"
-            spellCheck={false} placeholder="กรอกรหัส เช่น OH69-ABC123 แล้วกด Enter"
+            ref={codeInput} className="field scan-input" value={code} onChange={(e) => setCode(e.target.value)}
+            autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="go"
+            placeholder="พิมพ์รหัส 6 หลัก หรือยิงบาร์โค้ด"
           />
-          <button className="btn shrink-0 px-5" disabled={!code.trim()}>เช็คอิน</button>
         </form>
 
         {!camOn && (
-          <div className="mx-auto max-w-xl"><button onClick={() => { setErr(""); setCamOn(true); }} className="btn btn-ghost mt-3 w-full max-w-xl">
-            สแกนด้วยกล้องมือถือ
-          </button></div>
+          <div className="mt-5 text-center">
+            <button
+              onClick={() => { setErr(""); setCamOn(true); }}
+              className="btn inline-flex !min-h-12 !rounded-2xl px-7 text-[16px]"
+            >
+              <Icon name="camera" size={20} /> สแกนด้วยกล้องมือถือ
+            </button>
+          </div>
         )}
-        {err && <p className="mt-3 text-center text-[14px] font-semibold text-red-600">{err}</p>}
-
-        <div className="mx-auto mt-4 max-w-xl">
-          <label className="lbl">ชื่อจุดเช็คอิน (ไม่บังคับ)</label>
-          <input
-            className="field" placeholder="เช่น ประตู A" value={station}
-            onChange={(e) => { setStation(e.target.value); stationRef.current = e.target.value;
-              try { localStorage.setItem("oh69_station", e.target.value); } catch {} }}
-          />
-        </div>
+        {err && <p className="mt-4 text-center text-[14px] font-semibold text-red-600">{err}</p>}
       </section>
 
       {/* ประวัติวันนี้ */}
@@ -242,7 +240,7 @@ export default function CheckInStation() {
                     </div>
                     <div className="shrink-0 text-right text-[12px] text-muted">
                       <div>{p?.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}</div>
-                      <div>{h.method === "manual" ? "แมนนวล" : "QR"}{h.station ? ` · ${h.station}` : ""}</div>
+                      <div>{h.method === "manual" ? "แมนนวล" : "QR"}</div>
                     </div>
                   </li>
                 );

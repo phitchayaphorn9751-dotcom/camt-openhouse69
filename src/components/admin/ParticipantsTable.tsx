@@ -39,8 +39,7 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
   async function checkIn(r: Row) {
     if (busyId) return;
     setBusyId(r.id);
-    const station = (() => { try { return localStorage.getItem("oh69_station"); } catch { return null; } })();
-    const res = await fetch("/api/checkin", { method: "POST", body: JSON.stringify({ participantId: r.id, station }) });
+    const res = await fetch("/api/checkin", { method: "POST", body: JSON.stringify({ participantId: r.id }) });
     const j = await res.json().catch(() => ({}));
     setMsg(j.status === "ok" ? `✓ เช็คอิน ${r.name} แล้ว` : j.status === "duplicate" ? `${r.name} เช็คอินไปแล้ว` : "ทำรายการไม่สำเร็จ");
     await load();
