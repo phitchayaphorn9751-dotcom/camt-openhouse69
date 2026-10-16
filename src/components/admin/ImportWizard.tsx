@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { parseTable } from "@/lib/csv";
 import { emailKey } from "@/lib/email";
 import { detect, EMAIL_RE, FIELDS, type FieldKey } from "@/lib/importMap";
@@ -7,10 +7,22 @@ import { slotDisplay } from "@/lib/slot";
 import Icon from "./Icon";
 
 const CHUNK = 100;
+const PAGE = 100;
 
 type Mapped = { i: number; name: string; email: string; phone: string; province: string; school: string; level: string; grade: string; slot: string; form: Record<string, string>; error?: string };
-type Result = { created: number; updated: number; unchanged: number; errors: { i?: number; reason: string }[] };
+type Status = "created" | "updated" | "unchanged" | "error" | "invalid";
+type Item = { i?: number; status: "created" | "updated" | "unchanged" | "error"; code?: string; reason?: string };
+type Result = { created: number; updated: number; unchanged: number; errors: { i?: number; reason: string }[]; items: Item[] };
 
+const STATUS: Record<Status, { label: string; cls: string }> = {
+  created: { label: "สร้างใหม่", cls: "bg-emerald-100 text-emerald-700" },
+  updated: { label: "อัปเดต", cls: "bg-sky-100 text-sky-700" },
+  unchanged: { label: "ข้าม (มีอยู่แล้ว)", cls: "bg-gray-100 text-gray-600" },
+  error: { label: "ผิดพลาด", cls: "bg-red-100 text-red-700" },
+  invalid: { label: "ข้อมูลไม่ครบ", cls: "bg-amber-100 text-amber-700" },
+};
+
+/** นำเข้าผู้สมัครจากไฟล์ CSV ของ Google Form: แนบไฟล์ → ดูข้อมูลในไฟล์ → จับคู่คอลัมน์ → นำเข้า → ดูข้อมูลที่นำเข้า */
 export default function ImportWizard() {
   const [text, setText] = useState("");
   const [fileName, setFileName] = useState("");
@@ -21,6 +33,11 @@ export default function ImportWizard() {
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const [fail, setFail] = useState("");
+  const [showRaw, setShowRaw] = useState(PAGE);
+  const [showRes, setShowRes] = useState(PAGE);
+  const [resFilter, setResFilter] = useState<"all" | Status>("all");
+  const [drag, setDrag] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
 
   const table = useMemo(() => (text.trim() ? parseTable(text) : []), [text]);
   const headers = useMemo(() => table[0] ?? [], [table]);
@@ -29,9 +46,9 @@ export default function ImportWizard() {
 
   const { rows, invalid, dups } = useMemo(() => {
     if (!m) return { rows: [] as Mapped[], invalid: [] as Mapped[], dups: 0 };
+    const mappedCols = new Set(Object.values(m).filter((v) => v >= 0));
     const mapped: Mapped[] = body.map((r, idx) => {
       const g = (k: FieldKey) => (m[k] >= 0 ? (r[m[k]] ?? "").trim() : "");
-      const mappedCols = new Set(Object.values(m).filter((v) => v >= 0));
       const form: Record<string, string> = {};
       if (keepExtra) {
         headers.forEach((h, c) => {
@@ -58,41 +75,66 @@ export default function ImportWizard() {
     return { rows: [...ok.values()], invalid: mapped.filter((r) => r.error), dups: d };
   }, [body, headers, m, keepExtra]);
 
+  // คอลัมน์ในไฟล์ → ชื่อฟิลด์ที่จับคู่ (ใช้ไฮไลต์หัวตาราง)
+  const colLabel = useMemo(() => {
+    const o: Record<number, string> = {};
+    if (m) for (const f of FIELDS) if (m[f.key] >= 0) o[m[f.key]] = f.label.replace(/ \(.*\)/, "");
+    return o;
+  }, [m]);
+
   async function onFile(f: File | undefined) {
     if (!f) return;
-    setFileName(f.name); setResult(null); setFail(""); setMap(null);
+    setFileName(f.name); setResult(null); setFail(""); setMap(null); setProgress(0); setShowRaw(PAGE); setShowRes(PAGE); setResFilter("all");
     setText(await f.text());
   }
 
   function reset() {
     setText(""); setFileName(""); setMap(null); setResult(null); setFail(""); setProgress(0);
+    if (input.current) input.current.value = "";
   }
 
   async function run() {
-    setRunning(true); setResult(null); setFail(""); setProgress(0);
-    const total: Result = { created: 0, updated: 0, unchanged: 0, errors: [] };
+    setRunning(true); setResult(null); setFail(""); setProgress(0); setShowRes(PAGE); setResFilter("all");
+    const total: Result = { created: 0, updated: 0, unchanged: 0, errors: [], items: [] };
     try {
       for (let s = 0; s < rows.length; s += CHUNK) {
         const chunk = rows.slice(s, s + CHUNK);
         const r = await fetch("/api/import", { method: "POST", body: JSON.stringify({ rows: chunk, updateExisting }) });
         if (!r.ok) throw new Error(r.status === 401 ? "หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่" : "นำเข้าไม่สำเร็จ กรุณาลองใหม่");
         const j: Result = await r.json();
-        total.created += j.created; total.updated += j.updated; total.unchanged += j.unchanged; total.errors.push(...j.errors);
+        total.created += j.created; total.updated += j.updated; total.unchanged += j.unchanged;
+        total.errors.push(...j.errors); total.items.push(...j.items);
         setProgress(Math.min(s + CHUNK, rows.length));
       }
-      setResult(total);
     } catch (e) {
       setFail(e instanceof Error ? e.message : "เกิดข้อผิดพลาด");
-      setResult(total);
     }
+    setResult(total);
     setRunning(false);
   }
 
+  // ข้อมูลที่นำเข้า: รวมผลของแต่ละแถวกับข้อมูลที่จับคู่แล้ว
+  const resRows = useMemo(() => {
+    if (!result) return [];
+    const byI = new Map(result.items.map((it) => [it.i, it]));
+    const out: { r: Mapped; status: Status; code?: string; reason?: string }[] = [];
+    for (const r of rows) {
+      const it = byI.get(r.i);
+      out.push({ r, status: it?.status ?? "error", code: it?.code, reason: it?.reason ?? (it ? undefined : "ไม่ได้รับผลตอบกลับ") });
+    }
+    for (const r of invalid) out.push({ r, status: "invalid", reason: r.error });
+    return out.sort((a, b) => a.r.i - b.r.i);
+  }, [result, rows, invalid]);
+
+  const counts = useMemo(() => {
+    const c: Record<Status, number> = { created: 0, updated: 0, unchanged: 0, error: 0, invalid: 0 };
+    for (const x of resRows) c[x.status]++;
+    return c;
+  }, [resRows]);
+  const shownRes = resFilter === "all" ? resRows : resRows.filter((x) => x.status === resFilter);
+
   const sel = (key: FieldKey) => (
-    <select
-      className="field" value={m ? m[key] : -1}
-      onChange={(e) => setMap({ ...(m as Record<FieldKey, number>), [key]: Number(e.target.value) })}
-    >
+    <select className="field" value={m ? m[key] : -1} onChange={(e) => setMap({ ...(m as Record<FieldKey, number>), [key]: Number(e.target.value) })}>
       <option value={-1}>— ไม่ใช้ —</option>
       {headers.map((h, i) => <option key={i} value={i}>{h || `(คอลัมน์ ${i + 1})`}</option>)}
     </select>
@@ -100,34 +142,77 @@ export default function ImportWizard() {
 
   const step = "mb-3 flex items-center gap-3 text-[17px] font-extrabold";
   const num = "grid h-7 w-7 place-items-center rounded-full bg-brand text-[13px] text-white";
+  const th = "whitespace-nowrap px-3 py-2.5 text-left font-semibold";
+  const td = "px-3 py-2.5";
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4">
-      {/* 1. เลือกไฟล์ */}
+    <div className="mx-auto w-full max-w-5xl space-y-4">
+      {/* 1. แนบไฟล์ */}
       <section className="card p-5 md:p-6">
-        <h2 className={step}><span className={num}>1</span> เลือกข้อมูลจาก Google Form</h2>
+        <h2 className={step}><span className={num}>1</span> แนบไฟล์จาก Google Form</h2>
         <ol className="mb-4 list-decimal space-y-1 pl-5 text-[14px] text-muted">
           <li>เปิด Google Form → แท็บ <b className="text-ink">คำตอบ</b> → กด <b className="text-ink">ดูในชีต</b></li>
-          <li>ในชีต เลือก <b className="text-ink">ไฟล์ → ดาวน์โหลด → ค่าที่คั่นด้วยจุลภาค (.csv)</b> แล้วอัปโหลดที่นี่ หรือเลือกทั้งตาราง คัดลอก แล้ววางด้านล่าง</li>
+          <li>ในชีต เลือก <b className="text-ink">ไฟล์ → ดาวน์โหลด → ค่าที่คั่นด้วยจุลภาค (.csv)</b> แล้วแนบไฟล์ที่ได้ด้านล่าง</li>
         </ol>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="btn cursor-pointer">
-            <Icon name="upload" size={18} /> เลือกไฟล์ CSV
-            <input type="file" accept=".csv,.tsv,.txt,text/csv" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
-          </label>
-          {fileName && <span className="text-[14px] text-muted">{fileName}</span>}
-          {text && <button onClick={reset} className="text-[14px] font-semibold text-red-600 underline">เริ่มใหม่</button>}
-        </div>
-        {!fileName && (
-          <textarea
-            className="field mt-4 !h-32 resize-y py-3 font-mono !text-[13px]" placeholder="หรือวางข้อมูลที่คัดลอกจาก Google Sheets ตรงนี้ (รวมแถวหัวตาราง)"
-            value={text} onChange={(e) => { setText(e.target.value); setResult(null); setMap(null); }}
-          />
-        )}
+        <label
+          onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+          onDrop={(e) => { e.preventDefault(); setDrag(false); onFile(e.dataTransfer.files?.[0]); }}
+          className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors ${drag ? "border-brand bg-orange-50" : "border-[#d5dbe6] bg-[#f9fafc] hover:border-brand"}`}
+        >
+          <Icon name="upload" size={30} className="text-brand" />
+          {fileName ? (
+            <>
+              <span className="font-bold">{fileName}</span>
+              <span className="text-[13px] text-muted">กดเพื่อเลือกไฟล์อื่น หรือ <button type="button" onClick={(e) => { e.preventDefault(); reset(); }} className="font-semibold text-red-600 underline">ล้างไฟล์</button></span>
+            </>
+          ) : (
+            <>
+              <span className="font-bold">คลิกเพื่อเลือกไฟล์ CSV หรือลากไฟล์มาวางที่นี่</span>
+              <span className="text-[13px] text-muted">รองรับไฟล์ .csv จาก Google Sheets</span>
+            </>
+          )}
+          <input ref={input} type="file" accept=".csv,.tsv,.txt,text/csv" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+        </label>
       </section>
 
       {m && headers.length > 0 && (
         <>
+          {/* ข้อมูลในไฟล์ที่แนบ */}
+          <section className="card p-5 md:p-6">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[17px] font-extrabold">ข้อมูลในไฟล์ที่แนบ</h2>
+              <span className="text-[13px] text-muted">{body.length.toLocaleString("th-TH")} แถว · {headers.length} คอลัมน์</span>
+            </div>
+            <div className="max-h-[26rem] overflow-auto rounded-xl border border-line">
+              <table className="w-full text-[13px]">
+                <thead className="sticky top-0 z-10 bg-[#f8fafc] text-muted">
+                  <tr>
+                    <th className={th}>#</th>
+                    {headers.map((h, c) => (
+                      <th key={c} className={th}>
+                        {h || `(คอลัมน์ ${c + 1})`}
+                        {colLabel[c] && <div className="mt-0.5 text-[11px] font-bold text-brand">→ {colLabel[c]}</div>}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {body.slice(0, showRaw).map((r, ri) => (
+                    <tr key={ri} className="border-t border-line align-top">
+                      <td className={`${td} text-muted`}>{ri + 2}</td>
+                      {headers.map((_, c) => <td key={c} className={`${td} max-w-64 break-words`}>{r[c] ?? ""}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {body.length > showRaw && (
+              <button onClick={() => setShowRaw((v) => v + PAGE)} className="mt-3 text-[14px] font-bold text-brand underline">
+                แสดงเพิ่ม (แสดงแล้ว {showRaw.toLocaleString("th-TH")} จาก {body.length.toLocaleString("th-TH")} แถว)
+              </button>
+            )}
+          </section>
+
           {/* 2. จับคู่คอลัมน์ */}
           <section className="card p-5 md:p-6">
             <h2 className={step}><span className={num}>2</span> จับคู่คอลัมน์</h2>
@@ -147,30 +232,9 @@ export default function ImportWizard() {
               {dups > 0 && <span className="rounded-md bg-amber-100 px-3 py-1.5 text-amber-700">อีเมลซ้ำในไฟล์ {dups} (ใช้แถวล่าสุด)</span>}
               {invalid.length > 0 && <span className="rounded-md bg-red-100 px-3 py-1.5 text-red-700">ข้าม {invalid.length} แถว (ข้อมูลไม่ครบ)</span>}
             </div>
-
-            {rows.length > 0 && (
-              <div className="mt-4 overflow-x-auto rounded-xl border border-line">
-                <table className="w-full text-left text-[13px]">
-                  <thead className="bg-[#f8fafc] text-muted">
-                    <tr><th className="px-3 py-2.5">ชื่อ</th><th className="px-3 py-2.5">อีเมล</th><th className="px-3 py-2.5">เบอร์</th><th className="px-3 py-2.5">โรงเรียน</th><th className="px-3 py-2.5">ระดับ</th><th className="px-3 py-2.5">รอบเวลา</th></tr>
-                  </thead>
-                  <tbody>
-                    {rows.slice(0, 5).map((r) => (
-                      <tr key={r.i} className="border-t border-line">
-                        <td className="px-3 py-2.5 font-semibold">{r.name}</td><td className="px-3 py-2.5">{r.email}</td>
-                        <td className="px-3 py-2.5">{r.phone || "-"}</td><td className="px-3 py-2.5">{[r.school, r.province && `(${r.province})`].filter(Boolean).join(" ") || "-"}</td>
-                        <td className="px-3 py-2.5">{[r.level, r.grade].filter(Boolean).join(" ") || "-"}</td>
-                        <td className="px-3 py-2.5">{r.slot ? slotDisplay(r.slot) : "-"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {rows.length > 5 && <p className="border-t border-line px-3 py-2 text-[12px] text-muted">แสดง 5 จาก {rows.length.toLocaleString("th-TH")} คน</p>}
-              </div>
-            )}
             {invalid.length > 0 && (
               <details className="mt-3 text-[13px] text-muted">
-                <summary className="cursor-pointer font-semibold text-red-600">ดูแถวที่ถูกข้าม</summary>
+                <summary className="cursor-pointer font-semibold text-red-600">ดูแถวที่จะถูกข้าม</summary>
                 <ul className="mt-2 space-y-0.5">
                   {invalid.slice(0, 20).map((r) => <li key={r.i}>แถว {r.i}: {r.error}{r.name ? ` (${r.name})` : ""}</li>)}
                   {invalid.length > 20 && <li>…และอีก {invalid.length - 20} แถว</li>}
@@ -201,26 +265,60 @@ export default function ImportWizard() {
               </div>
             )}
             {fail && <p className="mt-3 text-[14px] font-semibold text-red-600">{fail}</p>}
-
-            {result && (
-              <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-                <p className="font-bold text-emerald-800">{fail ? "นำเข้าบางส่วนแล้ว" : "นำเข้าเสร็จแล้ว"}</p>
-                <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[14px]">
-                  <span>สร้างใหม่ <b>{result.created}</b> คน</span>
-                  <span>อัปเดต <b>{result.updated}</b> คน</span>
-                  {result.unchanged > 0 && <span>ข้าม (มีอยู่แล้ว) <b>{result.unchanged}</b> คน</span>}
-                  {result.errors.length > 0 && <span className="text-red-600">ผิดพลาด <b>{result.errors.length}</b></span>}
-                </div>
-                {result.errors.length > 0 && (
-                  <ul className="mt-2 text-[13px] text-red-700">
-                    {result.errors.slice(0, 10).map((e, i) => <li key={i}>{e.i ? `แถว ${e.i}: ` : ""}{e.reason}</li>)}
-                  </ul>
-                )}
-                <a href="/participants" className="mt-3 inline-block text-[14px] font-bold text-brand underline">ไปที่รายชื่อ / เช็คอิน →</a>
-              </div>
-            )}
           </section>
         </>
+      )}
+
+      {/* ข้อมูลที่นำเข้า */}
+      {result && (
+        <section className="card p-5 md:p-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[17px] font-extrabold">{fail ? "ข้อมูลที่นำเข้า (นำเข้าบางส่วน)" : "ข้อมูลที่นำเข้า"}</h2>
+            <a href="/participants" className="text-[14px] font-bold text-brand underline">ไปที่รายชื่อ / เช็คอิน →</a>
+          </div>
+          <div className="mb-3 flex flex-wrap gap-2 text-[13px] font-semibold">
+            {([["all", "ทั้งหมด", resRows.length], ["created", "สร้างใหม่", counts.created], ["updated", "อัปเดต", counts.updated], ["unchanged", "ข้าม (มีอยู่แล้ว)", counts.unchanged], ["error", "ผิดพลาด", counts.error], ["invalid", "ข้อมูลไม่ครบ", counts.invalid]] as const)
+              .filter(([k, , n]) => k === "all" || n > 0)
+              .map(([k, label, n]) => (
+                <button key={k} onClick={() => { setResFilter(k); setShowRes(PAGE); }}
+                  className={`rounded-[10px] border px-3.5 py-1.5 ${resFilter === k ? "border-brand bg-brand text-white" : "border-line bg-white text-ink"}`}>
+                  {label} {n.toLocaleString("th-TH")}
+                </button>
+              ))}
+          </div>
+          <div className="max-h-[30rem] overflow-auto rounded-xl border border-line">
+            <table className="w-full text-[13px]">
+              <thead className="sticky top-0 z-10 bg-[#f8fafc] text-muted">
+                <tr>
+                  <th className={th}>แถว</th><th className={th}>สถานะ</th><th className={th}>ชื่อ-นามสกุล</th><th className={th}>อีเมล</th>
+                  <th className={th}>เบอร์</th><th className={th}>โรงเรียน</th><th className={th}>รอบเวลา</th><th className={th}>รหัส</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shownRes.slice(0, showRes).map(({ r, status, code, reason }) => (
+                  <tr key={r.i} className="border-t border-line align-top">
+                    <td className={`${td} text-muted`}>{r.i}</td>
+                    <td className={td}>
+                      <span className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[12px] font-bold ${STATUS[status].cls}`}>{STATUS[status].label}</span>
+                      {reason && <div className="mt-1 text-[12px] text-red-600">{reason}</div>}
+                    </td>
+                    <td className={`${td} font-semibold`}>{r.name || "-"}</td>
+                    <td className={`${td} whitespace-nowrap`}>{r.email || "-"}</td>
+                    <td className={td}>{r.phone || "-"}</td>
+                    <td className={td}>{[r.school, r.province && `(${r.province})`].filter(Boolean).join(" ") || "-"}</td>
+                    <td className={`${td} whitespace-nowrap`}>{r.slot ? slotDisplay(r.slot) : "-"}</td>
+                    <td className={`${td} whitespace-nowrap font-mono`}>{code ?? "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {shownRes.length > showRes && (
+            <button onClick={() => setShowRes((v) => v + PAGE)} className="mt-3 text-[14px] font-bold text-brand underline">
+              แสดงเพิ่ม (แสดงแล้ว {showRes.toLocaleString("th-TH")} จาก {shownRes.length.toLocaleString("th-TH")} แถว)
+            </button>
+          )}
+        </section>
       )}
     </div>
   );

@@ -33,18 +33,19 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "bad request" }, { status: 400 });
 
   const errors: { i?: number; reason: string }[] = [];
+  const items: { i?: number; status: "created" | "updated" | "unchanged" | "error"; code?: string; reason?: string }[] = [];
   const byKey = new Map<string, Parsed>(); // อีเมลซ้ำในชุดเดียวกัน: แถวหลังชนะ
   for (const raw of parsed.data.rows) {
     const r = row.safeParse(raw);
     const i = (raw as { i?: number })?.i;
-    if (!r.success) { errors.push({ i, reason: "ข้อมูลไม่ครบหรืออีเมลไม่ถูกต้อง" }); continue; }
+    if (!r.success) { errors.push({ i, reason: "ข้อมูลไม่ครบหรืออีเมลไม่ถูกต้อง" }); items.push({ i, status: "error", reason: "ข้อมูลไม่ครบหรืออีเมลไม่ถูกต้อง" }); continue; }
     byKey.set(emailKey(r.data.email), r.data);
   }
 
   const sb = db();
   const keys = [...byKey.keys()];
   const { data: existing, error: e1 } = keys.length
-    ? await sb.from("participants").select("id, email_key, extra").in("email_key", keys)
+    ? await sb.from("participants").select("id, code, email_key, extra").in("email_key", keys)
     : { data: [], error: null };
   if (e1) return NextResponse.json({ error: "query failed" }, { status: 500 });
   const have = new Map((existing ?? []).map((p) => [p.email_key as string, p]));
@@ -60,16 +61,19 @@ export async function POST(req: Request) {
 
   let created = 0, updated = 0, unchanged = 0;
 
+  const cur0 = (k: string) => (have.get(k)?.code as string | undefined);
+
   // อัปเดตคนที่มีอยู่แล้ว (เฉพาะค่าที่ไม่ว่าง)
   const toUpdate = [...byKey].filter(([k]) => have.has(k));
   for (const [k, r] of toUpdate) {
-    if (!parsed.data.updateExisting) { unchanged++; continue; }
+    if (!parsed.data.updateExisting) { unchanged++; items.push({ i: r.i, status: "unchanged", code: cur0(k) }); continue; }
     const cur = have.get(k)!;
     const patch: Record<string, unknown> = { name: r.name, extra: extraOf(r, (cur.extra ?? {}) as Record<string, unknown>) };
     if (r.phone) patch.phone = phoneOf(r.phone);
     if (r.school) patch.school = r.school;
     const { error } = await sb.from("participants").update(patch).eq("id", cur.id);
-    if (error) errors.push({ i: r.i, reason: "อัปเดตไม่สำเร็จ" }); else updated++;
+    if (error) { errors.push({ i: r.i, reason: "อัปเดตไม่สำเร็จ" }); items.push({ i: r.i, status: "error", reason: "อัปเดตไม่สำเร็จ" }); }
+    else { updated++; items.push({ i: r.i, status: "updated", code: cur.code as string }); }
   }
 
   // สร้างคนใหม่
@@ -87,19 +91,25 @@ export async function POST(req: Request) {
   if (fresh.length) {
     const rows = fresh.map(([k, r]) => mk(k, r));
     const { error } = await sb.from("participants").insert(rows);
-    if (!error) created = rows.length;
-    else {
+    if (!error) {
+      created = rows.length;
+      fresh.forEach(([, r], idx) => items.push({ i: r.i, status: "created", code: rows[idx].code }));
+    } else {
       // รหัสชนหรือมีข้อมูลซ้ำ: ลงทีละแถวและสุ่มรหัสใหม่เมื่อชน
       for (const [k, r] of fresh) {
         let ok = false;
+        let usedCode = "";
         for (let t = 0; t < 4 && !ok; t++) {
-          const { error: e } = await sb.from("participants").insert(mk(k, r));
+          const row = mk(k, r);
+          usedCode = row.code;
+          const { error: e } = await sb.from("participants").insert(row);
           if (!e) ok = true;
           else if (e.code !== "23505") break;
         }
-        if (ok) created++; else errors.push({ i: r.i, reason: "บันทึกไม่สำเร็จ (อาจมีอีเมลซ้ำ)" });
+        if (ok) { created++; items.push({ i: r.i, status: "created", code: usedCode }); }
+        else { errors.push({ i: r.i, reason: "บันทึกไม่สำเร็จ (อาจมีอีเมลซ้ำ)" }); items.push({ i: r.i, status: "error", reason: "บันทึกไม่สำเร็จ (อาจมีอีเมลซ้ำ)" }); }
       }
     }
   }
-  return NextResponse.json({ created, updated, unchanged, errors });
+  return NextResponse.json({ created, updated, unchanged, errors, items });
 }
