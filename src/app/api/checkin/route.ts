@@ -47,3 +47,13 @@ export async function POST(req: Request) {
   }
   return NextResponse.json({ error: "บันทึกไม่สำเร็จ" }, { status: 500 });
 }
+
+/** ยกเลิกการเช็คอิน (กดผิด/แก้สถานะเป็น "ขาด") — เฉพาะแอดมิน */
+export async function DELETE(req: Request) {
+  if (!(await requireRole("admin"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const body = await req.json().catch(() => ({}));
+  if (typeof body.participantId !== "string") return NextResponse.json({ error: "bad request" }, { status: 400 });
+  const { error } = await db().from("checkins").delete().eq("participant_id", body.participantId);
+  if (error) return NextResponse.json({ error: "ยกเลิกไม่สำเร็จ" }, { status: 500 });
+  return NextResponse.json({ ok: true });
+}

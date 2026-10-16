@@ -52,7 +52,7 @@ export default function Scanner() {
         stop = async () => { try { await qr.stop(); qr.clear(); } catch {} };
         if (cancelled) await stop();
       } catch {
-        setErr("เปิดกล้องไม่ได้ กรุณาอนุญาตการใช้กล้อง หรือใช้เมนู “ค้นหา” แทน");
+        setErr("เปิดกล้องไม่ได้ กรุณาอนุญาตการใช้กล้อง หรือใช้เมนู “รายชื่อ” เพื่อเช็คอินแทน");
       }
     })();
     return () => { cancelled = true; stop?.(); };

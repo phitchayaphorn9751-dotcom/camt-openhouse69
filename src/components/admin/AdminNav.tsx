@@ -5,9 +5,8 @@ import Icon, { type IconName } from "./Icon";
 
 const ITEMS: { href: string; label: string; short: string; icon: IconName; adminOnly?: boolean }[] = [
   { href: "/admin", label: "Dashboard", short: "Dashboard", icon: "dashboard", adminOnly: true },
-  { href: "/admin/participants", label: "รายชื่อผู้เข้าร่วม", short: "รายชื่อ", icon: "users", adminOnly: true },
+  { href: "/participants", label: "รายชื่อ / เช็คอิน", short: "รายชื่อ", icon: "users" },
   { href: "/scan", label: "จุดสแกน (Check-In)", short: "สแกน", icon: "scan" },
-  { href: "/search", label: "ค้นหา / เช็คอินแมนนวล", short: "ค้นหา", icon: "search" },
 ];
 
 /** เดสก์ท็อป: Sidebar สีขาวด้านซ้าย / มือถือ: แถบเมนูด้านล่าง (bottom bar) */

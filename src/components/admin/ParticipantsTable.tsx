@@ -10,15 +10,20 @@ const FILTERS = [
   ["all", "ทั้งหมด"], ["out", "ยังไม่มา"], ["in", "เข้างานแล้ว"], ["form", "สมัครล่วงหน้า"], ["walkin", "Walk-in"],
 ] as const;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
+const GRID = "md:grid-cols-[48px_minmax(0,1fr)_110px_190px]";
 
-/** รายชื่อผู้เข้าร่วมแบบการ์ดรายคน + ค้นหา/กรอง + เช็คอินแมนนวล (ใช้ร่วมกันทั้งสตาฟและแอดมิน) */
-export default function ParticipantsTable({ loginNext }: { loginNext: string }) {
+/**
+ * รายชื่อผู้เข้าร่วมแบบเช็คชื่อ: ค้นหา/กรอง + ปุ่ม "มา" (เช็คอินแมนนวล) และ "ขาด" (ยกเลิกเช็คอิน เฉพาะแอดมิน)
+ * ใช้ร่วมกันทั้งสตาฟและแอดมิน
+ */
+export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: string; canUndo: boolean }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<string>("all");
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -31,19 +36,37 @@ export default function ParticipantsTable({ loginNext }: { loginNext: string }) 
 
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
 
-  async function manual(r: Row) {
-    if (!confirm(`เช็คอินให้ ${r.name} ?`)) return;
+  async function checkIn(r: Row) {
+    if (busyId) return;
+    setBusyId(r.id);
     const station = (() => { try { return localStorage.getItem("oh69_station"); } catch { return null; } })();
     const res = await fetch("/api/checkin", { method: "POST", body: JSON.stringify({ participantId: r.id, station }) });
     const j = await res.json().catch(() => ({}));
     setMsg(j.status === "ok" ? `✓ เช็คอิน ${r.name} แล้ว` : j.status === "duplicate" ? `${r.name} เช็คอินไปแล้ว` : "ทำรายการไม่สำเร็จ");
-    load();
+    await load();
+    setBusyId(null);
   }
+
+  async function undo(r: Row) {
+    if (busyId || !confirm(`ยกเลิกการเช็คอินของ ${r.name} ?`)) return;
+    setBusyId(r.id);
+    const res = await fetch("/api/checkin", { method: "DELETE", body: JSON.stringify({ participantId: r.id }) });
+    setMsg(res.ok ? `ยกเลิกการเช็คอินของ ${r.name} แล้ว` : "ยกเลิกไม่สำเร็จ");
+    await load();
+    setBusyId(null);
+  }
+
+  const timeBadge = (r: Row) =>
+    r.checkedInAt
+      ? <span className="rounded-md bg-emerald-100 px-2.5 py-1 text-[13px] font-bold text-emerald-700">{time(r.checkedInAt)}</span>
+      : <span className="text-muted">-</span>;
+
+  const checkedCount = rows.filter((r) => r.checkedInAt).length;
 
   return (
     <div className="space-y-3">
       <div className="card space-y-3 p-4 md:p-5">
-        <input className="field md:max-w-md" placeholder="ค้นหาชื่อ / เบอร์ / อีเมล / รหัส" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="field md:max-w-md" placeholder="ค้นหาชื่อ / เบอร์ / อีเมล / รหัส / โรงเรียน" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
           {FILTERS.map(([k, label]) => (
             <button key={k} onClick={() => setFilter(k)}
@@ -56,25 +79,61 @@ export default function ParticipantsTable({ loginNext }: { loginNext: string }) 
       </div>
 
       {msg && <div className="card px-4 py-3 text-center text-[14px] font-semibold text-brand">{msg}</div>}
-      <p className="px-1 text-[13px] text-muted">{loading ? "กำลังโหลด..." : `พบ ${rows.length.toLocaleString("th-TH")} รายการ`}</p>
+      <p className="px-1 text-[13px] text-muted">
+        {loading ? "กำลังโหลด..." : `พบ ${rows.length.toLocaleString("th-TH")} รายการ · มาแล้ว ${checkedCount.toLocaleString("th-TH")}`}
+      </p>
 
-      <div className="grid gap-3 xl:grid-cols-2">
-        {rows.map((r) => (
-          <div key={r.id} className="card flex items-center gap-3 p-4">
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-bold">{r.name}</div>
-              <div className="truncate text-[14px] text-muted">{r.phone ?? r.email ?? "-"} · {r.code}</div>
-              {r.school && <div className="truncate text-[13px] text-muted">{r.school}</div>}
-              <div className="mt-1.5 flex flex-wrap gap-2 text-[12px] font-semibold">
-                <span className="rounded-md bg-page px-2 py-0.5">{r.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}</span>
-                {r.checkedInAt && <span className="rounded-md bg-green-100 px-2 py-0.5 text-green-700">เข้างานแล้ว {time(r.checkedInAt)} น.</span>}
+      <div className="card overflow-hidden">
+        <div className={`hidden items-center gap-3 border-b border-line bg-[#f8fafc] px-5 py-3 text-[13px] font-bold text-muted md:grid ${GRID}`}>
+          <span>#</span><span>ชื่อ-สกุล</span><span className="text-center">เวลา</span><span className="text-center">เช็คชื่อ</span>
+        </div>
+
+        {rows.map((r, i) => {
+          const here = !!r.checkedInAt;
+          const busy = busyId === r.id;
+          return (
+            <div
+              key={r.id}
+              className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-line/70 px-4 py-3.5 last:border-b-0 md:px-5 ${GRID} ${here ? "bg-emerald-50/70" : ""}`}
+            >
+              <span className="hidden text-muted md:block">{i + 1}</span>
+
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-bold">{r.name}</span>
+                  <span className="rounded-md border border-orange-100 bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-orange-600">
+                    {r.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}
+                  </span>
+                </div>
+                <div className="truncate text-[13px] text-muted">
+                  {[r.school, r.phone ?? r.email, r.code].filter(Boolean).join(" · ")}
+                </div>
+                {here && <div className="mt-1 md:hidden">{timeBadge(r)}</div>}
+              </div>
+
+              <div className="hidden justify-center md:flex">{timeBadge(r)}</div>
+
+              <div className="flex items-center justify-end gap-2 md:justify-center">
+                <button
+                  onClick={() => !here && checkIn(r)} disabled={here || busy}
+                  className={`h-10 min-w-16 rounded-[10px] bg-emerald-500 px-4 text-[14px] font-bold text-white shadow-sm active:scale-[.97] ${here ? "cursor-default" : "hover:bg-emerald-600"} ${busy ? "opacity-60" : ""}`}
+                >
+                  มา
+                </button>
+                {canUndo && (
+                  <button
+                    onClick={() => undo(r)} disabled={!here || busy}
+                    className="h-10 min-w-16 rounded-[10px] border border-line bg-white px-4 text-[14px] font-bold text-muted enabled:text-red-600 enabled:hover:bg-red-50 disabled:opacity-50"
+                  >
+                    ขาด
+                  </button>
+                )}
               </div>
             </div>
-            {!r.checkedInAt && <button onClick={() => manual(r)} className="btn min-h-11 px-4 text-[14px]">เช็คอิน</button>}
-          </div>
-        ))}
+          );
+        })}
+        {!loading && rows.length === 0 && <p className="py-10 text-center text-muted">ไม่พบรายการ</p>}
       </div>
-      {!loading && rows.length === 0 && <p className="py-10 text-center text-muted">ไม่พบรายการ</p>}
     </div>
   );
 }
