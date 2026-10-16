@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function ParticipantsPage() {
   const role = await getRole();
   if (!role) redirect("/login?next=/participants");
+  if (role !== "admin") redirect("/scan");
   return (
     <AdminShell
       role={role}

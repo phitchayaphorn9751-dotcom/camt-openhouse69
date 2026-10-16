@@ -20,7 +20,7 @@ type Recent = { checked_in_at: string; method: string; station: string | null; p
 
 export default async function AdminPage() {
   const role = await getRole();
-  if (role !== "admin") redirect("/login?next=/admin");
+  if (!role) redirect("/login?next=/admin");
 
   const sb = db();
   const [total, walkin, checked, { data: recent }] = await Promise.all([
@@ -42,11 +42,13 @@ export default async function AdminPage() {
 
   return (
     <AdminShell
-      title="Dashboard" icon="chart"
+      role={role} title="Dashboard" icon="chart"
       actions={
-        <a href="/api/export" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-4 text-[14px] font-semibold shadow-sm hover:bg-page">
-          <Icon name="download" size={18} /> Export
-        </a>
+        role === "admin" ? (
+          <a href="/api/export" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-4 text-[14px] font-semibold shadow-sm hover:bg-page">
+            <Icon name="download" size={18} /> Export
+          </a>
+        ) : undefined
       }
     >
       <div className="grid grid-cols-3 gap-2 sm:gap-3 md:gap-4">

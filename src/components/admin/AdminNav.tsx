@@ -4,8 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import Icon, { type IconName } from "./Icon";
 
 const ITEMS: { href: string; label: string; short: string; icon: IconName; adminOnly?: boolean }[] = [
-  { href: "/admin", label: "Dashboard", short: "ภาพรวม", icon: "dashboard", adminOnly: true },
-  { href: "/participants", label: "รายชื่อ / เช็คอิน", short: "รายชื่อ", icon: "users" },
+  { href: "/admin", label: "Dashboard", short: "ภาพรวม", icon: "dashboard" },
+  { href: "/participants", label: "รายชื่อ / เช็คอิน", short: "รายชื่อ", icon: "users", adminOnly: true },
   { href: "/scan", label: "จุดเช็คอิน (Check-In)", short: "เช็คอิน", icon: "scan" },
   { href: "/admin/survey", label: "แบบประเมิน", short: "ประเมิน", icon: "clipboard", adminOnly: true },
   { href: "/admin/import", label: "นำเข้าผู้สมัคร", short: "นำเข้า", icon: "upload", adminOnly: true },
