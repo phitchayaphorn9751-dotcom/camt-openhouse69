@@ -1,13 +1,9 @@
-import { redirect } from "next/navigation";
-import HomeView from "@/components/HomeView";
-import { getMe } from "@/lib/me";
-import { getSurvey } from "@/lib/survey-server";
+import { loadParticipant } from "@/lib/participant-page";
+import HomeView from "@/components/views/HomeView";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const me = await getMe();
-  if (!me) redirect("/");
-  if (!me.participant) redirect("/register");
-  return <HomeView email={me.email} p={me.participant} survey={await getSurvey()} />;
+  const { email, p, survey } = await loadParticipant();
+  return <HomeView email={email} p={p} survey={survey} />;
 }

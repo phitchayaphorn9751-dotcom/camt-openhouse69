@@ -30,7 +30,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
     const r = await fetch("/api/survey/submit", { method: "POST", body: JSON.stringify({ answers: a }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok && r.status !== 409) { setErr(j.error || "ส่งไม่สำเร็จ กรุณาลองใหม่"); setBusy(false); return; }
-    router.replace("/my");
+    router.replace("/reward");
     router.refresh();
   }
 
