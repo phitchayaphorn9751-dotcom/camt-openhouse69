@@ -273,8 +273,10 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
                     </>
                   ) : (
                     <div className="pointer-events-none">
-                      <p className="font-semibold leading-snug">{i + 1}. {q.label || <span className="text-muted">คำถามที่ยังไม่มีชื่อ</span>}{q.required && <span className="text-red-500"> *</span>}</p>
-                      <TypeHint type={q.type} />
+                      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+                        <p className="min-w-0 font-semibold leading-snug">{i + 1}. {q.label || <span className="text-muted">คำถามที่ยังไม่มีชื่อ</span>}{q.required && <span className="text-red-500"> *</span>}</p>
+                        <TypeHint type={q.type} />
+                      </div>
                       <div className="mt-3 space-y-2 text-[14px]">
                         {needsOptions(q.type) && (q.options ?? []).filter(Boolean).map((o, k) => (
                           <div key={k} className="flex items-center gap-3">

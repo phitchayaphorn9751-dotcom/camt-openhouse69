@@ -41,8 +41,10 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
     <form onSubmit={submit} className="space-y-3">
       {survey.questions.map((q, i) => (
         <section key={q.id} className="card p-4">
-          <p className="font-semibold leading-snug">{i + 1}. {q.label}{q.required && <span className="text-red-500"> *</span>}</p>
-          <TypeHint type={q.type} />
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+            <p className="min-w-0 font-semibold leading-snug">{i + 1}. {q.label}{q.required && <span className="text-red-500"> *</span>}</p>
+            <TypeHint type={q.type} />
+          </div>
 
           {q.type === "rating" && (
             <div className="mt-3 flex justify-between gap-1" role="radiogroup" aria-label={q.label}>

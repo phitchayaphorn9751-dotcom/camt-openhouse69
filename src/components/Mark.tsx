@@ -25,12 +25,12 @@ export function Mark({ kind, checked = false, dashed = false, size = 20 }: { kin
 export function TypeHint({ type }: { type: QuestionType }) {
   if (type === "single" || type === "multi") {
     return (
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 6, fontSize: 13, color: "#64708a" }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, whiteSpace: "nowrap", fontSize: 13, color: "#64708a" }}>
         <Mark kind={type} size={14} />
         {type === "single" ? "เลือกได้ 1 ข้อ" : "เลือกได้หลายข้อ"}
       </span>
     );
   }
-  if (type === "rating") return <span style={{ display: "block", marginTop: 6, fontSize: 13, color: "#64708a" }}>ให้คะแนน 1–5 ดาว</span>;
+  if (type === "rating") return <span style={{ flexShrink: 0, whiteSpace: "nowrap", fontSize: 13, color: "#64708a" }}>ให้คะแนน 1–5 ดาว</span>;
   return null;
 }
