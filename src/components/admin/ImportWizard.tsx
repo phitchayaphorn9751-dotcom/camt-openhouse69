@@ -3,11 +3,12 @@ import { useMemo, useState } from "react";
 import { parseTable } from "@/lib/csv";
 import { emailKey } from "@/lib/email";
 import { detect, EMAIL_RE, FIELDS, type FieldKey } from "@/lib/importMap";
+import { slotDisplay } from "@/lib/slot";
 import Icon from "./Icon";
 
 const CHUNK = 100;
 
-type Mapped = { i: number; name: string; email: string; phone: string; school: string; level: string; grade: string; form: Record<string, string>; error?: string };
+type Mapped = { i: number; name: string; email: string; phone: string; province: string; school: string; level: string; grade: string; slot: string; form: Record<string, string>; error?: string };
 type Result = { created: number; updated: number; unchanged: number; errors: { i?: number; reason: string }[] };
 
 export default function ImportWizard() {
@@ -44,7 +45,7 @@ export default function ImportWizard() {
       if (!name) error = "ไม่มีชื่อ";
       else if (!email) error = "ไม่มีอีเมล";
       else if (!EMAIL_RE.test(email)) error = "อีเมลไม่ถูกต้อง";
-      return { i: idx + 2, name, email, phone: g("phone"), school: g("school"), level: g("level"), grade: g("grade"), form, error };
+      return { i: idx + 2, name, email, phone: g("phone"), province: g("province"), school: g("school"), level: g("level"), grade: g("grade"), slot: g("slot"), form, error };
     });
     const ok = new Map<string, Mapped>();
     let d = 0;
@@ -151,14 +152,15 @@ export default function ImportWizard() {
               <div className="mt-4 overflow-x-auto rounded-xl border border-line">
                 <table className="w-full text-left text-[13px]">
                   <thead className="bg-[#f8fafc] text-muted">
-                    <tr><th className="px-3 py-2.5">ชื่อ</th><th className="px-3 py-2.5">อีเมล</th><th className="px-3 py-2.5">เบอร์</th><th className="px-3 py-2.5">โรงเรียน</th><th className="px-3 py-2.5">ระดับ</th></tr>
+                    <tr><th className="px-3 py-2.5">ชื่อ</th><th className="px-3 py-2.5">อีเมล</th><th className="px-3 py-2.5">เบอร์</th><th className="px-3 py-2.5">โรงเรียน</th><th className="px-3 py-2.5">ระดับ</th><th className="px-3 py-2.5">รอบเวลา</th></tr>
                   </thead>
                   <tbody>
                     {rows.slice(0, 5).map((r) => (
                       <tr key={r.i} className="border-t border-line">
                         <td className="px-3 py-2.5 font-semibold">{r.name}</td><td className="px-3 py-2.5">{r.email}</td>
-                        <td className="px-3 py-2.5">{r.phone || "-"}</td><td className="px-3 py-2.5">{r.school || "-"}</td>
+                        <td className="px-3 py-2.5">{r.phone || "-"}</td><td className="px-3 py-2.5">{[r.school, r.province && `(${r.province})`].filter(Boolean).join(" ") || "-"}</td>
                         <td className="px-3 py-2.5">{[r.level, r.grade].filter(Boolean).join(" ") || "-"}</td>
+                        <td className="px-3 py-2.5">{r.slot ? slotDisplay(r.slot) : "-"}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { generateCode } from "@/lib/code";
 import { emailKey } from "@/lib/email";
+import { slotKey } from "@/lib/slot";
 
 const row = z.object({
   i: z.number().int().optional(), // เลขแถวในไฟล์ (ใช้รายงานข้อผิดพลาด)
@@ -11,6 +12,8 @@ const row = z.object({
   email: z.email().max(200),
   phone: z.string().trim().max(30).optional().default(""),
   school: z.string().trim().max(200).optional().default(""),
+  province: z.string().trim().max(60).optional().default(""),
+  slot: z.string().trim().max(120).optional().default(""),
   level: z.string().trim().max(60).optional().default(""),
   grade: z.string().trim().max(40).optional().default(""),
   form: z.record(z.string().max(100), z.string().max(300)).optional(),
@@ -50,6 +53,8 @@ export async function POST(req: Request) {
     ...base,
     ...(r.level ? { level: r.level } : {}),
     ...(r.grade ? { grade: r.grade } : {}),
+    ...(r.province ? { province: r.province } : {}),
+    ...(r.slot ? { slot: r.slot, ...(slotKey(r.slot) ? { slotKey: slotKey(r.slot) } : {}) } : {}),
     ...(r.form && Object.keys(r.form).length ? { form: r.form } : {}),
   });
 

@@ -13,7 +13,7 @@ export default async function MyTicketPage() {
 
   return (
     <CenterShell title="My QR Code" subtitle="แสดง QR นี้ให้เจ้าหน้าที่สแกนที่จุดลงทะเบียน" account={{ email: me.email }} showLogo={false}>
-      <TicketCard code={p.code} name={p.name} school={p.school} checkedInAt={p.checkedInAt} />
+      <TicketCard code={p.code} name={p.name} school={p.school} slot={p.slot} checkedInAt={p.checkedInAt} />
     </CenterShell>
   );
 }

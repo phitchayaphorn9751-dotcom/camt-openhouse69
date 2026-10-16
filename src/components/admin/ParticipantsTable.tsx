@@ -1,11 +1,14 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { slotDisplay } from "@/lib/slot";
 
 type Row = {
   id: string; code: string; name: string; email: string | null; phone: string | null;
   school: string | null; source: string; created_at: string; checkedInAt: string | null;
+  province: string | null; slot: string | null; slotKey: string | null;
 };
+type Slot = { key: string; label: string; count: number };
 const FILTERS = [
   ["all", "ทั้งหมด"], ["out", "ยังไม่มา"], ["in", "เข้างานแล้ว"], ["form", "สมัครล่วงหน้า"], ["walkin", "Walk-in"],
 ] as const;
@@ -20,6 +23,8 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
   const router = useRouter();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<string>("all");
+  const [slot, setSlot] = useState("");
+  const [slots, setSlots] = useState<Slot[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState("");
@@ -27,12 +32,13 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
 
   const load = useCallback(async () => {
     setLoading(true);
-    const r = await fetch(`/api/participants?q=${encodeURIComponent(q)}&filter=${filter}&limit=1000`);
+    const r = await fetch(`/api/participants?q=${encodeURIComponent(q)}&filter=${filter}&slot=${encodeURIComponent(slot)}&slots=1&limit=1000`);
     if (r.status === 401) { router.replace(`/login?next=${loginNext}`); return; }
     const j = await r.json();
     setRows(j.rows ?? []);
+    setSlots(j.slots ?? []);
     setLoading(false);
-  }, [q, filter, router, loginNext]);
+  }, [q, filter, slot, router, loginNext]);
 
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
 
@@ -75,6 +81,12 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
             </button>
           ))}
         </div>
+        {slots.length > 0 && (
+          <select className="field md:max-w-md" value={slot} onChange={(e) => setSlot(e.target.value)} aria-label="กรองตามรอบเวลา">
+            <option value="">ทุกรอบเวลาเยี่ยมชม</option>
+            {slots.map((x) => <option key={x.key} value={x.key}>{slotDisplay(x.label, x.key)} ({x.count} คน)</option>)}
+          </select>
+        )}
       </div>
 
       {msg && <div className="card px-4 py-3 text-center text-[14px] font-semibold text-brand">{msg}</div>}
@@ -103,9 +115,14 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
                   <span className="rounded-md border border-orange-100 bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-orange-600">
                     {r.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}
                   </span>
+                  {r.slot && (
+                    <span className="rounded-md border border-sky-100 bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-sky-700">
+                      {slotDisplay(r.slot, r.slotKey)}
+                    </span>
+                  )}
                 </div>
                 <div className="truncate text-[13px] text-muted">
-                  {[r.school, r.phone ?? r.email, r.code].filter(Boolean).join(" · ")}
+                  {[r.school && (r.province ? `${r.school} (${r.province})` : r.school), r.phone ?? r.email, r.code].filter(Boolean).join(" · ")}
                 </div>
                 {here && <div className="mt-1 md:hidden">{timeBadge(r)}</div>}
               </div>

@@ -9,6 +9,7 @@ const schema = z.object({
   name: z.string().trim().min(2).max(120),
   phone: z.string().trim().regex(/^[0-9+\-\s]{9,15}$/),
   school: z.string().trim().min(2).max(160),
+  province: z.string().trim().max(60).optional(),
   level: z.string().trim().min(1).max(40),
   grade: z.string().trim().max(20).optional(),
   consent: z.literal(true),
@@ -43,7 +44,7 @@ export async function POST(req: Request) {
     const code = generateCode();
     const { error } = await sb.from("participants").insert({
       code, name: d.name, email, email_key: key, phone, school: d.school, source: "walkin",
-      extra: { level: d.level, ...(d.grade ? { grade: d.grade } : {}) },
+      extra: { level: d.level, ...(d.grade ? { grade: d.grade } : {}), ...(d.province ? { province: d.province } : {}) },
     });
     if (!error) return NextResponse.json({ code });
     if (error.code !== "23505") break; // ชนรหัสซ้ำ → สุ่มใหม่ ส่วน error อื่นหยุด

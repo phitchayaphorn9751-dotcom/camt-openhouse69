@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { verifyPayload } from "@/lib/code";
 
 type Result =
-  | { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string }
+  | { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string; slot: string | null; slotKey: string | null }
   | { status: "invalid" | "notfound" };
 
 /** เช็คอินด้วย QR (payload) หรือแมนนวล (participantId / code) — ต้องเป็นสตาฟเท่านั้น */
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const station = typeof body.station === "string" ? body.station.slice(0, 40) : null;
   const sb = db();
 
-  let query = sb.from("participants").select("id, code, name, school, source");
+  let query = sb.from("participants").select("id, code, name, school, source, extra");
   let method: "qr" | "manual" = "qr";
   if (typeof body.participantId === "string") {
     method = "manual";
@@ -36,7 +36,8 @@ export async function POST(req: Request) {
   const { data: p } = await query.maybeSingle();
   if (!p) return NextResponse.json<Result>({ status: "notfound" });
 
-  const info = { name: p.name, code: p.code, school: p.school, source: p.source };
+  const x = (p.extra ?? {}) as { slot?: string; slotKey?: string };
+  const info = { name: p.name, code: p.code, school: p.school, source: p.source, slot: x.slot ?? null, slotKey: x.slotKey ?? null };
   const { data: ins, error } = await sb
     .from("checkins")
     .insert({ participant_id: p.id, station, staff: role, method })

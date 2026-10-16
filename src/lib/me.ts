@@ -1,11 +1,12 @@
 import { authClient } from "@/lib/supabase-server";
 import { db } from "@/lib/db";
 import { emailKey } from "@/lib/email";
+import { slotDisplay } from "@/lib/slot";
 
 export type Me = {
   email: string;
   participant: {
-    code: string; name: string; school: string | null; checkedInAt: string | null;
+    code: string; name: string; school: string | null; slot: string | null; checkedInAt: string | null;
   } | null;
 } | null;
 
@@ -17,7 +18,7 @@ export async function getMe(): Promise<Me> {
 
   const { data: p } = await db()
     .from("participants")
-    .select("code, name, school, checkins(checked_in_at)")
+    .select("code, name, school, extra, checkins(checked_in_at)")
     .eq("email_key", emailKey(email))
     .order("created_at", { ascending: true })
     .limit(1)
@@ -25,5 +26,6 @@ export async function getMe(): Promise<Me> {
   if (!p) return { email, participant: null };
 
   const c = Array.isArray(p.checkins) ? p.checkins[0] : p.checkins;
-  return { email, participant: { code: p.code, name: p.name, school: p.school, checkedInAt: c?.checked_in_at ?? null } };
+  const x = (p.extra ?? {}) as { slot?: string; slotKey?: string };
+  return { email, participant: { code: p.code, name: p.name, school: p.school, slot: x.slot ? slotDisplay(x.slot, x.slotKey) : null, checkedInAt: c?.checked_in_at ?? null } };
 }

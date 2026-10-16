@@ -3,6 +3,7 @@ import CenterShell from "@/components/CenterShell";
 import RegisterForm from "@/components/RegisterForm";
 import { db } from "@/lib/db";
 import { getMe } from "@/lib/me";
+import { PROVINCES } from "@/lib/provinces";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function RegisterPage() {
 
   return (
     <CenterShell title="ลงทะเบียน" subtitle="ไม่พบใบสมัครของอีเมลนี้ กรอกข้อมูลเพื่อรับ QR Code" account={{ email: me.email }}>
-      <RegisterForm email={me.email} />
+      <RegisterForm email={me.email} provinces={PROVINCES} />
     </CenterShell>
   );
 }

@@ -13,11 +13,12 @@ const GradeS: Record<string, string[]> = {
   "อื่นๆ": [],
 };
 
-export default function RegisterForm({ email }: { email: string }) {
+export default function RegisterForm({ email, provinces }: { email: string; provinces: string[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [level, setLevel] = useState("");
+  const [province, setProvince] = useState("");
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -26,7 +27,7 @@ export default function RegisterForm({ email }: { email: string }) {
     const r = await fetch("/api/register", {
       method: "POST",
       body: JSON.stringify({
-        name: f.get("name"), phone: f.get("phone"), school: f.get("school") || "", level: f.get("level") || "", grade: f.get("grade") || "",
+        name: f.get("name"), phone: f.get("phone"), province, school: f.get("school") || "", level: f.get("level") || "", grade: f.get("grade") || "",
         consent: f.get("consent") === "on", website: f.get("website") || "",
       }),
     });
@@ -50,7 +51,14 @@ export default function RegisterForm({ email }: { email: string }) {
         <label className="lbl">เบอร์โทรศัพท์ / Phone *</label>
         <input name="phone" className="field" required inputMode="tel" autoComplete="tel" placeholder="08x-xxx-xxxx" />
       </div>
-      <SchoolAutocomplete name="school" />
+      <div>
+        <label className="lbl">จังหวัดของโรงเรียน / Province *</label>
+        <select className="field" required value={province} onChange={(e) => setProvince(e.target.value)}>
+          <option value="" disabled>เลือกจังหวัด</option>
+          {provinces.map((p) => <option key={p} value={p}>{p}</option>)}
+        </select>
+      </div>
+      <SchoolAutocomplete name="school" province={province} />
       <div>
         <label className="lbl">ระดับชั้น / Grade *</label>
         <div className="grid grid-cols-2 gap-3">

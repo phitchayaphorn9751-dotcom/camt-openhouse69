@@ -2,13 +2,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/admin/Icon";
+import { slotDisplay } from "@/lib/slot";
 
 type Res =
-  | { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string }
+  | { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string; slot: string | null; slotKey: string | null }
   | { status: "invalid" | "notfound" };
 type Person = { id: string; code: string; name: string; phone: string | null; school: string | null; source: string; checkedInAt: string | null };
 type Hist = { checked_in_at: string; method: string; station: string | null; participants: { name: string; school: string | null; source: string } | { name: string; school: string | null; source: string }[] | null };
 
+const todayBkk = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
 const time = (iso: string) =>
   iso ? new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }) : "";
 
@@ -258,6 +260,10 @@ export default function CheckInStation() {
             <>
               <div className="mt-6 text-4xl font-extrabold leading-tight">{res.name}</div>
               {res.school && <div className="mt-1 text-lg opacity-90">{res.school}</div>}
+              {res.slot && <div className="mt-3 rounded-lg bg-white/20 px-4 py-1.5 text-base font-semibold">รอบเยี่ยมชม {slotDisplay(res.slot, res.slotKey)}</div>}
+              {res.slotKey && res.slotKey.slice(0, 10) !== todayBkk() && (
+                <div className="mt-2 rounded-lg bg-black/25 px-4 py-1.5 text-sm font-bold">⚠ ลงทะเบียนไว้คนละวัน (รอบวันที่ {res.slotKey.slice(8, 10)}/{res.slotKey.slice(5, 7)})</div>
+              )}
               <div className="mt-2 font-mono tracking-wider opacity-90">{res.code}</div>
               {res.status === "duplicate" && <div className="mt-3 text-lg">เช็คอินไปแล้วเมื่อ {time(res.at)} น.</div>}
               {res.source === "walkin" && <div className="mt-3 rounded-full bg-white/25 px-4 py-1 text-sm font-bold">Walk-in</div>}

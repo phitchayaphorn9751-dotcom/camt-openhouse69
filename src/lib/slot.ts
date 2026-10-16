@@ -1,0 +1,30 @@
+/** รอบเวลาเยี่ยมชมจาก Google Form เช่น "วันที่ 12 พ.ย. 2569 (รอบเวลา 11.00 น.)" */
+const ABBR = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const FULL = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+const p2 = (n: number) => String(n).padStart(2, "0");
+
+/** แปลงข้อความรอบเวลาเป็นคีย์สำหรับจัดกลุ่ม/เรียง เช่น "2026-11-12 11:00" (ปี ค.ศ.) คืน null ถ้าอ่านไม่ได้ */
+export function slotKey(label: string): string | null {
+  const t = label.trim();
+  const d = t.match(/(\d{1,2})\s*([ก-๙][ก-๙.]*)\s*(\d{4})/);
+  const times = [...t.matchAll(/(\d{1,2})[.:](\d{2})/g)];
+  if (!d || times.length === 0) return null;
+  const word = d[2];
+  let m = ABBR.indexOf(word);
+  if (m < 0) m = FULL.indexOf(word);
+  if (m < 0) return null;
+  let y = Number(d[3]);
+  if (y > 2400) y -= 543;
+  const tm = times[times.length - 1];
+  return `${y}-${p2(m + 1)}-${p2(Number(d[1]))} ${p2(Number(tm[1]))}:${tm[2]}`;
+}
+
+/** ข้อความสั้นสำหรับแสดงผล เช่น "12 พ.ย. 2569 · 11:00 น." (อ่านไม่ได้ = ข้อความเดิม) */
+export function slotDisplay(label: string | null | undefined, key?: string | null): string {
+  if (!label) return "";
+  const k = key ?? slotKey(label);
+  if (!k) return label;
+  const [date, time] = k.split(" ");
+  const [y, mo, da] = date.split("-").map(Number);
+  return `${da} ${ABBR[mo - 1]} ${y + 543} · ${time} น.`;
+}

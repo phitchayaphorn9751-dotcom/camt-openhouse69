@@ -8,7 +8,7 @@ const HINT = "กรุณาเลือกโรงเรียนจากร
  * ช่องกรอกโรงเรียน: พิมพ์แล้วเลือกจากรายการ (บังคับเลือกจากรายการ)
  * ถ้าไม่พบ กด "ไม่พบโรงเรียนของฉัน" เพื่อพิมพ์ชื่อเองได้
  */
-export default function SchoolAutocomplete({ name }: { name: string }) {
+export default function SchoolAutocomplete({ name, province = "" }: { name: string; province?: string }) {
   const [text, setText] = useState("");
   const [picked, setPicked] = useState(false);
   const [manual, setManual] = useState(false);
@@ -40,7 +40,7 @@ export default function SchoolAutocomplete({ name }: { name: string }) {
     const mine = ++seq.current;
     timer.current = setTimeout(async () => {
       try {
-        const r = await fetch(`/api/schools/search?q=${encodeURIComponent(q)}`);
+        const r = await fetch(`/api/schools/search?q=${encodeURIComponent(q)}&province=${encodeURIComponent(province)}`);
         const data: School[] = await r.json();
         if (mine !== seq.current) return; // ข้ามผลลัพธ์ของคำค้นเก่า
         setResults(data); setOpen(true);

@@ -18,13 +18,13 @@ export async function GET() {
     .limit(20000);
   if (error) return NextResponse.json({ error: "query failed" }, { status: 500 });
 
-  const head = ["รหัส", "ชื่อ-นามสกุล", "อีเมล", "เบอร์โทร", "โรงเรียน", "ระดับชั้น", "ชั้น/ปี", "ที่มา", "ลงทะเบียนเมื่อ", "เช็คอินเมื่อ", "วิธีเช็คอิน", "จุดเช็คอิน"];
+  const head = ["รหัส", "ชื่อ-นามสกุล", "อีเมล", "เบอร์โทร", "จังหวัด", "โรงเรียน", "ระดับชั้น", "ชั้น/ปี", "รอบเวลาเยี่ยมชม", "ที่มา", "ลงทะเบียนเมื่อ", "เช็คอินเมื่อ", "วิธีเช็คอิน", "จุดเช็คอิน"];
   const lines = [head.join(",")];
   for (const p of data ?? []) {
     const c = Array.isArray(p.checkins) ? p.checkins[0] : p.checkins;
-    const x = (p.extra ?? {}) as { level?: string; grade?: string };
+    const x = (p.extra ?? {}) as { level?: string; grade?: string; province?: string; slot?: string };
     lines.push([
-      p.code, p.name, p.email, p.phone, p.school, x.level, x.grade,
+      p.code, p.name, p.email, p.phone, x.province, p.school, x.level, x.grade, x.slot,
       p.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า", p.created_at, c?.checked_in_at, c?.method, c?.station,
     ].map(esc).join(","));
   }
