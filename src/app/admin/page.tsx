@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import AdminShell from "@/components/admin/AdminShell";
-import WalkinToggle from "@/components/WalkinToggle";
 import Icon, { type IconName } from "@/components/admin/Icon";
 import { db } from "@/lib/db";
 import { getRole } from "@/lib/auth";
@@ -24,10 +23,8 @@ export default async function AdminPage() {
   if (role !== "admin") redirect("/login?next=/admin");
 
   const sb = db();
-  const [total, walkin, checked, { count: walkinChecked }, { data: s }, { data: recent }] = await Promise.all([
+  const [total, walkin, checked, { data: recent }] = await Promise.all([
     count("participants"), count("participants", "source", "walkin"), count("checkins"),
-    sb.from("checkins").select("id, participants!inner(source)", { count: "exact", head: true }).eq("participants.source", "walkin"),
-    sb.from("settings").select("value").eq("key", "walkin_open").maybeSingle(),
     sb.from("checkins").select("checked_in_at, method, station, participants(name, school, source)")
       .order("checked_in_at", { ascending: false }).limit(8),
   ]);
@@ -35,19 +32,12 @@ export default async function AdminPage() {
   const pct = total ? Math.round((checked / total) * 100) : 0;
   const pending = Math.max(total - checked, 0);
   const advance = Math.max(total - walkin, 0);
-  const advanceChecked = Math.max(checked - (walkinChecked ?? 0), 0);
 
   const n = (v: number) => v.toLocaleString("th-TH");
   const stats: { label: string; value: number; unit: string; hint: string; icon: IconName; box: string; text: string }[] = [
     { label: "ลงทะเบียนทั้งหมด", value: total, unit: "คน", hint: `สมัครล่วงหน้า ${n(advance)} · Walk-in ${n(walkin)}`, icon: "users", box: "border-sky-100 bg-sky-50", text: "text-sky-700" },
     { label: "เข้างานแล้ว", value: checked, unit: "คน", hint: `คิดเป็น ${pct}% ของผู้ลงทะเบียน`, icon: "check", box: "border-emerald-100 bg-emerald-50", text: "text-emerald-700" },
     { label: "ยังไม่มา", value: pending, unit: "คน", hint: "ลงทะเบียนแล้วแต่ยังไม่สแกน", icon: "clock", box: "border-orange-100 bg-orange-50", text: "text-orange-600" },
-  ];
-
-  const bars = [
-    { label: "ภาพรวมการเช็คอิน", done: checked, all: total },
-    { label: "สมัครล่วงหน้า", done: advanceChecked, all: advance },
-    { label: "Walk-in", done: walkinChecked ?? 0, all: walkin },
   ];
 
   return (
@@ -73,31 +63,8 @@ export default async function AdminPage() {
         ))}
       </div>
 
-      <section className="rounded-3xl border border-line bg-white">
-        <div className="flex items-center justify-between border-b border-line px-5 py-4 md:px-6">
-          <h2 className="flex items-center gap-2 font-bold"><Icon name="chart" size={18} className="text-brand" /> ความคืบหน้าการเช็คอิน</h2>
-          <span className="text-[13px] text-muted">แยกตามที่มา</span>
-        </div>
-        <div className="space-y-5 p-5 md:p-6">
-          {bars.map((b) => {
-            const p = b.all ? Math.round((b.done / b.all) * 100) : 0;
-            return (
-              <div key={b.label}>
-                <div className="mb-1.5 flex items-center justify-between text-[14px]">
-                  <span className="font-semibold">{b.label}</span>
-                  <span className="font-bold">{n(b.done)}/{n(b.all)} <span className="font-medium text-muted">({p}%)</span></span>
-                </div>
-                <div className="h-2.5 overflow-hidden rounded-full bg-page">
-                  <div className={`h-full rounded-full ${p >= 100 ? "bg-emerald-500" : "bg-brand-gradient"}`} style={{ width: `${p}%` }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <div className="grid gap-4 md:gap-5 xl:grid-cols-3">
-        <section className="rounded-3xl border border-line bg-white p-5 md:p-6 xl:col-span-2">
+      <div>
+        <section className="rounded-3xl border border-line bg-white p-5 md:p-6">
           <h2 className="font-bold">เช็คอินล่าสุด</h2>
           {(recent ?? []).length === 0 ? (
             <p className="py-8 text-center text-muted">ยังไม่มีผู้เช็คอิน</p>
@@ -120,10 +87,6 @@ export default async function AdminPage() {
               })}
             </ul>
           )}
-        </section>
-        <section className="h-fit rounded-3xl border border-line bg-white p-5 md:p-6">
-          <h2 className="mb-4 font-bold">การตั้งค่า</h2>
-          <WalkinToggle initial={s?.value !== false} />
         </section>
       </div>
     </AdminShell>
