@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import AdminShell from "@/components/admin/AdminShell";
 import Icon from "@/components/admin/Icon";
 import SurveyStudio from "@/components/admin/SurveyStudio";
-import SurveyResults from "@/components/admin/SurveyResults";
+import SurveyResponses, { type Resp } from "@/components/admin/SurveyResponses";
 import { db } from "@/lib/db";
 import { getRole } from "@/lib/auth";
 import { getSurvey, type ParticipantExtra } from "@/lib/survey-server";
@@ -16,12 +16,16 @@ export default async function AdminSurveyPage() {
   const sb = db();
   const survey = await getSurvey();
   const [{ data: done }, { count: checked }, { count: redeemed }] = await Promise.all([
-    sb.from("participants").select("extra").not("extra->survey", "is", null).limit(20000),
+    sb.from("participants").select("name, school, extra").not("extra->survey", "is", null).limit(20000),
     sb.from("checkins").select("id", { count: "exact", head: true }),
     sb.from("participants").select("id", { count: "exact", head: true }).not("extra->reward", "is", null),
   ]);
-  const rows = (done ?? []).map((p) => ({ answers: ((p.extra ?? {}) as ParticipantExtra).survey?.answers ?? {} }));
-  const n = (v: number | null) => (v ?? 0).toLocaleString("th-TH");
+  const rows: Resp[] = (done ?? [])
+    .map((p) => {
+      const sv = ((p.extra ?? {}) as ParticipantExtra).survey;
+      return { name: p.name as string, school: (p.school as string | null) ?? null, at: sv?.at ?? "", answers: (sv?.answers ?? {}) as Record<string, unknown> };
+    })
+    .sort((a, b) => a.at.localeCompare(b.at));
 
   return (
     <AdminShell
@@ -34,19 +38,7 @@ export default async function AdminSurveyPage() {
     >
       <SurveyStudio
         initial={survey} responses={rows.length}
-        results={
-          <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-3">
-              {[["ทำแบบประเมินแล้ว", rows.length], ["เช็คอินแล้ว", checked], ["แลกของรางวัลแล้ว", redeemed]].map(([label, v]) => (
-                <div key={label as string} className="card p-4">
-                  <div className="text-[13px] text-muted">{label}</div>
-                  <div className="mt-1 text-3xl font-extrabold">{n(v as number | null)}</div>
-                </div>
-              ))}
-            </div>
-            <SurveyResults survey={survey} rows={rows} />
-          </div>
-        }
+        results={<SurveyResponses survey={survey} rows={rows} stats={{ checkedIn: checked ?? 0, redeemed: redeemed ?? 0 }} />}
       />
     </AdminShell>
   );
