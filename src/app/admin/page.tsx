@@ -49,16 +49,16 @@ export default async function AdminPage() {
         </a>
       }
     >
-      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 md:gap-4">
         {stats.map((x) => (
-          <div key={x.label} className={`relative overflow-hidden rounded-[14px] border p-4 md:p-5 ${x.box}`}>
-            <div className={`text-[14px] font-bold ${x.text}`}>{x.label}</div>
-            <div className={`mt-1 flex items-baseline gap-1.5 ${x.text}`}>
-              <span className="text-3xl font-extrabold md:text-4xl">{n(x.value)}</span>
-              <span className="text-[13px] font-semibold opacity-70">{x.unit}</span>
+          <div key={x.label} className={`relative min-w-0 overflow-hidden rounded-[14px] border p-3 sm:p-4 md:p-5 ${x.box}`}>
+            <div className={`text-[12px] font-bold leading-tight sm:text-[14px] ${x.text}`}>{x.label}</div>
+            <div className={`mt-1 flex items-baseline gap-1 sm:gap-1.5 ${x.text}`}>
+              <span className="text-2xl font-extrabold sm:text-3xl md:text-4xl">{n(x.value)}</span>
+              <span className="text-[11px] font-semibold opacity-70 sm:text-[13px]">{x.unit}</span>
             </div>
-            <div className={`mt-1 text-[12px] opacity-70 ${x.text}`}>{x.hint}</div>
-            <Icon name={x.icon} size={64} className={`absolute -bottom-2 right-3 opacity-[.12] ${x.text}`} />
+            <div className={`mt-1 text-[10px] leading-snug opacity-70 sm:text-[12px] ${x.text}`}>{x.hint}</div>
+            <Icon name={x.icon} size={64} className={`absolute -bottom-2 right-3 hidden opacity-[.12] sm:block ${x.text}`} />
           </div>
         ))}
       </div>
