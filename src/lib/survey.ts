@@ -5,9 +5,9 @@ export const QUESTION_TYPES = ["rating", "single", "multi", "text"] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
 export const TYPE_LABEL: Record<QuestionType, string> = {
   rating: "ให้คะแนน (ดาว 1–5)",
-  single: "เลือกได้ข้อเดียว",
-  multi: "เลือกได้หลายข้อ",
-  text: "ข้อความ",
+  single: "ตัวเลือก (เลือกได้ข้อเดียว)",
+  multi: "กล่องกาเครื่องหมาย (เลือกได้หลายข้อ)",
+  text: "ข้อความ (ย่อหน้า)",
 };
 
 export const questionSchema = z.object({

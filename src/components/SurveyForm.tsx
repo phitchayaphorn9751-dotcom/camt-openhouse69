@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { Answers, Survey } from "@/lib/survey";
 
 /** แบบประเมินฝั่งผู้ใช้: ให้ดาว / เลือกข้อเดียว / เลือกหลายข้อ / ข้อความ */
-export default function SurveyForm({ survey }: { survey: Survey }) {
+export default function SurveyForm({ survey, preview = false }: { survey: Survey; preview?: boolean }) {
   const router = useRouter();
   const [a, setA] = useState<Answers>({});
   const [busy, setBusy] = useState(false);
@@ -19,6 +19,7 @@ export default function SurveyForm({ survey }: { survey: Survey }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (preview) return;
     const missing = survey.questions.find((q) => {
       const v = a[q.id];
       return q.required && (v == null || v === "" || (Array.isArray(v) && v.length === 0));
@@ -92,7 +93,7 @@ export default function SurveyForm({ survey }: { survey: Survey }) {
       ))}
 
       {err && <p className="rounded-xl bg-white px-4 py-3 text-center text-[14px] font-semibold text-red-600">{err}</p>}
-      <button className="btn w-full" disabled={busy}>{busy ? "กำลังส่ง..." : "ส่งแบบประเมินและรับตั๋วรางวัล"}</button>
+      <button className="btn w-full" disabled={busy || preview}>{preview ? "ส่งแบบประเมินและรับตั๋วรางวัล (ตัวอย่าง)" : busy ? "กำลังส่ง..." : "ส่งแบบประเมินและรับตั๋วรางวัล"}</button>
     </form>
   );
 }

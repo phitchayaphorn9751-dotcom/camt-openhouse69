@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import AdminShell from "@/components/admin/AdminShell";
 import Icon from "@/components/admin/Icon";
-import SurveyBuilder from "@/components/admin/SurveyBuilder";
+import SurveyStudio from "@/components/admin/SurveyStudio";
 import SurveyResults from "@/components/admin/SurveyResults";
 import { db } from "@/lib/db";
 import { getRole } from "@/lib/auth";
@@ -32,26 +32,22 @@ export default async function AdminSurveyPage() {
         </a>
       }
     >
-      <div className="mx-auto w-full max-w-3xl space-y-8">
-        <div className="grid grid-cols-3 gap-3">
-          {[["ทำแบบประเมินแล้ว", rows.length], ["เช็คอินแล้ว", checked], ["แลกของรางวัลแล้ว", redeemed]].map(([label, v]) => (
-            <div key={label as string} className="card p-4">
-              <div className="text-[13px] text-muted">{label}</div>
-              <div className="mt-1 text-3xl font-extrabold">{n(v as number | null)}</div>
+      <SurveyStudio
+        initial={survey} responses={rows.length}
+        results={
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-3">
+              {[["ทำแบบประเมินแล้ว", rows.length], ["เช็คอินแล้ว", checked], ["แลกของรางวัลแล้ว", redeemed]].map(([label, v]) => (
+                <div key={label as string} className="card p-4">
+                  <div className="text-[13px] text-muted">{label}</div>
+                  <div className="mt-1 text-3xl font-extrabold">{n(v as number | null)}</div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-
-        <div>
-          <h2 className="mb-3 text-lg font-extrabold">ตั้งค่าแบบประเมิน</h2>
-          <SurveyBuilder initial={survey} />
-        </div>
-
-        <div>
-          <h2 className="mb-3 text-lg font-extrabold">ผลการประเมิน</h2>
-          <SurveyResults survey={survey} rows={rows} />
-        </div>
-      </div>
+            <SurveyResults survey={survey} rows={rows} />
+          </div>
+        }
+      />
     </AdminShell>
   );
 }
