@@ -24,7 +24,7 @@ export default function AdminShell({
         </div>
 
         <main className="mx-auto w-full max-w-7xl space-y-4 px-4 py-5 md:space-y-5 md:px-8 md:py-7">
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-white p-5 md:p-6">
+          <section className="flex flex-wrap items-center justify-between gap-4 py-1">
             <div className="flex items-center gap-4">
               <div className="bg-brand-gradient grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white shadow-md shadow-orange-500/25">
                 <Icon name={icon} size={24} />
