@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import PageBackground from "@/components/PageBackground";
 import SurveyForm from "@/components/SurveyForm";
 import { QUESTION_TYPES, TYPE_LABEL, type Question, type QuestionType, type Survey } from "@/lib/survey";
 import { Mark, TypeHint } from "@/components/Mark";
@@ -305,13 +304,17 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
 
       {/* ตัวอย่างหน้าที่ผู้ใช้เห็น */}
       {preview && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#e85d1c]">
-          <PageBackground>
-            <h1 className="text-center text-3xl font-extrabold leading-tight">{s.title || "แบบประเมิน"}</h1>
-            {s.description && <p className="mt-1 text-center text-white/90">{s.description}</p>}
-            <div className="mt-6 w-full text-ink"><SurveyForm survey={s} preview /></div>
-          </PageBackground>
-          <button onClick={() => setPreview(false)} className="fixed right-4 top-4 z-50 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-[14px] font-bold text-ink shadow-lg">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#f6f7fb] text-ink">
+          <div className="bg-brand-gradient px-4 py-3 text-white">
+            <div className="text-[12px] opacity-90">College of Arts, Media and Technology</div>
+            <div className="text-[18px] font-extrabold">CAMT Nextopia</div>
+          </div>
+          <div className="mx-auto w-full max-w-md px-4 pb-16 pt-5">
+            <h1 className="text-2xl font-extrabold leading-tight">{s.title || "แบบประเมิน"}</h1>
+            {s.description && <p className="mt-1 text-[14px] text-muted">{s.description}</p>}
+            <div className="mt-4"><SurveyForm survey={s} preview /></div>
+          </div>
+          <button onClick={() => setPreview(false)} className="fixed right-4 top-3 z-50 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-[14px] font-bold text-ink shadow-lg">
             <Icon name="close" size={18} /> ปิดตัวอย่าง
           </button>
         </div>

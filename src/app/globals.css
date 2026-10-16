@@ -95,7 +95,7 @@ select.field:invalid { color: #94a3b8; }
 }
 
 /* ---------- บัตรรูปตั๋ว 3 ส่วน (หัวตั๋ว / QR / บาร์โค้ด) ---------- */
-.ticket { color: var(--ink); filter: drop-shadow(0 12px 24px rgb(80 30 0 / .25)); }
+.ticket { color: var(--ink); filter: drop-shadow(0 8px 18px rgb(30 42 68 / .16)); }
 .ticket-top, .ticket-mid, .ticket-bottom { position: relative; background: #fff; }
 .ticket-mid, .ticket-bottom { margin-top: -1px; } /* ซ้อน 1px กันเส้นรอยต่อ */
 .ticket-top { border-radius: 16px 16px 0 0; }

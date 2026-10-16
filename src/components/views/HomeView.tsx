@@ -21,9 +21,8 @@ export default function HomeView({ email, p, survey }: { email: string; p: P; su
   }
 
   return (
-    <ParticipantPage email={email} p={p} survey={survey}>
+    <ParticipantPage email={email} p={p} survey={survey} hero={<EventImage name="banner" bleed />}>
       <div className="space-y-4">
-        <EventImage name="banner" />
         <TicketCard code={p.code} name={p.name} school={p.school} slot={p.slot} checkedInAt={p.checkedInAt} />
         <section className="card p-5 text-center">
           <p className="text-[14px] text-muted">{next.text}</p>
