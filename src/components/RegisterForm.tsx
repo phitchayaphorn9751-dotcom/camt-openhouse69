@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import SchoolAutocomplete from "./SchoolAutocomplete";
 import { SLOT_OPTIONS, slotDisplay } from "@/lib/slot";
+import { notify } from "@/lib/toast";
 
 const GradeS: Record<string, string[]> = {
   "ประถมศึกษา": ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6"],
@@ -33,7 +34,8 @@ export default function RegisterForm({ email, provinces }: { email: string; prov
       }),
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { setErr(j.error || "เกิดข้อผิดพลาด"); setBusy(false); return; }
+    if (!r.ok) { setErr(j.error || "เกิดข้อผิดพลาด"); notify("error", "ลงทะเบียนไม่สำเร็จ", j.error || "เกิดข้อผิดพลาด"); setBusy(false); return; }
+    notify("success", "ลงทะเบียนสำเร็จ", "บันทึกข้อมูลของคุณแล้ว");
     router.replace("/my");
     router.refresh();
   }

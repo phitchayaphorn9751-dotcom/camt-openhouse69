@@ -5,6 +5,7 @@ import { emailKey } from "@/lib/email";
 import { detect, EMAIL_RE, FIELDS, type FieldKey } from "@/lib/importMap";
 import { slotDisplay } from "@/lib/slot";
 import Icon from "./Icon";
+import { notify } from "@/lib/toast";
 
 const CHUNK = 100;
 const PAGE = 100;
@@ -108,7 +109,10 @@ export default function ImportWizard() {
       }
     } catch (e) {
       setFail(e instanceof Error ? e.message : "เกิดข้อผิดพลาด");
+      notify("error", "นำเข้าไม่สมบูรณ์", e instanceof Error ? e.message : "เกิดข้อผิดพลาด");
     }
+    if (total.created + total.updated + total.unchanged + total.errors.length > 0)
+      notify(total.errors.length ? "warn" : "success", "นำเข้าข้อมูลเสร็จแล้ว", `สร้างใหม่ ${total.created} · อัปเดต ${total.updated} · ข้าม ${total.unchanged}${total.errors.length ? ` · ผิดพลาด ${total.errors.length}` : ""}`);
     setResult(total);
     setRunning(false);
   }

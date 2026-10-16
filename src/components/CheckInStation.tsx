@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/admin/Icon";
 import { dayPeriod } from "@/lib/slot";
+import { notify } from "@/lib/toast";
 
 type Res =
   | { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string; slot: string | null; slotKey: string | null }
@@ -61,7 +62,12 @@ export default function CheckInStation() {
       const j = await post(body);
       if (!j) { busy.current = false; return; }
       setRes(j); navigator.vibrate?.(80); loadHist();
+      if (j.status === "ok") notify("success", "เช็คอินสำเร็จ", j.name);
+      else if (j.status === "duplicate") notify("warn", "เช็คอินไปแล้ว", j.name);
+      else if (j.status === "invalid") notify("error", "QR Code ไม่ถูกต้อง");
+      else notify("error", "ไม่พบรหัสนี้ในระบบ");
     } catch {
+      notify("error", "เชื่อมต่อไม่ได้", "ตรวจสอบอินเทอร์เน็ต");
       setErr("เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ต");
       busy.current = false;
     }

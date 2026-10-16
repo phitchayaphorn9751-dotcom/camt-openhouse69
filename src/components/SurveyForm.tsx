@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mark, TypeHint } from "@/components/Mark";
 import type { Answers, Survey } from "@/lib/survey";
+import { notify } from "@/lib/toast";
 
 /** แบบประเมินฝั่งผู้ใช้: ให้ดาว / เลือกข้อเดียว / เลือกหลายข้อ / ข้อความ */
 export default function SurveyForm({ survey, preview = false }: { survey: Survey; preview?: boolean }) {
@@ -29,7 +30,9 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
     setBusy(true); setErr("");
     const r = await fetch("/api/survey/submit", { method: "POST", body: JSON.stringify({ answers: a }) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok && r.status !== 409) { setErr(j.error || "ส่งไม่สำเร็จ กรุณาลองใหม่"); setBusy(false); return; }
+    if (!r.ok && r.status !== 409) { setErr(j.error || "ส่งไม่สำเร็จ กรุณาลองใหม่"); notify("error", "ส่งแบบประเมินไม่สำเร็จ", j.error || "กรุณาลองใหม่"); setBusy(false); return; }
+    if (r.status === 409) notify("info", "คุณส่งแบบประเมินไปแล้ว");
+    else notify("success", "ส่งแบบประเมินเรียบร้อย", "ขอบคุณที่ร่วมตอบแบบประเมิน");
     router.replace("/reward");
     router.refresh();
   }

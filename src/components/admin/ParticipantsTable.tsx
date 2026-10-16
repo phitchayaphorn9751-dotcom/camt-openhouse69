@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { slotDisplay } from "@/lib/slot";
+import { notify } from "@/lib/toast";
 
 type Row = {
   id: string; code: string; name: string; email: string | null; phone: string | null;
@@ -48,6 +49,9 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
     const res = await fetch("/api/checkin", { method: "POST", body: JSON.stringify({ participantId: r.id }) });
     const j = await res.json().catch(() => ({}));
     setMsg(j.status === "ok" ? `✓ เช็คอิน ${r.name} แล้ว` : j.status === "duplicate" ? `${r.name} เช็คอินไปแล้ว` : "ทำรายการไม่สำเร็จ");
+    if (j.status === "ok") notify("success", "เช็คอินสำเร็จ", r.name);
+    else if (j.status === "duplicate") notify("warn", "เช็คอินไปแล้ว", r.name);
+    else notify("error", "ทำรายการไม่สำเร็จ", r.name);
     await load();
     setBusyId(null);
   }
@@ -57,6 +61,8 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
     setBusyId(r.id);
     const res = await fetch("/api/checkin", { method: "DELETE", body: JSON.stringify({ participantId: r.id }) });
     setMsg(res.ok ? `ยกเลิกการเช็คอินของ ${r.name} แล้ว` : "ยกเลิกไม่สำเร็จ");
+    if (res.ok) notify("success", "ยกเลิกการเช็คอินแล้ว", r.name);
+    else notify("error", "ยกเลิกไม่สำเร็จ", r.name);
     await load();
     setBusyId(null);
   }

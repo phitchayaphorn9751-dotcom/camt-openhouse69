@@ -4,6 +4,7 @@ import SurveyForm from "@/components/SurveyForm";
 import { QUESTION_TYPES, TYPE_LABEL, type Question, type QuestionType, type Survey } from "@/lib/survey";
 import { Mark, TypeHint } from "@/components/Mark";
 import Icon from "./Icon";
+import { notify } from "@/lib/toast";
 
 const newId = () => `q_${Math.random().toString(36).slice(2, 8)}`;
 const needsOptions = (t: QuestionType) => t === "single" || t === "multi";
@@ -96,6 +97,7 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
     if (!confirm("ลบคำถามข้อนี้?")) return;
     setS((cur) => ({ ...cur, questions: cur.questions.filter((q) => q.id !== id) }));
     setActive(null);
+    notify("info", "ลบคำถามแล้ว", "กด “บันทึก” เพื่อยืนยันการเปลี่ยนแปลง");
   }
 
   /** ตัดตัวเลือกว่าง/ซ้ำก่อนบันทึก และตรวจความถูกต้องพร้อมบอกข้อที่มีปัญหา */
@@ -116,12 +118,12 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
 
   async function save() {
     const c = clean();
-    if (!c.ok) { setMsg({ ok: false, text: c.text }); setActive(c.id); setTab("q"); return; }
+    if (!c.ok) { setMsg({ ok: false, text: c.text }); notify("error", "บันทึกไม่สำเร็จ", c.text); setActive(c.id); setTab("q"); return; }
     setSaving(true); setMsg(null);
     const r = await fetch("/api/admin/survey", { method: "PUT", body: JSON.stringify(c.survey) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { setS(c.survey); setSaved(JSON.stringify(c.survey)); setMsg({ ok: true, text: "บันทึกแล้ว" }); }
-    else setMsg({ ok: false, text: j.error || "บันทึกไม่สำเร็จ" });
+    if (r.ok) { setS(c.survey); setSaved(JSON.stringify(c.survey)); setMsg({ ok: true, text: "บันทึกแล้ว" }); notify("success", "บันทึกแบบประเมินแล้ว", c.survey.enabled ? "เปิดใช้งานแบบประเมิน" : "ปิดการใช้งานแบบประเมิน"); }
+    else { setMsg({ ok: false, text: j.error || "บันทึกไม่สำเร็จ" }); notify("error", "บันทึกไม่สำเร็จ", j.error || "กรุณาลองใหม่"); }
     setSaving(false);
   }
 
