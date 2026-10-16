@@ -36,7 +36,7 @@ export default function ParticipantsTable() {
   const source = (r: Row) => (r.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า");
 
   return (
-    <div className="card p-4 md:p-5">
+    <div className="rounded-3xl border border-line bg-white p-4 md:p-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <input className="field lg:max-w-sm" placeholder="ค้นหาชื่อ / เบอร์ / อีเมล / รหัส" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:pb-0">
