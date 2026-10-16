@@ -12,8 +12,8 @@ const sarabun = Sarabun({
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 
 export const metadata: Metadata = {
-  title: "CAMT Openhouse69",
-  description: "ระบบลงทะเบียนและเช็คอิน CAMT Openhouse69",
+  title: "CAMT Nextopia",
+  description: "ระบบลงทะเบียนและเช็คอิน CAMT Nextopia",
 };
 
 export const viewport: Viewport = {

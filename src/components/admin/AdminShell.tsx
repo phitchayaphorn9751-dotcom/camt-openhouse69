@@ -20,7 +20,7 @@ export default function AdminShell({
             <span className="text-muted">/</span>
             <span className="font-semibold text-brand">{title}</span>
           </div>
-          <div className="rounded-xl border border-line bg-white px-4 py-2 text-[14px] font-semibold">CAMT Openhouse69</div>
+          <div className="rounded-xl border border-line bg-white px-4 py-2 text-[14px] font-semibold">CAMT Nextopia</div>
         </div>
 
         <main className="mx-auto w-full max-w-7xl space-y-4 px-4 pb-28 pt-5 md:space-y-5 md:px-8 md:pt-7 lg:pb-8">

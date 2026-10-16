@@ -15,7 +15,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <PageBackground>
       <BigLogo />
-      <h1 className="mt-8 text-center text-4xl font-extrabold leading-tight">CAMT Openhouse69</h1>
+      <h1 className="mt-8 text-center text-4xl font-extrabold leading-tight">CAMT Nextopia</h1>
       <div className="card mt-8 w-full space-y-3 p-5">
         {sp.error && <p className="text-center text-sm font-bold text-red-600">เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่</p>}
         <GoogleSignIn />

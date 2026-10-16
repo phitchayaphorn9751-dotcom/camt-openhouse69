@@ -30,7 +30,7 @@ export type Survey = z.infer<typeof surveySchema>;
 export const DEFAULT_SURVEY: Survey = {
   enabled: false,
   title: "แบบประเมินความพึงพอใจ",
-  description: "ขอบคุณที่มาร่วมงาน CAMT Openhouse69 กรุณาตอบแบบประเมินเพื่อรับตั๋วแลกของรางวัล",
+  description: "ขอบคุณที่มาร่วมงาน CAMT Nextopia กรุณาตอบแบบประเมินเพื่อรับตั๋วแลกของรางวัล",
   questions: [
     { id: "q_overall", type: "rating", label: "ความพึงพอใจโดยรวมต่องาน", required: true },
     { id: "q_like", type: "multi", label: "กิจกรรมที่ชอบมากที่สุด", required: false, options: ["ชมนิทรรศการ", "ลองเล่นเกม/เทคโนโลยี", "พูดคุยกับรุ่นพี่และอาจารย์", "กิจกรรมบนเวที"] },

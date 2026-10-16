@@ -1,4 +1,4 @@
--- CAMT Openhouse69: ตารางหลัก (รันใน Supabase SQL Editor)
+-- CAMT Nextopia: ตารางหลัก (รันใน Supabase SQL Editor)
 create extension if not exists pgcrypto;
 
 create table if not exists participants (

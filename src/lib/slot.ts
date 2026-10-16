@@ -28,3 +28,21 @@ export function slotDisplay(label: string | null | undefined, key?: string | nul
   const [y, mo, da] = date.split("-").map(Number);
   return `${da} ${ABBR[mo - 1]} ${y + 543} · ${time} น.`;
 }
+
+/** รอบเวลาเยี่ยมชมที่เปิดให้เลือก (ตรงกับฟอร์มรับสมัคร) */
+export const SLOT_OPTIONS = [
+  "วันที่ 12 พ.ย. 2569 (รอบเวลา 11.00 น.)",
+  "วันที่ 12 พ.ย. 2569 (รอบเวลา 13.00 น.)",
+  "วันที่ 12 พ.ย. 2569 (รอบเวลา 14.00 น.)",
+  "วันที่ 12 พ.ย. 2569 (รอบเวลา 15.00 น.)",
+  "วันที่ 13 พ.ย. 2569 (รอบเวลา 10.00 น.)",
+  "วันที่ 13 พ.ย. 2569 (รอบเวลา 11.00 น.)",
+  "วันที่ 13 พ.ย. 2569 (รอบเวลา 13.00 น.)",
+  "วันที่ 13 พ.ย. 2569 (รอบเวลา 14.00 น.)",
+];
+
+/** ช่วงของวันตามเวลาที่เช็คอินจริง (เวลาไทย): ก่อน 12:00 = เช้า นอกนั้น = บ่าย */
+export function dayPeriod(iso: string): "เช้า" | "บ่าย" {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Bangkok" }).format(new Date(iso)));
+  return h < 12 ? "เช้า" : "บ่าย";
+}

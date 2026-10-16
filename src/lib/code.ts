@@ -1,7 +1,23 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // ตัดตัวที่สับสน 0/O 1/I
-const PREFIX = "OH69-";
+const PREFIX = "NXT-";
+const LEGACY_PREFIXES = ["OH69-"]; // รหัสรุ่นเก่ายังใช้ได้
+const ALL_PREFIXES = [PREFIX, ...LEGACY_PREFIXES];
+const hasPrefix = (code: string) => ALL_PREFIXES.some((p) => code.startsWith(p));
+
+/** แปลงสิ่งที่พิมพ์/ยิงเข้ามาเป็นรหัสที่เป็นไปได้ เช่น "ab12cd" → ["NXT-AB12CD", "OH69-AB12CD"] */
+export function codeCandidates(input: string): string[] {
+  const bare = input.replace(/\s+/g, "").toUpperCase();
+  for (const p of ALL_PREFIXES) {
+    const noDash = p.replace("-", "");
+    if (bare.startsWith(noDash) && /^[A-Z0-9]{6}$/.test(bare.slice(noDash.length).replace(/^-/, ""))) {
+      return ALL_PREFIXES.map((x) => x + bare.slice(noDash.length).replace(/^-/, ""));
+    }
+  }
+  if (/^[A-Z0-9]{6}$/.test(bare)) return ALL_PREFIXES.map((x) => x + bare);
+  return [bare];
+}
 
 function secret() {
   const s = process.env.CODE_SECRET;
@@ -27,7 +43,7 @@ export function qrPayload(code: string): string {
 /** ตรวจเนื้อหาจาก QR คืนค่า code ถ้าลายเซ็นถูกต้อง */
 export function verifyPayload(payload: string): string | null {
   const [code, sig] = payload.trim().split(".");
-  if (!code || !sig || !code.startsWith(PREFIX)) return null;
+  if (!code || !sig || !hasPrefix(code)) return null;
   const expected = Buffer.from(signCode(code));
   const given = Buffer.from(sig);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;

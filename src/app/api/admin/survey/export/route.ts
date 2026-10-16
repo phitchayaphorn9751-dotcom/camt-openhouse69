@@ -28,6 +28,6 @@ export async function GET() {
     ].map(esc).join(","));
   }
   return new Response("﻿" + lines.join("\r\n"), {
-    headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="openhouse69-survey.csv"` },
+    headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="nextopia-survey.csv"` },
   });
 }

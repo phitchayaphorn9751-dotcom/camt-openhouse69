@@ -31,7 +31,7 @@ export async function GET() {
   return new Response("﻿" + lines.join("\r\n"), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="openhouse69-participants.csv"`,
+      "content-disposition": `attachment; filename="nextopia-participants.csv"`,
     },
   });
 }

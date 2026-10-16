@@ -25,7 +25,7 @@ export default function AccountMenu({ email }: { email: string }) {
 
   return (
     <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-3.5 text-white">
-      <span className="text-sm font-semibold tracking-wide">CAMT Openhouse69</span>
+      <span className="text-sm font-semibold tracking-wide">CAMT Nextopia</span>
       <div ref={box} className="relative">
         <button
           onClick={() => setOpen((o) => !o)} aria-label="บัญชีของฉัน" aria-expanded={open}

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import SchoolAutocomplete from "./SchoolAutocomplete";
+import { SLOT_OPTIONS, slotDisplay } from "@/lib/slot";
 
 const GradeS: Record<string, string[]> = {
   "ประถมศึกษา": ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6"],
@@ -27,7 +28,7 @@ export default function RegisterForm({ email, provinces }: { email: string; prov
     const r = await fetch("/api/register", {
       method: "POST",
       body: JSON.stringify({
-        name: f.get("name"), phone: f.get("phone"), province, school: f.get("school") || "", level: f.get("level") || "", grade: f.get("grade") || "",
+        name: f.get("name"), phone: f.get("phone"), province, slot: f.get("slot") || "", school: f.get("school") || "", level: f.get("level") || "", grade: f.get("grade") || "",
         consent: f.get("consent") === "on", website: f.get("website") || "",
       }),
     });
@@ -71,6 +72,13 @@ export default function RegisterForm({ email, provinces }: { email: string; prov
             {(GradeS[level] ?? []).map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
         </div>
+      </div>
+      <div>
+        <label className="lbl">รอบเวลาเยี่ยมชม / Visit Round *</label>
+        <select name="slot" className="field" required defaultValue="">
+          <option value="" disabled>เลือกรอบเวลา</option>
+          {SLOT_OPTIONS.map((o) => <option key={o} value={o}>{slotDisplay(o)}</option>)}
+        </select>
       </div>
       <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <label className="flex items-start gap-3 text-[13px] leading-relaxed text-[#475569]">

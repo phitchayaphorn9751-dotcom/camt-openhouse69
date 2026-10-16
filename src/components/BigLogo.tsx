@@ -9,7 +9,7 @@ export default function BigLogo({ size = "lg", onLight = false }: { size?: "lg" 
   const h = size === "lg" ? "h-40" : size === "md" ? "h-24" : "h-12";
   if (ext) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={`/logo.${ext}`} alt="CAMT Openhouse69" className={`${h} w-auto max-w-full object-contain ${onLight ? "" : "drop-shadow-lg"}`} />;
+    return <img src={`/logo.${ext}`} alt="CAMT Nextopia" className={`${h} w-auto max-w-full object-contain ${onLight ? "" : "drop-shadow-lg"}`} />;
   }
   return (
     <div className={`grid ${h} ${size === "lg" ? "w-40 rounded-[2rem] text-2xl" : size === "md" ? "w-24 rounded-3xl text-base" : "w-12 rounded-xl text-[10px]"} place-items-center border-2 border-dashed font-extrabold tracking-widest ${onLight ? "border-brand/60 text-brand" : "border-white/70 text-white/90"}`}>

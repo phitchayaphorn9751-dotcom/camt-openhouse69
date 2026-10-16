@@ -33,7 +33,7 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
           {logo}
           <div className="leading-tight">
             <div className="text-[15px] font-extrabold tracking-wide text-brand">{panel}</div>
-            <div className="text-[12px] text-muted">CAMT Openhouse69</div>
+            <div className="text-[12px] text-muted">CAMT Nextopia</div>
           </div>
         </div>
         <div className="px-5 pb-2 pt-5 text-[11px] font-semibold tracking-wider text-muted">เมนูหลัก</div>
@@ -62,7 +62,7 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
         {logo}
         <div className="leading-tight">
           <div className="text-[14px] font-extrabold tracking-wide text-brand">{panel}</div>
-          <div className="text-[11px] text-muted">CAMT Openhouse69</div>
+          <div className="text-[11px] text-muted">CAMT Nextopia</div>
         </div>
       </header>
 

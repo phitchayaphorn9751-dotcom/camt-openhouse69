@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/admin/Icon";
-import { slotDisplay } from "@/lib/slot";
+import { dayPeriod } from "@/lib/slot";
 
 type Res =
   | { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string; slot: string | null; slotKey: string | null }
@@ -27,6 +27,7 @@ export default function CheckInStation() {
   const [doneFor, setDoneFor] = useState("");
   const [hist, setHist] = useState<Hist[]>([]);
   const [total, setTotal] = useState(0);
+  const [split, setSplit] = useState({ morning: 0, afternoon: 0 });
   const busy = useRef(false);
   const codeInput = useRef<HTMLInputElement>(null);
 
@@ -35,7 +36,7 @@ export default function CheckInStation() {
       const r = await fetch("/api/checkin?limit=20");
       if (r.status === 401) { router.replace("/login?next=/scan"); return; }
       const j = await r.json();
-      setHist(j.rows ?? []); setTotal(j.total ?? 0);
+      setHist(j.rows ?? []); setTotal(j.total ?? 0); setSplit({ morning: j.morning ?? 0, afternoon: j.afternoon ?? 0 });
     } catch {}
   }, [router]);
 
@@ -76,11 +77,8 @@ export default function CheckInStation() {
     const v = code.trim();
     if (!v) return;
     setCode("");
-    // มีจุด = เนื้อหา QR (รหัส+ลายเซ็น) / ไม่มี = รหัสเปล่า (พิมพ์แค่ 6 หลักท้ายก็ได้)
-    if (v.includes(".")) return scanFlow({ payload: v });
-    const bare = v.replace(/\s+/g, "").toUpperCase();
-    const full = /^[A-Z0-9]{6}$/.test(bare) ? `OH69-${bare}` : /^OH69[A-Z0-9]{6}$/.test(bare) ? `OH69-${bare.slice(4)}` : bare;
-    scanFlow({ code: full });
+    // มีจุด = เนื้อหา QR (รหัส+ลายเซ็น) / ไม่มี = รหัสเปล่า (พิมพ์แค่ 6 หลักท้ายก็ได้ เซิร์ฟเวอร์เติมคำนำหน้าให้)
+    scanFlow(v.includes(".") ? { payload: v } : { code: v });
   }
 
   // กล้องมือถือ (เปิดเมื่อกดปุ่มเท่านั้น)
@@ -176,9 +174,12 @@ export default function CheckInStation() {
 
       {/* พื้นที่สแกน / กรอกรหัส */}
       <section className="relative rounded-[20px] border-[6px] border-[#d0d9e5] bg-[#f9fafc] px-5 pb-8 pt-10 md:px-8">
-        <div className="absolute right-4 top-4 rounded-xl bg-white px-4 py-2 shadow-sm">
-          <span className="text-2xl font-extrabold">{total.toLocaleString("th-TH")}</span>
-          <span className="ml-2 text-[13px] font-semibold text-muted">คนวันนี้</span>
+        <div className="absolute right-4 top-4 rounded-xl bg-white px-4 py-2 text-right shadow-sm">
+          <div>
+            <span className="text-2xl font-extrabold">{total.toLocaleString("th-TH")}</span>
+            <span className="ml-2 text-[13px] font-semibold text-muted">คนวันนี้</span>
+          </div>
+          <div className="text-[12px] font-semibold text-muted">เช้า {split.morning} · บ่าย {split.afternoon}</div>
         </div>
 
         {camOn ? (
@@ -237,7 +238,7 @@ export default function CheckInStation() {
                   <li key={i} className="flex items-center gap-3 px-4 py-3 md:px-5">
                     <span className="shrink-0 rounded-md bg-emerald-100 px-2.5 py-1 text-[13px] font-bold text-emerald-700">{time(h.checked_in_at)}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-semibold">{p?.name ?? "-"}</div>
+                      <div className="truncate font-semibold">{p?.name ?? "-"} <span className="ml-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[11px] font-bold text-sky-700">{dayPeriod(h.checked_in_at)}</span></div>
                       <div className="truncate text-[13px] text-muted">{p?.school ?? "-"}</div>
                     </div>
                     <div className="shrink-0 text-right text-[12px] text-muted">
@@ -260,7 +261,9 @@ export default function CheckInStation() {
             <>
               <div className="mt-6 text-4xl font-extrabold leading-tight">{res.name}</div>
               {res.school && <div className="mt-1 text-lg opacity-90">{res.school}</div>}
-              {res.slot && <div className="mt-3 rounded-lg bg-white/20 px-4 py-1.5 text-base font-semibold">รอบเยี่ยมชม {slotDisplay(res.slot, res.slotKey)}</div>}
+              <div className="mt-3 rounded-full bg-white/25 px-5 py-1.5 text-lg font-extrabold">
+                {dayPeriod(res.at) === "เช้า" ? "☀️ เช็คอินช่วงเช้า" : "🌇 เช็คอินช่วงบ่าย"}
+              </div>
               {res.slotKey && res.slotKey.slice(0, 10) !== todayBkk() && (
                 <div className="mt-2 rounded-lg bg-black/25 px-4 py-1.5 text-sm font-bold">⚠ ลงทะเบียนไว้คนละวัน (รอบวันที่ {res.slotKey.slice(8, 10)}/{res.slotKey.slice(5, 7)})</div>
               )}

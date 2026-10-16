@@ -12,7 +12,7 @@ export default async function TicketCard({
   return (
     <div className="ticket w-full">
       <div className="ticket-top px-6 pb-6 pt-6 text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[.22em] text-brand">CAMT Openhouse69</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[.22em] text-brand">CAMT Nextopia</p>
         <p className="mt-2 text-2xl font-extrabold leading-tight">{name}</p>
         {school && <p className="mt-1 text-[14px] text-muted">{school}</p>}
         {slot && (
