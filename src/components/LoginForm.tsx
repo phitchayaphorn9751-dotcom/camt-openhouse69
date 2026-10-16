@@ -20,8 +20,11 @@ export default function LoginForm() {
   return (
     <form onSubmit={submit} className="card space-y-4 p-5">
       <label className="lbl">PIN เจ้าหน้าที่</label>
-      <input className="field !h-14 text-center !text-2xl tracking-[.5em]" type="password" inputMode="numeric"
-        autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} autoFocus />
+      <input
+        className="field pin-field !h-14 text-center !text-2xl tracking-[.5em]"
+        type="tel" inputMode="numeric" autoComplete="off" autoCorrect="off" spellCheck={false}
+        name="staff-pin" value={pin} onChange={(e) => setPin(e.target.value.trim())} autoFocus
+      />
       {err && <p className="text-sm font-bold text-red-600">{err}</p>}
       <button className="btn w-full" disabled={busy || !pin}>เข้าสู่ระบบ</button>
     </form>

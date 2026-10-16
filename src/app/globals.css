@@ -132,3 +132,6 @@ select.field:invalid { color: #94a3b8; }
 /* ตัดลวดลายพื้นหลังที่ล้นขอบจอ โดยไม่ทำให้เป็นกล่องที่เลื่อนได้ (กันหน้าเลื่อนไปด้านข้าง) */
 .hero { overflow: clip; }
 html, body { overflow-x: clip; }
+
+/* ช่อง PIN: ซ่อนตัวอักษรเป็นจุดโดยไม่ใช้ type=password (กัน Safari ขึ้นตัวช่วยกรอกรหัสผ่านมารบกวน) */
+.pin-field { -webkit-text-security: disc; text-security: disc; }
