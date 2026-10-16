@@ -6,7 +6,7 @@ import Icon, { type IconName } from "./Icon";
 const ITEMS: { href: string; label: string; short: string; icon: IconName; adminOnly?: boolean }[] = [
   { href: "/admin", label: "Dashboard", short: "Dashboard", icon: "dashboard", adminOnly: true },
   { href: "/participants", label: "รายชื่อ / เช็คอิน", short: "รายชื่อ", icon: "users" },
-  { href: "/scan", label: "จุดสแกน (Check-In)", short: "สแกน", icon: "scan" },
+  { href: "/scan", label: "จุดเช็คอิน (Check-In)", short: "เช็คอิน", icon: "scan" },
 ];
 
 /** เดสก์ท็อป: Sidebar สีขาวด้านซ้าย / มือถือ: แถบเมนูด้านล่าง (bottom bar) */

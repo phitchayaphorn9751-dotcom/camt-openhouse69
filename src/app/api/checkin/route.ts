@@ -7,7 +7,7 @@ type Result =
   | { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string }
   | { status: "invalid" | "notfound" };
 
-/** เช็คอินด้วย QR (payload) หรือแมนนวล (participantId) — ต้องเป็นสตาฟเท่านั้น */
+/** เช็คอินด้วย QR (payload) หรือแมนนวล (participantId / code) — ต้องเป็นสตาฟเท่านั้น */
 export async function POST(req: Request) {
   const role = await requireRole("staff");
   if (!role) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -21,6 +21,10 @@ export async function POST(req: Request) {
   if (typeof body.participantId === "string") {
     method = "manual";
     query = query.eq("id", body.participantId);
+  } else if (typeof body.code === "string") {
+    // กรอกรหัสเอง (สตาฟล็อกอินอยู่แล้ว จึงไม่ต้องใช้ลายเซ็น)
+    method = "manual";
+    query = query.eq("code", body.code.trim().toUpperCase());
   } else if (typeof body.payload === "string") {
     const code = verifyPayload(body.payload);
     if (!code) return NextResponse.json<Result>({ status: "invalid" });
@@ -56,4 +60,20 @@ export async function DELETE(req: Request) {
   const { error } = await db().from("checkins").delete().eq("participant_id", body.participantId);
   if (error) return NextResponse.json({ error: "ยกเลิกไม่สำเร็จ" }, { status: 500 });
   return NextResponse.json({ ok: true });
+}
+
+/** ประวัติการเช็คอินของวันนี้ (เวลาไทย) เรียงล่าสุดก่อน */
+export async function GET(req: Request) {
+  if (!(await requireRole("staff"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const limit = Math.min(Number(new URL(req.url).searchParams.get("limit") ?? 20), 100);
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date()); // YYYY-MM-DD
+  const since = new Date(`${day}T00:00:00+07:00`).toISOString();
+  const { data, count, error } = await db()
+    .from("checkins")
+    .select("checked_in_at, method, station, participants(name, school, source)", { count: "exact" })
+    .gte("checked_in_at", since)
+    .order("checked_in_at", { ascending: false })
+    .limit(limit);
+  if (error) return NextResponse.json({ error: "query failed" }, { status: 500 });
+  return NextResponse.json({ rows: data ?? [], total: count ?? 0 });
 }
