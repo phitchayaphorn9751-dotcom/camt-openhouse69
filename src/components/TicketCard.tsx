@@ -1,16 +1,7 @@
 import QRCode from "qrcode";
-import bwipjs from "bwip-js/node";
 import { qrPayload } from "@/lib/code";
 
-/** แถบบาร์โค้ด Code 128 ของรหัสผู้เข้าร่วม (SVG สร้างฝั่งเซิร์ฟเวอร์) */
-function barcodeSvg(text: string) {
-  return bwipjs
-    .toSVG({ bcid: "code128", text, height: 14, includetext: false, paddingwidth: 0, paddingheight: 0 })
-    .replace("<svg ", '<svg preserveAspectRatio="none" ')
-    .replace(/stroke="#000000"/g, 'stroke="#1e2a44"');
-}
-
-/** บัตรเข้างานรูปตั๋ว 3 ส่วน: หัวตั๋ว (ชื่อผู้ใช้) → QR → แถบบาร์โค้ด คั่นด้วยรอยฉีก */
+/** บัตรเข้างานรูปตั๋ว 3 ส่วน: หัวตั๋ว (ชื่อผู้ใช้) → QR → ท้ายตั๋วเป็นรหัส คั่นด้วยรอยฉีก */
 export default async function TicketCard({
   code, name, school, checkedInAt,
 }: { code: string; name: string; school: string | null; checkedInAt: string | null }) {
@@ -34,9 +25,8 @@ export default async function TicketCard({
           </p>
         )}
       </div>
-      <div className="ticket-bottom px-6 pb-6 pt-6 text-center">
-        <div className="ticket-barcode" dangerouslySetInnerHTML={{ __html: barcodeSvg(code) }} aria-hidden />
-        <p className="mt-2.5 font-mono text-[15px] font-bold tracking-[.3em]">{code}</p>
+      <div className="ticket-bottom px-6 pb-6 pt-5 text-center">
+        <p className="font-mono text-xl font-bold tracking-[.3em]">{code}</p>
       </div>
     </div>
   );
