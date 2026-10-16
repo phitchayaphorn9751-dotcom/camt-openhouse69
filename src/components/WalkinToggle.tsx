@@ -11,8 +11,17 @@ export default function WalkinToggle({ initial }: { initial: boolean }) {
     setBusy(false);
   }
   return (
-    <button onClick={toggle} disabled={busy} className={`btn w-full ${open ? "" : "btn-ghost"}`}>
-      {open ? "● เปิดรับ Walk-in อยู่ (แตะเพื่อปิด)" : "○ ปิดรับ Walk-in (แตะเพื่อเปิด)"}
-    </button>
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <p className="font-bold">รับลงทะเบียนหน้างาน (Walk-in)</p>
+        <p className="text-[13px] text-muted">{open ? "เปิดอยู่ ผู้ที่ไม่มีใบสมัครลงทะเบียนเองได้" : "ปิดอยู่ ผู้ที่ไม่มีใบสมัครจะลงทะเบียนไม่ได้"}</p>
+      </div>
+      <button
+        onClick={toggle} disabled={busy} role="switch" aria-checked={open} aria-label="เปิด/ปิดรับ Walk-in"
+        className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${open ? "bg-brand" : "bg-[#cbd2de]"} ${busy ? "opacity-60" : ""}`}
+      >
+        <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${open ? "left-7" : "left-1"}`} />
+      </button>
+    </div>
   );
 }

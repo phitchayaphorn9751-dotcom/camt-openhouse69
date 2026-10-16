@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const q = (url.searchParams.get("q") ?? "").trim().replace(/[,()%*]/g, " ");
   const filter = url.searchParams.get("filter") ?? "all"; // all | form | walkin | in | out
-  const limit = Math.min(Number(url.searchParams.get("limit") ?? 30), 200);
+  const limit = Math.min(Number(url.searchParams.get("limit") ?? 30), 1000);
 
   let query = db()
     .from("participants")
