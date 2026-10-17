@@ -15,7 +15,7 @@ const FILTERS = [
   ["all", "ทั้งหมด"], ["out", "ยังไม่มา"], ["in", "เข้างานแล้ว"], ["form", "สมัครล่วงหน้า"], ["walkin", "Walk-in"],
 ] as const;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
-const GRID = "md:grid-cols-[48px_minmax(0,1fr)_120px_110px_200px]";
+const GRID = "md:grid-cols-[48px_minmax(0,1.2fr)_minmax(0,1fr)_96px_96px_200px]";
 
 /**
  * รายชื่อผู้เข้าร่วมแบบเช็คชื่อ: ค้นหา/กรอง + ปุ่ม "มา" (เช็คอินแมนนวล) และ "ขาด" (ยกเลิกเช็คอิน เฉพาะแอดมิน)
@@ -129,7 +129,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
 
       <div className="card overflow-hidden">
         <div className={`hidden items-center gap-3 border-b border-line bg-[#f8fafc] px-5 py-3 text-[0.8125rem] font-bold text-muted md:grid ${GRID}`}>
-          <span>#</span><span>ชื่อ-สกุล</span><span className="text-center">เช็คอิน</span><span className="text-center">ประเมิน</span><span className="text-center">เช็คชื่อ</span>
+          <span>#</span><span>ชื่อ-สกุล</span><span>โรงเรียน</span><span className="text-center">เช็คอิน</span><span className="text-center">ประเมิน</span><span className="text-center">เช็คชื่อ</span>
         </div>
 
         {rows.map((r, i) => {
@@ -144,14 +144,16 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
 
               <div className="min-w-0">
                 <p className="break-words text-[0.9375rem] font-bold leading-snug md:text-base">{r.name}</p>
-                {/* มือถือ: สถานะเช็คอิน/ประเมินใต้ชื่อ */}
+                {/* มือถือ: โรงเรียน + สถานะเช็คอิน/ประเมินใต้ชื่อ */}
+                {r.school && <p className="mt-0.5 break-words text-[0.8125rem] leading-snug text-muted md:hidden">{r.school}</p>}
                 <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[0.8125rem] md:hidden">
-                  <span className={here ? "font-semibold text-ink" : "text-muted"}>{here ? <><b className="text-brand">✓</b> เช็คอิน {time(r.checkedInAt!)}</> : "เช็คอิน: ยังไม่มา"}</span>
+                  <span className={here ? "font-semibold text-ink" : "text-muted"}>{here ? <><b className="text-brand">✓</b> เช็คอินแล้ว</> : "เช็คอิน: ยังไม่มา"}</span>
                   <span className={r.surveyDone ? "font-semibold text-ink" : "text-muted"}>{r.surveyDone ? <><b className="text-brand">✓</b> ประเมินแล้ว</> : "ประเมิน: ยังไม่ทำ"}</span>
                 </p>
               </div>
 
-              <div className="hidden text-center text-[0.9375rem] md:block">{here ? <span className="font-semibold"><b className="text-brand">✓</b> {time(r.checkedInAt!)}</span> : <span className="text-muted">–</span>}</div>
+              <div className="hidden min-w-0 truncate text-[0.875rem] text-muted md:block">{r.school ?? "–"}</div>
+              <div className="hidden text-center text-[0.9375rem] md:block">{here ? <b className="text-brand">✓</b> : <span className="text-muted">–</span>}</div>
               <div className="hidden text-center text-[0.9375rem] md:block">{r.surveyDone ? <b className="text-brand">✓</b> : <span className="text-muted">–</span>}</div>
 
               <div className="flex items-center justify-end gap-2 md:justify-center">
