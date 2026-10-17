@@ -15,21 +15,15 @@ export default function ParticipantPage({
   const checkedIn = !!p.checkedInAt;
   const eligible = rewardEligible(survey, checkedIn, p.surveyDone);
   return (
-    <div className="relative min-h-dvh bg-[#070B19] text-white" style={{ overflow: "clip" }}>
-      <div
-        aria-hidden className="pointer-events-none absolute inset-0"
-        style={{ backgroundImage: "linear-gradient(rgba(148,163,184,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.05) 1px, transparent 1px)", backgroundSize: "40px 40px" }}
-      />
-      <div aria-hidden className="pointer-events-none absolute -left-24 top-24 h-72 w-72 rounded-full bg-orange-500/20 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -right-28 top-[22rem] h-72 w-72 rounded-full bg-purple-600/20 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -left-28 top-[46rem] h-72 w-72 rounded-full bg-cyan-500/10 blur-3xl" />
+    <div className="pp relative min-h-dvh" style={{ overflow: "clip" }}>
+      <div aria-hidden className="pp-glow" />
       <AppHeader email={email} />
       {hero}
       <main className="relative mx-auto w-full max-w-md px-4 pb-36 pt-5">
         {(title || subtitle) && (
           <div className="mb-4">
             {title && <h1 className="text-2xl font-extrabold leading-tight">{title}</h1>}
-            {subtitle && <p className="mt-1 text-[14px] text-slate-400">{subtitle}</p>}
+            {subtitle && <p className="pp-muted mt-1 text-[14px]">{subtitle}</p>}
           </div>
         )}
         <LiveRefresh active={!checkedIn} />

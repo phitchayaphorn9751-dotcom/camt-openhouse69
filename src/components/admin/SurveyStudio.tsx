@@ -306,14 +306,14 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
 
       {/* ตัวอย่างหน้าที่ผู้ใช้เห็น */}
       {preview && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#070B19] text-white">
-          <div className="px-4 py-3 text-white" style={{ background: "rgba(7,11,25,.9)", borderBottom: "1px solid rgba(249,115,22,.25)" }}>
-            <div className="text-[11px] text-slate-400">College of Arts, Media and Technology</div>
-            <div className="text-[19px] font-extrabold text-orange-300">CAMT Nextopia</div>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#f5f6fa] text-ink">
+          <div className="bg-brand-gradient px-4 py-3 text-white">
+            <div className="text-[12px] opacity-90">College of Arts, Media and Technology</div>
+            <div className="text-[18px] font-extrabold">CAMT Nextopia</div>
           </div>
           <div className="mx-auto w-full max-w-md px-4 pb-16 pt-5">
             <h1 className="text-2xl font-extrabold leading-tight">{s.title || "แบบประเมิน"}</h1>
-            {s.description && <p className="mt-1 text-[14px] text-slate-400">{s.description}</p>}
+            {s.description && <p className="mt-1 text-[14px] text-muted">{s.description}</p>}
             <div className="mt-4"><SurveyForm survey={s} preview /></div>
           </div>
           <button onClick={() => setPreview(false)} className="fixed right-4 top-3 z-50 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-[14px] font-bold text-ink shadow-lg">

@@ -25,7 +25,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="th" className={`${sarabun.variable} ${inter.variable} h-full antialiased`}>
+    <html lang="th" suppressHydrationWarning className={`${sarabun.variable} ${inter.variable} h-full antialiased`}>
+      <head>
+        {/* ตั้งธีมสว่าง/มืดก่อนวาดหน้า กันภาพกะพริบ */}
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("pp-theme");document.documentElement.dataset.ppTheme=t==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.ppTheme="light"}` }} />
+      </head>
       <body className="min-h-full flex flex-col">{children}<Toaster /></body>
     </html>
   );

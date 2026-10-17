@@ -14,21 +14,22 @@ export default async function TicketCard({
     ? new Date(checkedInAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" })
     : null;
   const dot = at ? "#22c55e" : "#f59e0b";
+  const k = at ? "ok" : "wait";
   return (
     <div className="ticket w-full">
       <div className="ticket-top px-6 pb-7 pt-5 text-center">
         <span
           className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12px] font-semibold"
-          style={{ background: at ? "rgba(34,197,94,.12)" : "rgba(245,158,11,.12)", border: `1px solid ${at ? "rgba(34,197,94,.4)" : "rgba(245,158,11,.4)"}`, color: at ? "#4ade80" : "#fbbf24" }}
+          style={{ background: `var(--pp-pill-${k}-bg)`, border: `1px solid var(--pp-pill-${k}-line)`, color: `var(--pp-pill-${k}-text)` }}
         >
           <span style={{ width: 8, height: 8, borderRadius: 99, background: dot, animation: at ? undefined : "ping-soft 1.2s ease-in-out infinite", boxShadow: `0 0 8px ${dot}` }} />
           {at ? "เช็คอินแล้ว" : "รอสแกนเช็คอิน"}
         </span>
-        <p className="mt-4 text-[12px] font-bold uppercase tracking-[.2em] text-orange-400">CAMT Nextopia</p>
-        <p className="mt-2 text-2xl font-bold leading-tight text-white">{name}</p>
-        {school && <p className="mt-1 text-[14px] text-slate-400">{school}</p>}
+        <p className="mt-4 text-[12px] font-bold uppercase tracking-[.2em]" style={{ color: "var(--pp-nav-on-text)" }}>CAMT Nextopia</p>
+        <p className="mt-2 text-2xl font-bold leading-tight" style={{ color: "var(--pp-text)" }}>{name}</p>
+        {school && <p className="pp-muted mt-1 text-[14px]">{school}</p>}
         {slot && (
-          <p className="mt-3 inline-block rounded-lg px-3 py-1.5 text-[13px] font-semibold text-orange-300" style={{ background: "rgba(249,115,22,.12)", border: "1px solid rgba(249,115,22,.3)" }}>
+          <p className="mt-3 inline-block rounded-lg px-3 py-1.5 text-[13px] font-semibold" style={{ background: "var(--pp-chip-bg)", border: "1px solid var(--pp-chip-line)", color: "var(--pp-chip-text)" }}>
             รอบเยี่ยมชม {slot}
           </p>
         )}

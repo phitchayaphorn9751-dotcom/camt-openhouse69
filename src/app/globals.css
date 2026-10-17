@@ -95,9 +95,9 @@ select.field:invalid { color: #94a3b8; }
 }
 
 /* ---------- บัตรรูปตั๋ว 3 ส่วน (หัวตั๋ว / QR / บาร์โค้ด) ---------- */
-.ticket { color: var(--ink); filter: drop-shadow(0 14px 30px rgb(249 115 22 / .22)); }
+.ticket { color: var(--ink); filter: var(--pp-ticket-shadow); }
 .ticket-top, .ticket-bottom { position: relative; }
-.ticket-top { background: linear-gradient(90deg, #f97316, #a855f7 55%, #22d3ee) top / 100% 3px no-repeat, linear-gradient(to bottom, #0f172a, #020617); color: #fff; border-radius: 18px 18px 0 0; }
+.ticket-top { background: linear-gradient(90deg, #f15a24, #f59e0b) top / 100% 3px no-repeat, var(--pp-ticket-top); color: var(--pp-text); border-radius: 18px 18px 0 0; }
 .ticket-bottom { background: #fff; margin-top: -1px; border-radius: 0 0 18px 18px; }
 /* รอยเว้าครึ่งวงกลมที่ขอบซ้าย-ขวาตรงรอยฉีก (ทะลุถึงพื้นหลังเว็บ) */
 .ticket-top {
@@ -115,7 +115,7 @@ select.field:invalid { color: #94a3b8; }
 /* เส้นปะรอยฉีก */
 .ticket-top::after {
   content: ""; position: absolute; left: 26px; right: 26px; bottom: 0;
-  border-top: 2px dashed rgb(249 115 22 / .4);
+  border-top: 2px dashed var(--pp-dash);
 }
 @keyframes ping-soft { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
@@ -169,3 +169,38 @@ html, body { overflow-x: clip; }
   from { opacity: 0; transform: translateY(-12px) scale(.97); }
   to { opacity: 1; transform: none; }
 }
+
+/* ---------- ธีมแอปผู้เข้าร่วม: สว่าง (ค่าเริ่มต้น) / มืด สลับด้วย html[data-pp-theme] ---------- */
+.pp {
+  --pp-bg: #f5f6fa; --pp-text: #1e2a44; --pp-muted: #64708a; --pp-faint: #8a94ab;
+  --pp-surface: #ffffff; --pp-line: #e3e8f0; --pp-card-shadow: 0 6px 22px rgb(30 42 68 / .08);
+  --pp-header-bg: linear-gradient(90deg, #e8622e, #ec8a2f); --pp-header-text: #fff; --pp-header-sub: rgb(255 255 255 / .9); --pp-header-line: transparent;
+  --pp-avatar-bg: rgb(255 255 255 / .25); --pp-avatar-text: #fff; --pp-avatar-line: transparent;
+  --pp-nav-bg: rgb(255 255 255 / .94); --pp-nav-line: rgb(30 42 68 / .08); --pp-nav-text: #5b6785; --pp-nav-shadow: 0 12px 32px rgb(70 30 10 / .22);
+  --pp-nav-on-bg: #fde8df; --pp-nav-on-line: transparent; --pp-nav-on-text: #e8501a; --pp-lock-bg: #e2e8f0; --pp-lock-text: #475569; --pp-lock-ring: #fff;
+  --pp-ticket-top: #ffffff; --pp-ticket-shadow: drop-shadow(0 8px 18px rgb(30 42 68 / .16)); --pp-dash: #d8dde8;
+  --pp-chip-bg: #fff3ec; --pp-chip-line: #fbd5c0; --pp-chip-text: #e8501a;
+  --pp-pill-wait-bg: #fff7e0; --pp-pill-wait-line: #f8dd96; --pp-pill-wait-text: #b45309;
+  --pp-pill-ok-bg: #e8f7ee; --pp-pill-ok-line: #b6e6c8; --pp-pill-ok-text: #15803d;
+  --pp-step-off-bg: #f1f4f9; --pp-step-off-line: #d5dbe6; --pp-step-off-text: #8a94ab; --pp-step-line: #d5dbe6;
+  --pp-glow: none; --pp-grid: none;
+}
+html[data-pp-theme="dark"] .pp {
+  --pp-bg: #0b1020; --pp-text: #f1f5f9; --pp-muted: #94a3b8; --pp-faint: #64748b;
+  --pp-surface: rgb(255 255 255 / .05); --pp-line: rgb(255 255 255 / .1); --pp-card-shadow: none;
+  --pp-header-bg: rgb(11 16 32 / .88); --pp-header-text: #fff; --pp-header-sub: #94a3b8; --pp-header-line: rgb(255 255 255 / .08);
+  --pp-avatar-bg: rgb(255 255 255 / .08); --pp-avatar-text: #fb923c; --pp-avatar-line: rgb(251 146 60 / .4);
+  --pp-nav-bg: rgb(20 26 44 / .94); --pp-nav-line: rgb(255 255 255 / .1); --pp-nav-text: #94a3b8; --pp-nav-shadow: 0 16px 40px rgb(0 0 0 / .55);
+  --pp-nav-on-bg: rgb(249 115 22 / .18); --pp-nav-on-line: rgb(249 115 22 / .45); --pp-nav-on-text: #fb923c; --pp-lock-bg: #cbd5e1; --pp-lock-text: #334155; --pp-lock-ring: #141a2c;
+  --pp-ticket-top: linear-gradient(to bottom, #172033, #0e1424); --pp-ticket-shadow: drop-shadow(0 14px 30px rgb(0 0 0 / .45)); --pp-dash: rgb(251 146 60 / .4);
+  --pp-chip-bg: rgb(249 115 22 / .12); --pp-chip-line: rgb(249 115 22 / .3); --pp-chip-text: #fdba74;
+  --pp-pill-wait-bg: rgb(245 158 11 / .12); --pp-pill-wait-line: rgb(245 158 11 / .4); --pp-pill-wait-text: #fbbf24;
+  --pp-pill-ok-bg: rgb(34 197 94 / .12); --pp-pill-ok-line: rgb(34 197 94 / .4); --pp-pill-ok-text: #4ade80;
+  --pp-step-off-bg: #141a2c; --pp-step-off-line: #334155; --pp-step-off-text: #64748b; --pp-step-line: #26304a;
+  --pp-glow: radial-gradient(520px 320px at 8% 14%, rgb(249 115 22 / .14), transparent 70%);
+}
+.pp { background: var(--pp-bg); color: var(--pp-text); }
+.pp-glow { position: absolute; inset: 0; pointer-events: none; background: var(--pp-glow); }
+.pp-surface { background: var(--pp-surface); border: 1px solid var(--pp-line); border-radius: 16px; box-shadow: var(--pp-card-shadow); }
+.pp-muted { color: var(--pp-muted); }
+.pp-faint { color: var(--pp-faint); }
