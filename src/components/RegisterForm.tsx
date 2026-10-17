@@ -2,18 +2,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import SchoolAutocomplete from "./SchoolAutocomplete";
+import { GRADES as GradeS } from "@/lib/grades";
 import { SLOT_OPTIONS, slotDisplay } from "@/lib/slot";
 import { notify } from "@/lib/toast";
 
-const GradeS: Record<string, string[]> = {
-  "ประถมศึกษา": ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6"],
-  "มัธยมศึกษาตอนต้น": ["ม.1", "ม.2", "ม.3"],
-  "มัธยมศึกษาตอนปลาย": ["ม.4", "ม.5", "ม.6"],
-  "ปวช.": ["ปวช.1", "ปวช.2", "ปวช.3"],
-  "ปวส./อนุปริญญา": ["ปีที่ 1", "ปีที่ 2"],
-  "ปริญญาตรี": ["ปีที่ 1", "ปีที่ 2", "ปีที่ 3", "ปีที่ 4", "ปีที่ 5+"],
-  "อื่นๆ": [],
-};
 
 export default function RegisterForm({ email, provinces }: { email: string; provinces: string[] }) {
   const router = useRouter();

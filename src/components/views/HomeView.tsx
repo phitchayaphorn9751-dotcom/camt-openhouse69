@@ -13,8 +13,8 @@ type P = NonNullable<NonNullable<Me>["participant"]>;
  */
 export default async function HomeView({ email, p, survey }: { email: string; p: P; survey: Survey }) {
   const checkedIn = !!p.checkedInAt;
-  // QR ใช้เฉพาะก่อนเช็คอิน
-  const qr = checkedIn ? "" : await QRCode.toDataURL(qrPayload(p.code), { margin: 1, width: 720, errorCorrectionLevel: "M" });
+  // QR แสดงเสมอ (เปิดแถวเช็คอินแล้วเห็น QR เดิม พร้อมป้ายบอกว่าเช็คอินแล้ว)
+  const qr = await QRCode.toDataURL(qrPayload(p.code), { margin: 1, width: 720, errorCorrectionLevel: "M" });
 
   return (
     <ParticipantPage email={email} p={p}>

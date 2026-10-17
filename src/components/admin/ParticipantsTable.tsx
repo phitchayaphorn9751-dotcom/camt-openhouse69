@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { slotDisplay } from "@/lib/slot";
+import ParticipantEditor, { EMPTY_EDITOR, type EditorData } from "@/components/admin/ParticipantEditor";
 import { confirmDialog, notify } from "@/lib/toast";
 
 type Row = {
   id: string; code: string; name: string; email: string | null; phone: string | null;
   school: string | null; source: string; created_at: string; checkedInAt: string | null;
-  province: string | null; slot: string | null; slotKey: string | null; surveyDone: boolean; rewardClaimedAt: string | null;
+  province: string | null; level: string | null; grade: string | null; slot: string | null; slotKey: string | null; surveyDone: boolean; rewardClaimedAt: string | null;
 };
 type Slot = { key: string; label: string; count: number };
 const FILTERS = [
@@ -20,7 +21,7 @@ const GRID = "md:grid-cols-[48px_minmax(0,1fr)_110px_190px]";
  * รายชื่อผู้เข้าร่วมแบบเช็คชื่อ: ค้นหา/กรอง + ปุ่ม "มา" (เช็คอินแมนนวล) และ "ขาด" (ยกเลิกเช็คอิน เฉพาะแอดมิน)
  * ใช้ร่วมกันทั้งสตาฟและแอดมิน
  */
-export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: string; canUndo: boolean }) {
+export default function ParticipantsTable({ loginNext, canUndo, canManage = false }: { loginNext: string; canUndo: boolean; canManage?: boolean }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<string>("all");
@@ -30,6 +31,8 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [editor, setEditor] = useState<EditorData | null>(null);
+  const [sheet, setSheet] = useState<Row | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -77,6 +80,22 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
     setBusyId(null);
   }
 
+  function openEdit(r: Row) {
+    setSheet(null);
+    setEditor({ id: r.id, name: r.name, email: r.email ?? "", phone: r.phone ?? "", school: r.school ?? "", province: r.province ?? "", level: r.level ?? "", grade: r.grade ?? "", slot: r.slot ?? "" });
+  }
+
+  async function remove(r: Row) {
+    setSheet(null);
+    if (busyId || !(await confirmDialog("ลบผู้เข้าร่วมคนนี้?", `${r.name} — ข้อมูลเช็คอินและแบบประเมินของคนนี้จะถูกลบด้วย ย้อนกลับไม่ได้`, { okLabel: "ลบ", danger: true }))) return;
+    setBusyId(r.id);
+    const res = await fetch(`/api/participants/${r.id}`, { method: "DELETE" });
+    if (res.ok) notify("success", "ลบผู้เข้าร่วมแล้ว", r.name);
+    else notify("error", "ลบไม่สำเร็จ", r.name);
+    await load();
+    setBusyId(null);
+  }
+
   const timeBadge = (r: Row) =>
     r.checkedInAt
       ? <span className="rounded-md bg-emerald-100 px-2.5 py-1 text-[13px] font-bold text-emerald-700">{time(r.checkedInAt)}</span>
@@ -87,7 +106,10 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
   return (
     <div className="space-y-3">
       <div className="card space-y-3 p-4 md:p-5">
-        <input className="field md:max-w-md" placeholder="ค้นหาชื่อ / เบอร์ / อีเมล / รหัส / โรงเรียน" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="flex flex-wrap items-center gap-2">
+          <input className="field min-w-0 flex-1 md:max-w-md" placeholder="ค้นหาชื่อ / เบอร์ / อีเมล / รหัส / โรงเรียน" value={q} onChange={(e) => setQ(e.target.value)} />
+          {canManage && <button onClick={() => setEditor(EMPTY_EDITOR)} className="btn !min-h-12 shrink-0 !px-4 !text-[14px]">+ เพิ่ม</button>}
+        </div>
         <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
           {FILTERS.map(([k, label]) => (
             <button key={k} onClick={() => setFilter(k)}
@@ -169,12 +191,34 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
                     ขาด
                   </button>
                 )}
+                {canManage && (
+                  <button onClick={() => setSheet(r)} aria-label={`จัดการ ${r.name}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-line bg-white text-muted hover:bg-slate-50 md:h-10 md:w-10">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>
+                  </button>
+                )}
               </div>
             </div>
           );
         })}
         {!loading && rows.length === 0 && <p className="py-10 text-center text-muted">ไม่พบรายการ</p>}
       </div>
+
+      {sheet && (
+        <div className="fixed inset-0 z-[90] grid place-items-center bg-slate-900/55 p-4 backdrop-blur-sm" onClick={() => setSheet(null)}>
+          <div className="w-full max-w-xs overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="border-b border-line px-5 py-4 text-center">
+              <p className="truncate text-[16px] font-extrabold">{sheet.name}</p>
+              <p className="truncate text-[12px] text-muted">{[sheet.school, sheet.code].filter(Boolean).join(" · ")}</p>
+            </div>
+            <div className="p-2">
+              <button onClick={() => openEdit(sheet)} className="block w-full rounded-xl px-4 py-3 text-left text-[15px] font-semibold hover:bg-slate-50">แก้ไขข้อมูล</button>
+              <button onClick={() => remove(sheet)} className="block w-full rounded-xl px-4 py-3 text-left text-[15px] font-semibold text-red-600 hover:bg-red-50">ลบผู้เข้าร่วม</button>
+              <button onClick={() => setSheet(null)} className="block w-full rounded-xl px-4 py-3 text-left text-[15px] text-muted hover:bg-slate-50">ยกเลิก</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {editor && <ParticipantEditor initial={editor} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); load(); }} />}
     </div>
   );
 }

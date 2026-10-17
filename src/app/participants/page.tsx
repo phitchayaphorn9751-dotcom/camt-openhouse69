@@ -24,7 +24,7 @@ export default async function ParticipantsPage() {
         ) : undefined
       }
     >
-      <ParticipantsTable loginNext="/participants" canUndo={role === "admin"} />
+      <ParticipantsTable loginNext="/participants" canUndo={role === "admin"} canManage={role === "admin"} />
     </AdminShell>
   );
 }

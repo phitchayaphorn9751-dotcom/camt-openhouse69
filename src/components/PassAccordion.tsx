@@ -69,17 +69,6 @@ export default function PassAccordion({
 
   function body(r: Row) {
     if (r.key === "checkin") {
-      if (r.done) {
-        return (
-          <div className="px-5 pb-6 pt-1 text-center">
-            <p className="text-[34px] leading-none">✅</p>
-            <p className="mt-2 text-[19px] font-extrabold text-[#1b2a4a]">ยินดีต้อนรับเข้าสู่งาน</p>
-            <p className="mt-2 text-[16px] font-bold text-[#1b2a4a]">{name}</p>
-            {school && <p className="text-[13px] text-muted">{school}</p>}
-            <p className="mt-3 font-mono text-[12px] font-bold tracking-[.25em] text-slate-400">{code}</p>
-          </div>
-        );
-      }
       return (
         <div className="px-5 pb-5 pt-1 text-center">
           <p className="text-[19px] font-extrabold leading-tight text-[#1b2a4a]">{name}</p>
@@ -93,6 +82,7 @@ export default function PassAccordion({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qr} alt={`QR ${code}`} className="block aspect-square w-full" />
           </div>
+          {r.done && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-4 py-1.5 text-[14px] font-bold text-emerald-600">✓ เช็คอินแล้ว</p>}
           <p className="mt-3 inline-block rounded-xl bg-slate-100 px-4 py-1.5 font-mono text-[17px] font-bold tracking-[.28em] text-slate-900">{code}</p>
         </div>
       );
