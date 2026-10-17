@@ -13,9 +13,11 @@ export type Me = {
 
 /** ผู้ใช้ที่ล็อกอิน Google อยู่ + ข้อมูลผู้สมัครที่ตรงกับอีเมลนั้น (ถ้ามี) */
 export async function getMe(): Promise<Me> {
-  const { data: { user } } = await (await authClient()).auth.getUser();
-  if (!user?.email) return null;
-  const email = user.email.toLowerCase();
+  // getClaims ตรวจ JWT ในเครื่อง (ไม่ต้องรอเรียก Supabase ซ้ำ) ส่วน proxy เป็นตัวต่ออายุเซสชันอยู่แล้ว
+  const { data } = await (await authClient()).auth.getClaims();
+  const raw = data?.claims?.email;
+  if (typeof raw !== "string" || !raw) return null;
+  const email = raw.toLowerCase();
 
   const { data: p } = await db()
     .from("participants")
