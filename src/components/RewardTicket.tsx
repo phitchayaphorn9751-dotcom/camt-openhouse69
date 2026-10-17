@@ -1,13 +1,11 @@
 "use client";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { confirmDialog, notify } from "@/lib/toast";
-
-const NOTCH_Y = 196; // ตำแหน่งรอยเว้ากึ่งกลางตั๋ว (px จากขอบบน)
+import { notify } from "@/lib/toast";
 
 /**
- * ตั๋วแลกของที่ระลึก: ตั๋วแนวตั้งยาวแบบบัตร มีรอยหยักซ้าย-ขวาและรอยเว้ากลางตั๋ว
- * เจ้าหน้าที่กดปุ่ม "ตราประทับ" บนมือถือผู้ใช้ → บันทึกว่ารับแล้ว → ตราประทับเด้งทับกลางตั๋ว
+ * ตั๋วแลกของที่ระลึก: ตั๋วส้มขอบหยักซ้าย-ขวา มีปุ่มแดงกลมด้านขวา
+ * เจ้าหน้าที่กดปุ่ม → บันทึกว่ารับแล้ว → ตราประทับกลมเด้งทับกลางตั๋ว
  */
 export default function RewardTicket({ name, school, claimedAt }: { name: string; school: string | null; claimedAt: string | null }) {
   const router = useRouter();
@@ -19,8 +17,6 @@ export default function RewardTicket({ name, school, claimedAt }: { name: string
 
   const redeem = useCallback(async () => {
     if (loading) return;
-    const ok = await confirmDialog("ประทับตรารับของที่ระลึก?", "เฉพาะเจ้าหน้าที่เท่านั้น ประทับแล้วยกเลิกเองไม่ได้", { okLabel: "ประทับตรา", highlight: name });
-    if (!ok) return;
     setLoading(true);
     try {
       const r = await fetch("/api/reward/claim", { method: "POST" });
@@ -37,74 +33,63 @@ export default function RewardTicket({ name, school, claimedAt }: { name: string
       notify("error", "เชื่อมต่อไม่ได้", "ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่");
     }
     setLoading(false);
-  }, [loading, name, router]);
+  }, [loading, router]);
 
   return (
     <div className="w-full" style={{ filter: isClaimed ? "drop-shadow(0 8px 18px rgba(120,53,15,.25))" : "drop-shadow(0 12px 26px rgba(120,53,15,.4))" }}>
-      <div className="reward-card relative bg-white" style={{ minHeight: 520, ["--notch-y" as string]: `${NOTCH_Y}px` }}>
-        {/* หัวตั๋ว */}
-        <div
-          className="relative overflow-hidden px-6 text-center"
-          style={{
-            height: NOTCH_Y, paddingTop: 22, color: isClaimed ? "#9a3412" : "#fff",
-            background: isClaimed ? "linear-gradient(135deg,#fde68a,#fed7aa)" : "linear-gradient(135deg,#fb923c,#f59e0b)",
-          }}
-        >
-          <span aria-hidden style={{ position: "absolute", right: -50, top: -60, width: 170, height: 170, borderRadius: 99, border: "22px solid rgba(255,255,255,.18)" }} />
-          <span aria-hidden style={{ position: "absolute", left: -40, bottom: -60, width: 130, height: 130, borderRadius: 99, background: "rgba(255,255,255,.14)" }} />
-          {!isClaimed && <span aria-hidden className="reward-sweep" />}
-          <div style={{ position: "relative" }}>
-            <span className={`mx-auto grid h-14 w-14 place-items-center rounded-full text-[30px] ${isClaimed ? "bg-white/50" : "bg-white/25"}`}>🎁</span>
-            <p className={`mt-2 text-[11px] font-bold uppercase tracking-[.25em] ${isClaimed ? "text-orange-900/70" : "text-white/90"}`}>Ticket for reward</p>
-            <p className="mt-0.5 text-[22px] font-extrabold leading-tight">ตั๋วแลกของที่ระลึก</p>
-            <p className="mt-1.5 text-[16px] font-bold leading-snug">{name}</p>
-            {school && <p className={`text-[12px] ${isClaimed ? "text-orange-900/75" : "text-white/90"}`}>{school}</p>}
-          </div>
-        </div>
-        <div aria-hidden style={{ position: "absolute", top: NOTCH_Y, left: 24, right: 24, borderTop: "2px dashed #e5e7eb" }} />
+      <div
+        className="reward-card relative text-center"
+        style={{
+          minHeight: 200, padding: isClaimed ? "26px 138px 24px 12px" : "26px 78px 24px 24px", color: isClaimed ? "#9a3412" : "#fff", transition: "background .4s",
+          background: isClaimed ? "linear-gradient(135deg,#fde68a,#fed7aa)" : "linear-gradient(135deg,#fb923c,#f59e0b)",
+        }}
+      >
+        <span aria-hidden style={{ position: "absolute", right: -50, top: -60, width: 170, height: 170, borderRadius: 99, border: "22px solid rgba(255,255,255,.18)" }} />
+        <span aria-hidden style={{ position: "absolute", left: -40, bottom: -60, width: 130, height: 130, borderRadius: 99, background: "rgba(255,255,255,.14)" }} />
+        {!isClaimed && <span aria-hidden className="reward-sweep" />}
 
-        {/* ส่วนล่าง */}
-        <div className="px-6 pb-7 pt-8 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-[.3em] text-slate-400">CAMT Nextopia 2026</p>
-          {isClaimed ? (
-            <div style={{ paddingTop: 150 }}>
-              <p className="text-[15px] font-semibold text-muted">คุณได้รับของที่ระลึกเรียบร้อยแล้ว</p>
-            </div>
-          ) : (
-            <>
-              <button
-                type="button" onClick={redeem} disabled={loading} aria-label="ประทับตรารับของที่ระลึก (เจ้าหน้าที่กดเท่านั้น)"
-                className="stamp-btn mx-auto mt-6 grid h-36 w-36 place-items-center rounded-full active:scale-95"
-              >
-                {loading ? (
-                  <span style={{ width: 34, height: 34, borderRadius: 99, border: "4px solid #fecaca", borderTopColor: "#ef4444", animation: "spin .7s linear infinite" }} />
-                ) : (
-                  <span className="leading-tight">
-                    <span className="block text-[11px] font-bold tracking-[.3em]">★ ★ ★</span>
-                    <span className="mt-1 block text-[21px] font-extrabold">ประทับตรา</span>
-                    <span className="block text-[15px] font-extrabold">รับรางวัล</span>
-                  </span>
-                )}
-              </button>
-              <p className="mt-5 text-[15px] font-extrabold text-red-600">ให้เจ้าหน้าที่เป็นผู้กดเท่านั้น</p>
-              <p className="mt-1 text-[12px] text-muted">แสดงตั๋วนี้ที่จุดแจกของที่ระลึก</p>
-            </>
-          )}
+        <div style={{ position: "relative" }}>
+          <span className={`mx-auto grid h-14 w-14 place-items-center rounded-full text-[30px] ${isClaimed ? "bg-white/50" : "bg-white/25"}`}>🎁</span>
+          <p className={`mt-2 text-[11px] font-bold uppercase tracking-[.25em] ${isClaimed ? "text-orange-900/70" : "text-white/90"}`}>Ticket for reward</p>
+          <p className="mt-0.5 text-[22px] font-extrabold leading-tight">ตั๋วแลกของที่ระลึก</p>
+          <p className="mt-1.5 text-[16px] font-bold leading-snug">{name}</p>
+          {school && <p className={`text-[12px] ${isClaimed ? "text-orange-900/75" : "text-white/90"}`}>{school}</p>}
         </div>
 
-        {/* ตราประทับเด้งทับกลางตั๋ว */}
+        {/* ปุ่มแดงกลมด้านขวา (เจ้าหน้าที่กด) */}
+        {!isClaimed && (
+          <button
+            type="button" onClick={redeem} disabled={loading} aria-label="ประทับตรารับของที่ระลึก (เจ้าหน้าที่กดเท่านั้น)"
+            className="reward-btn"
+            style={{ position: "absolute", right: 14, top: "50%", marginTop: -29 }}
+          >
+            {loading ? (
+              <span style={{ width: 24, height: 24, borderRadius: 99, border: "3px solid rgba(255,255,255,.4)", borderTopColor: "#fff", animation: "spin .7s linear infinite" }} />
+            ) : (
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M7 20h10" /><path d="M5 20v-2.5A1.5 1.5 0 0 1 6.5 16H9l1.2-4.2a3.5 3.5 0 1 1 3.6 0L15 16h2.5a1.5 1.5 0 0 1 1.5 1.5V20" />
+              </svg>
+            )}
+          </button>
+        )}
+
+        {/* ตราประทับกลมเด้งทับกลางตั๋ว */}
         {isClaimed && (
           <div
             aria-label="รับรางวัลแล้ว"
             className={stamped ? "stamp-slam" : ""}
             style={{
-              position: "absolute", left: "50%", top: "62%", zIndex: 5, transform: "translate(-50%,-50%) rotate(-12deg)", pointerEvents: "none",
-              padding: "8px 22px", borderRadius: 12, border: "5px solid rgba(220,38,38,.78)", color: "rgba(220,38,38,.82)", background: "rgba(255,255,255,.55)",
-              textAlign: "center", fontWeight: 800, textTransform: "uppercase", letterSpacing: ".12em", whiteSpace: "nowrap",
+              position: "absolute", left: "79%", top: "50%", zIndex: 5, transform: "translate(-50%,-50%) rotate(-12deg)", pointerEvents: "none",
+              width: 120, height: 120, borderRadius: 999, display: "grid", placeItems: "center", textAlign: "center",
+              border: "6px solid rgba(220,38,38,.8)", boxShadow: "inset 0 0 0 4px rgba(255,255,255,.55), inset 0 0 0 6px rgba(220,38,38,.55)",
+              color: "rgba(220,38,38,.88)", background: "rgba(255,255,255,.72)", fontWeight: 800, textTransform: "uppercase",
             }}
           >
-            <span style={{ display: "block", fontSize: 30, lineHeight: 1.1 }}>รับรางวัลแล้ว</span>
-            <span style={{ display: "block", marginTop: 4, fontSize: 14, letterSpacing: ".4em", lineHeight: 1 }}>Claimed</span>
+            <span>
+              <span style={{ display: "block", fontSize: 11, letterSpacing: ".3em", lineHeight: 1 }}>★ ★ ★</span>
+              <span style={{ display: "block", marginTop: 6, fontSize: 19, lineHeight: 1.1, letterSpacing: ".04em" }}>รับรางวัล<br />แล้ว</span>
+              <span style={{ display: "block", marginTop: 6, fontSize: 11, letterSpacing: ".35em", lineHeight: 1 }}>Claimed</span>
+            </span>
           </div>
         )}
       </div>
