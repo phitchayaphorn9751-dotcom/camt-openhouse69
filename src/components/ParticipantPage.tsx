@@ -10,8 +10,8 @@ type P = NonNullable<NonNullable<Me>["participant"]>;
  * โครงหน้าของผู้เข้าร่วมภายในแอป: หัวส้ม → (แบนเนอร์เต็มความกว้าง) → เนื้อหาพื้นสว่าง → แถบเมนูล่างแบบแคปซูลลอย
  */
 export default function ParticipantPage({
-  email, p, survey, title, subtitle, hero, children,
-}: { email: string; p: P; survey: Survey; title?: string; subtitle?: string; hero?: React.ReactNode; children: React.ReactNode }) {
+  email, p, survey, title, subtitle, hero, compact, children,
+}: { email: string; p: P; survey: Survey; title?: string; subtitle?: string; hero?: React.ReactNode; compact?: boolean; children: React.ReactNode }) {
   const checkedIn = !!p.checkedInAt;
   const eligible = rewardEligible(survey, checkedIn, p.surveyDone);
   return (
@@ -19,7 +19,7 @@ export default function ParticipantPage({
       <div aria-hidden className="pp-glow" />
       <AppHeader email={email} />
       {hero}
-      <main className="relative mx-auto w-full max-w-md px-4 pb-36 pt-5">
+      <main className={`relative mx-auto w-full max-w-md px-4 ${compact ? "pb-32 pt-3" : "pb-36 pt-5"}`}>
         {(title || subtitle) && (
           <div className="mb-4">
             {title && <h1 className="text-2xl font-extrabold leading-tight">{title}</h1>}
