@@ -60,7 +60,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
   }
 
   async function undo(r: Row) {
-    if (busyId || !(await confirmDialog("ยกเลิกการเช็คอิน?", r.name, { okLabel: "ยกเลิกเช็คอิน", danger: true }))) return;
+    if (busyId || !(await confirmDialog("ยกเลิกการเช็คอิน?", undefined, { okLabel: "ยกเลิกเช็คอิน", danger: true, highlight: r.name }))) return;
     setBusyId(r.id);
     const res = await fetch("/api/checkin", { method: "DELETE", body: JSON.stringify({ participantId: r.id }) });
     setMsg(res.ok ? `ยกเลิกการเช็คอินของ ${r.name} แล้ว` : "ยกเลิกไม่สำเร็จ");
@@ -71,7 +71,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
   }
 
   async function unclaim(r: Row) {
-    if (busyId || !(await confirmDialog("ยกเลิกสถานะรับของที่ระลึก?", r.name, { okLabel: "ยกเลิกสถานะ", danger: true }))) return;
+    if (busyId || !(await confirmDialog("ยกเลิกสถานะรับของที่ระลึก?", undefined, { okLabel: "ยกเลิกสถานะ", danger: true, highlight: r.name }))) return;
     setBusyId(r.id);
     const res = await fetch("/api/reward/claim", { method: "DELETE", body: JSON.stringify({ participantId: r.id }) });
     if (res.ok) notify("success", "ยกเลิกสถานะรับของแล้ว", r.name);
@@ -87,7 +87,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
 
   async function remove(r: Row) {
     setSheet(null);
-    if (busyId || !(await confirmDialog("ลบผู้เข้าร่วมคนนี้?", `${r.name} — ข้อมูลเช็คอินและแบบประเมินของคนนี้จะถูกลบด้วย ย้อนกลับไม่ได้`, { okLabel: "ลบ", danger: true }))) return;
+    if (busyId || !(await confirmDialog("ลบผู้เข้าร่วมคนนี้?", "ข้อมูลเช็คอินและแบบประเมินของคนนี้จะถูกลบด้วย ย้อนกลับไม่ได้", { okLabel: "ลบ", danger: true, highlight: r.name }))) return;
     setBusyId(r.id);
     const res = await fetch(`/api/participants/${r.id}`, { method: "DELETE" });
     if (res.ok) notify("success", "ลบผู้เข้าร่วมแล้ว", r.name);

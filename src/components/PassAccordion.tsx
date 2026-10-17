@@ -117,6 +117,14 @@ export default function PassAccordion({
   return (
     <div className="space-y-3">
       {rows.map((r, i) => {
+        // ตั๋วรางวัล: เมื่อปลดล็อกแล้วแสดงเป็นตั๋วแนวตั้งเต็มใบ ไม่ใส่ในกล่องแถว
+        if (r.key === "reward" && !r.locked) {
+          return (
+            <div key={r.key} className={pop === i ? "pass-unlock" : ""} onAnimationEnd={() => pop === i && setPop(-1)} style={{ borderRadius: 18 }}>
+              <RewardTicket name={name} school={school} claimedAt={claimedAt} />
+            </div>
+          );
+        }
         const expandable = !r.locked;
         const isOpen = open === i && expandable;
         return (

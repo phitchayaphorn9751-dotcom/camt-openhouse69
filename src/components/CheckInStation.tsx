@@ -188,7 +188,7 @@ export default function CheckInStation() {
   const searching = q.trim() !== "" && doneFor !== q.trim();
 
   async function checkInPerson(p: Person) {
-    const ok = await confirmDialog("ยืนยันเช็คอิน?", [p.name, p.school, p.code].filter(Boolean).join(" · "), { okLabel: "เช็คอิน" });
+    const ok = await confirmDialog("ยืนยันเช็คอิน?", [p.school, p.code].filter(Boolean).join(" · "), { okLabel: "เช็คอิน", highlight: p.name });
     if (!ok) return;
     const j = await post({ participantId: p.id });
     if (!j) return;

@@ -214,3 +214,33 @@ html, body { overflow-x: clip; }
   40% { transform: scale(1.02); box-shadow: 0 0 0 14px rgb(255 255 255 / .0), 0 0 40px rgb(255 214 150 / .9); }
   100% { transform: scale(1); box-shadow: 0 10px 28px rgb(80 30 0 / .22); }
 }
+
+/* ---------- ตั๋วแลกของที่ระลึก (แนวตั้ง รอยหยักซ้าย-ขวา + รอยเว้ากลาง) ---------- */
+.reward-card {
+  border-radius: 18px; overflow: hidden;
+  -webkit-mask:
+    radial-gradient(circle 5px at 0 10px, #0000 97%, #000) 0 0 / 100% 20px repeat-y,
+    radial-gradient(circle 5px at 100% 10px, #0000 97%, #000) 0 0 / 100% 20px repeat-y,
+    radial-gradient(circle 15px at 0 var(--notch-y), #0000 97%, #000) 0 0 / 100% 100% no-repeat,
+    radial-gradient(circle 15px at 100% var(--notch-y), #0000 97%, #000) 0 0 / 100% 100% no-repeat;
+  -webkit-mask-composite: source-in, source-in, source-in;
+          mask:
+    radial-gradient(circle 5px at 0 10px, #0000 97%, #000) 0 0 / 100% 20px repeat-y,
+    radial-gradient(circle 5px at 100% 10px, #0000 97%, #000) 0 0 / 100% 20px repeat-y,
+    radial-gradient(circle 15px at 0 var(--notch-y), #0000 97%, #000) 0 0 / 100% 100% no-repeat,
+    radial-gradient(circle 15px at 100% var(--notch-y), #0000 97%, #000) 0 0 / 100% 100% no-repeat;
+          mask-composite: intersect, intersect, intersect;
+}
+.stamp-btn {
+  color: #dc2626; background: #fff; border: 5px solid rgba(239, 68, 68, .8);
+  box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 7px rgba(239, 68, 68, .35), 0 8px 20px rgba(220, 38, 38, .25);
+  transition: transform .1s;
+}
+.stamp-btn:disabled { opacity: .8; }
+.stamp-slam { animation: stamp-slam .55s cubic-bezier(.2, .9, .3, 1.2) 1 both; }
+@keyframes stamp-slam {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-30deg) scale(3.2); }
+  55% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(.9); }
+  75% { transform: translate(-50%, -50%) rotate(-12deg) scale(1.07); }
+  100% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
+}

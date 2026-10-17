@@ -1,6 +1,6 @@
 export type ToastKind = "success" | "error" | "warn" | "info";
 export type ToastDetail = { kind: ToastKind; title: string; text?: string };
-export type ConfirmDetail = { title: string; text?: string; okLabel: string; danger: boolean; resolve: (ok: boolean) => void };
+export type ConfirmDetail = { title: string; text?: string; highlight?: string; okLabel: string; danger: boolean; resolve: (ok: boolean) => void };
 export const TOAST_EVENT = "app-toast";
 export const CONFIRM_EVENT = "app-confirm";
 
@@ -11,11 +11,11 @@ export function notify(kind: ToastKind, title: string, text?: string) {
 }
 
 /** pop-up ถามยืนยันกลางจอ (แทน confirm ของเบราว์เซอร์) คืน true เมื่อกดยืนยัน */
-export function confirmDialog(title: string, text?: string, opts: { okLabel?: string; danger?: boolean } = {}): Promise<boolean> {
+export function confirmDialog(title: string, text?: string, opts: { okLabel?: string; danger?: boolean; highlight?: string } = {}): Promise<boolean> {
   if (typeof window === "undefined") return Promise.resolve(false);
   return new Promise((resolve) => {
     window.dispatchEvent(new CustomEvent<ConfirmDetail>(CONFIRM_EVENT, {
-      detail: { title, text, okLabel: opts.okLabel ?? "ยืนยัน", danger: opts.danger ?? false, resolve },
+      detail: { title, text, highlight: opts.highlight, okLabel: opts.okLabel ?? "ยืนยัน", danger: opts.danger ?? false, resolve },
     }));
   });
 }

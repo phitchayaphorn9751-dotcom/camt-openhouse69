@@ -33,14 +33,28 @@ export default function Toaster() {
   if (cur.type === "confirm") {
     return (
       <PopupCard
-        key={key} kind={cur.danger ? "warn" : "info"} title={cur.title} text={cur.text} onClose={() => close(false)}
+        key={key} kind={cur.danger ? "warn" : "info"} title={cur.title} text={cur.highlight ? undefined : cur.text} onClose={() => close(false)}
         actions={
           <>
             <button onClick={() => close(false)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: "1px solid #e3e8f0", background: "#fff", color: "#1e2a44", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>ยกเลิก</button>
             <button onClick={() => close(true)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: cur.danger ? "#dc2626" : "#f15a24", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>{cur.okLabel}</button>
           </>
         }
-      />
+      >
+        {cur.highlight && (
+          <div style={{ marginTop: 14 }}>
+            <p
+              style={{
+                margin: 0, padding: "12px 14px", borderRadius: 14, fontSize: 22, fontWeight: 800, lineHeight: 1.3, wordBreak: "break-word",
+                background: cur.danger ? "#fef2f2" : "#fff3ec", color: cur.danger ? "#b91c1c" : "#c2410c", border: `2px solid ${cur.danger ? "#fecaca" : "#fed7aa"}`,
+              }}
+            >
+              {cur.highlight}
+            </p>
+            {cur.text && <p style={{ margin: "10px 0 0", fontSize: 13.5, lineHeight: 1.5, color: "#64708a" }}>{cur.text}</p>}
+          </div>
+        )}
+      </PopupCard>
     );
   }
   return (
