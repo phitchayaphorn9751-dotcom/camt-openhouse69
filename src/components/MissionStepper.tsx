@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 type Step = { label: string; done: boolean };
 
 /** ขั้นตอนภารกิจของผู้เข้าร่วม: สแกนเช็คอิน → ทำแบบประเมิน → รับตั๋วรางวัล (ไฮไลต์ขั้นปัจจุบัน) */
@@ -10,8 +8,7 @@ export default function MissionStepper({ checkedIn, surveyEnabled, surveyDone, r
     { label: "รับตั๋วรางวัล", done: false },
   ];
   const current = rewardReady ? steps.length - 1 : steps.findIndex((s) => !s.done);
-  const hint = !checkedIn ? "แสดง QR ให้เจ้าหน้าที่สแกนที่จุดลงทะเบียน" : surveyEnabled && !surveyDone ? "เช็คอินแล้ว ทำแบบประเมินเพื่อรับตั๋วรางวัล" : "คุณได้รับตั๋วแลกของรางวัลแล้ว";
-  const cta = !checkedIn ? null : surveyEnabled && !surveyDone ? { href: "/survey", text: "ทำแบบประเมิน" } : { href: "/reward", text: "ดูตั๋วรางวัล" };
+  const hint = !checkedIn ? "แสดง QR ให้เจ้าหน้าที่สแกนที่จุดลงทะเบียน" : surveyEnabled && !surveyDone ? "เช็คอินแล้ว ทำแบบประเมินเพื่อรับตั๋วรางวัล" : "แสดงตั๋วรางวัลนี้ให้เจ้าหน้าที่เพื่อรับของ";
 
   return (
     <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 backdrop-blur-md">
@@ -39,7 +36,6 @@ export default function MissionStepper({ checkedIn, surveyEnabled, surveyDone, r
         })}
       </ol>
       <p className="mt-4 text-center text-[13px] text-slate-400">{hint}</p>
-      {cta && <Link href={cta.href} className="btn mt-3 w-full">{cta.text}</Link>}
     </section>
   );
 }

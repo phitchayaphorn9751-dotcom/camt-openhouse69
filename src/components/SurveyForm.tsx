@@ -33,7 +33,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
     if (!r.ok && r.status !== 409) { setErr(j.error || "ส่งไม่สำเร็จ กรุณาลองใหม่"); notify("error", "ส่งแบบประเมินไม่สำเร็จ", j.error || "กรุณาลองใหม่"); setBusy(false); return; }
     if (r.status === 409) notify("info", "คุณส่งแบบประเมินไปแล้ว");
     else notify("success", "ส่งแบบประเมินเรียบร้อย", "ขอบคุณที่ร่วมตอบแบบประเมิน");
-    router.replace("/reward");
+    router.replace("/my");
     router.refresh();
   }
 
