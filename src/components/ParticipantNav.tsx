@@ -16,7 +16,7 @@ export default function ParticipantNav() {
       aria-label="เมนูหลัก"
       style={{ position: "fixed", left: 0, right: 0, bottom: "calc(12px + env(safe-area-inset-bottom))", zIndex: 40, display: "flex", justifyContent: "center", padding: "0 16px", pointerEvents: "none" }}
     >
-      <div style={{ pointerEvents: "auto", width: "100%", maxWidth: 320, display: "flex", gap: 4, padding: 6, borderRadius: 30, background: "rgba(255,255,255,.96)", boxShadow: "0 12px 32px rgba(80,30,0,.35)" }}>
+      <div style={{ pointerEvents: "auto", width: "100%", maxWidth: 320, display: "flex", gap: 4, padding: 6, borderRadius: 30, background: "rgba(255,255,255,.85)", backdropFilter: "blur(24px) saturate(1.6)", WebkitBackdropFilter: "blur(24px) saturate(1.6)", border: "1px solid rgba(255,255,255,.6)", boxShadow: "0 14px 40px rgba(80,30,0,.28), inset 0 1px 0 rgba(255,255,255,.7)" }}>
         {TABS.map((t) => {
           const on = t.match.some((m) => pathname === m || pathname.startsWith(m + "/"));
           return (
@@ -25,7 +25,7 @@ export default function ParticipantNav() {
               style={{
                 flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "11px 8px", borderRadius: 24,
                 color: on ? "#fff" : "#5b6785", background: on ? "linear-gradient(135deg,#f15a24,#f59e0b)" : "transparent",
-                fontSize: 14, fontWeight: on ? 800 : 600, textDecoration: "none", whiteSpace: "nowrap",
+                fontSize: 14, fontWeight: on ? 800 : 600, textDecoration: "none", whiteSpace: "nowrap", boxShadow: on ? "0 6px 20px rgba(241,90,36,.55)" : undefined,
               }}
             >
               <Icon name={t.icon} size={20} />

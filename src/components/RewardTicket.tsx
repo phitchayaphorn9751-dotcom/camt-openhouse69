@@ -92,24 +92,30 @@ export default function RewardTicket({ name, school, claimedAt }: { name: string
   }, [name, router]);
 
   return (
-    <div className="ticket w-full" style={{ filter: isClaimed ? "grayscale(1) drop-shadow(0 10px 22px rgba(0,0,0,.25))" : "drop-shadow(0 12px 26px rgba(120,53,15,.4))", opacity: isClaimed ? .92 : 1, transition: "filter .4s" }}>
-      <div className="ticket-top px-6 pb-6 pt-5 text-center text-white" style={{ overflow: "hidden", background: "linear-gradient(135deg,#fb923c,#f59e0b)" }}>
+    <div className="ticket w-full" style={{ filter: isClaimed ? "drop-shadow(0 8px 18px rgba(120,53,15,.22))" : "drop-shadow(0 12px 26px rgba(120,53,15,.4))" }}>
+      <div className="ticket-top px-6 pb-6 pt-5 text-center" style={{ overflow: "hidden", color: isClaimed ? "#9a3412" : "#fff", background: isClaimed ? "linear-gradient(135deg,#fde68a,#fed7aa)" : "linear-gradient(135deg,#fb923c,#f59e0b)" }}>
         <span aria-hidden style={{ position: "absolute", right: -50, top: -60, width: 170, height: 170, borderRadius: 99, border: "22px solid rgba(255,255,255,.16)" }} />
         <span aria-hidden style={{ position: "absolute", left: -40, bottom: -60, width: 130, height: 130, borderRadius: 99, background: "rgba(255,255,255,.12)" }} />
-        <span aria-hidden className="reward-sweep" />
+        {!isClaimed && <span aria-hidden className="reward-sweep" />}
         <div style={{ position: "relative" }}>
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-white/25 text-[34px]">🎁</span>
-          <p className="mt-3 text-[12px] font-bold uppercase tracking-[.25em] text-white/90">Ticket for reward</p>
+          <span className={`mx-auto grid h-16 w-16 place-items-center rounded-full text-[34px] ${isClaimed ? "bg-white/50" : "bg-white/25"}`}>🎁</span>
+          <p className={`mt-3 text-[12px] font-bold uppercase tracking-[.25em] ${isClaimed ? "text-orange-900/70" : "text-white/90"}`}>Ticket for reward</p>
           <p className="mt-1 text-[24px] font-extrabold">ตั๋วแลกของที่ระลึก</p>
           <p className="mt-2 text-[17px] font-bold">{name}</p>
-          {school && <p className="text-[13px] text-white/90">{school}</p>}
+          {school && <p className={`text-[13px] ${isClaimed ? "text-orange-900/75" : "text-white/90"}`}>{school}</p>}
         </div>
       </div>
       <div className="ticket-bottom px-5 pb-6 pt-6 text-center">
         {isClaimed ? (
-          <div className="py-1">
-            <p className="text-[34px] leading-none">✅</p>
-            <p className="mt-2 text-[20px] font-extrabold leading-snug text-[#1b2a4a]">คุณได้รับของที่ระลึกเรียบร้อยแล้ว</p>
+          <div className="relative flex min-h-[150px] flex-col items-center justify-center py-2">
+            <div
+              className="rounded-lg border-4 px-5 py-2 text-center font-extrabold uppercase tracking-widest"
+              style={{ transform: "rotate(-12deg)", borderColor: "rgba(239,68,68,.6)", color: "rgba(239,68,68,.6)", background: "rgba(255,255,255,.6)" }}
+            >
+              <span className="block text-[26px] leading-none">รับรางวัลแล้ว</span>
+              <span className="mt-1 block text-[13px] leading-none tracking-[.35em]">Claimed</span>
+            </div>
+            <p className="mt-5 text-[14px] font-semibold text-muted">คุณได้รับของที่ระลึกเรียบร้อยแล้ว</p>
           </div>
         ) : (
           <>

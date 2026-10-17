@@ -181,7 +181,9 @@ html, body { overflow-x: clip; }
 @keyframes pop-bar { from { width: 100%; } to { width: 0; } }
 
 /* ---------- แอปผู้เข้าร่วม: พื้นหลังไล่สีส้มอบอุ่นของ CAMT ---------- */
-.pp { background: linear-gradient(160deg, #E87A24, #C85A17); color: #fff; }
+.pp { background: linear-gradient(160deg, #ea580c 0%, #f97316 52%, #f59e0b 100%); color: #fff; }
+/* ลายภาพธีมงานจาง ๆ ด้านบนหน้า (ใช้ public/banner.jpg ถ้ามี) */
+.pp-texture { position: absolute; left: 0; right: 0; top: 0; height: 380px; pointer-events: none; background: url("/banner.jpg") center top / cover no-repeat; opacity: .08; filter: blur(4px); mix-blend-mode: soft-light; -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent); mask-image: linear-gradient(to bottom, #000 30%, transparent); }
 .pp-decor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .pp-decor::before, .pp-decor::after { content: ""; position: absolute; border-radius: 9999px; border: 28px solid rgb(255 255 255 / .07); }
 .pp-decor::before { width: 340px; height: 340px; right: -150px; top: -90px; }

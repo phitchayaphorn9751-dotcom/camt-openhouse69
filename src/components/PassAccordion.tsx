@@ -28,7 +28,7 @@ function buildRows(f: Flow): Row[] {
 }
 
 function Badge({ done, locked, n }: { done: boolean; locked: boolean; n: number }) {
-  if (done) return <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-emerald-500 text-[17px] font-bold text-white">✓</span>;
+  if (done) return <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-emerald-200 bg-emerald-100 text-[17px] font-bold text-emerald-600">✓</span>;
   if (locked) {
     return (
       <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-white/25 text-white">
@@ -122,13 +122,13 @@ export default function PassAccordion({
         return (
           <section
             key={r.key}
-            className={`overflow-hidden rounded-2xl ${r.locked ? "border border-white/30 bg-white/15 text-white backdrop-blur-md" : "bg-white text-ink shadow-[0_10px_28px_rgb(80_30_0/.22)]"} ${pop === i ? "pass-unlock" : ""}`}
+            className={`overflow-hidden rounded-2xl ${r.locked ? "border border-white/30 bg-white/15 text-white backdrop-blur-md" : `border border-white/50 bg-white/95 text-ink backdrop-blur-md ${isOpen ? "shadow-[0_12px_32px_rgb(80_30_0/.25)]" : "shadow-sm"}`} ${pop === i ? "pass-unlock" : ""}`}
             onAnimationEnd={() => pop === i && setPop(-1)}
           >
             <button
               type="button" disabled={!expandable} aria-expanded={isOpen}
               onClick={() => setOpen(isOpen ? -1 : i)}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left"
+              className={`flex w-full items-center gap-3 px-4 text-left ${isOpen ? "py-3.5" : "py-2.5"}`}
             >
               <Badge done={r.done} locked={r.locked} n={i + 1} />
               <span className="min-w-0 flex-1">

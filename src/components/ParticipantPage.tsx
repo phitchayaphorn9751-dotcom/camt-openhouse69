@@ -16,6 +16,7 @@ export default function ParticipantPage({
   const checkedIn = !!p.checkedInAt;
   return (
     <div className="pp relative min-h-dvh" style={{ overflow: "clip" }}>
+      <div aria-hidden className="pp-texture" />
       <div aria-hidden className="pp-decor" />
       <AppHeader email={email} />
       {hero}
