@@ -67,7 +67,7 @@ export default function SchoolAutocomplete({ name, province = "" }: { name: stri
     <div ref={box} className="relative">
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
         <label className="lbl !mb-0">โรงเรียน / School *</label>
-        <button type="button" onClick={toggleManual} className="text-[13px] font-semibold text-brand underline">
+        <button type="button" onClick={toggleManual} className="text-[0.8125rem] font-semibold text-brand underline">
           {manual ? "กลับไปค้นหาจากรายการ" : "ไม่พบโรงเรียนของฉัน"}
         </button>
       </div>
@@ -85,7 +85,7 @@ export default function SchoolAutocomplete({ name, province = "" }: { name: stri
             <li
               key={`${s.name}-${s.province}`} role="option" aria-selected={i === hi}
               onPointerDown={(e) => { e.preventDefault(); pick(s); }} onMouseEnter={() => setHi(i)}
-              className={`cursor-pointer border-b border-line px-4 py-3 text-[14px] ${i === hi ? "bg-orange-50" : ""}`}
+              className={`cursor-pointer border-b border-line px-4 py-3 text-[0.875rem] ${i === hi ? "bg-orange-50" : ""}`}
             >
               {s.name}
               {s.province && <span className="ml-1.5 text-muted">({s.province})</span>}
@@ -95,7 +95,7 @@ export default function SchoolAutocomplete({ name, province = "" }: { name: stri
             <li
               role="option" aria-selected={false}
               onPointerDown={(e) => { e.preventDefault(); pick({ name: text.trim(), province: "" }); }}
-              className="cursor-pointer px-4 py-3 text-[14px] font-medium text-brand"
+              className="cursor-pointer px-4 py-3 text-[0.875rem] font-medium text-brand"
             >
               ใช้ “{text.trim()}” เป็นชื่อโรงเรียน
             </li>

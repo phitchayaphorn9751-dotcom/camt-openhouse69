@@ -144,8 +144,8 @@ export default function ImportWizard() {
     </select>
   );
 
-  const step = "mb-3 flex items-center gap-3 text-[17px] font-extrabold";
-  const num = "grid h-7 w-7 place-items-center rounded-full bg-brand text-[13px] text-white";
+  const step = "mb-3 flex items-center gap-3 text-[1.0625rem] font-extrabold";
+  const num = "grid h-7 w-7 place-items-center rounded-full bg-brand text-[0.8125rem] text-white";
   const th = "whitespace-nowrap px-3 py-2.5 text-left font-semibold";
   const td = "px-3 py-2.5";
 
@@ -154,7 +154,7 @@ export default function ImportWizard() {
       {/* 1. แนบไฟล์ */}
       <section className="card p-5 md:p-6">
         <h2 className={step}><span className={num}>1</span> แนบไฟล์จาก Google Form</h2>
-        <ol className="mb-4 list-decimal space-y-1 pl-5 text-[14px] text-muted">
+        <ol className="mb-4 list-decimal space-y-1 pl-5 text-[0.875rem] text-muted">
           <li>เปิด Google Form → แท็บ <b className="text-ink">คำตอบ</b> → กด <b className="text-ink">ดูในชีต</b></li>
           <li>ในชีต เลือก <b className="text-ink">ไฟล์ → ดาวน์โหลด → ค่าที่คั่นด้วยจุลภาค (.csv)</b> แล้วแนบไฟล์ที่ได้ด้านล่าง</li>
         </ol>
@@ -167,12 +167,12 @@ export default function ImportWizard() {
           {fileName ? (
             <>
               <span className="font-bold">{fileName}</span>
-              <span className="text-[13px] text-muted">กดเพื่อเลือกไฟล์อื่น หรือ <button type="button" onClick={(e) => { e.preventDefault(); reset(); }} className="font-semibold text-red-600 underline">ล้างไฟล์</button></span>
+              <span className="text-[0.8125rem] text-muted">กดเพื่อเลือกไฟล์อื่น หรือ <button type="button" onClick={(e) => { e.preventDefault(); reset(); }} className="font-semibold text-red-600 underline">ล้างไฟล์</button></span>
             </>
           ) : (
             <>
               <span className="font-bold">คลิกเพื่อเลือกไฟล์ CSV หรือลากไฟล์มาวางที่นี่</span>
-              <span className="text-[13px] text-muted">รองรับไฟล์ .csv จาก Google Sheets</span>
+              <span className="text-[0.8125rem] text-muted">รองรับไฟล์ .csv จาก Google Sheets</span>
             </>
           )}
           <input ref={input} type="file" accept=".csv,.tsv,.txt,text/csv" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
@@ -184,18 +184,18 @@ export default function ImportWizard() {
           {/* ข้อมูลในไฟล์ที่แนบ */}
           <section className="card p-5 md:p-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-[17px] font-extrabold">ข้อมูลในไฟล์ที่แนบ</h2>
-              <span className="text-[13px] text-muted">{body.length.toLocaleString("th-TH")} แถว · {headers.length} คอลัมน์</span>
+              <h2 className="text-[1.0625rem] font-extrabold">ข้อมูลในไฟล์ที่แนบ</h2>
+              <span className="text-[0.8125rem] text-muted">{body.length.toLocaleString("th-TH")} แถว · {headers.length} คอลัมน์</span>
             </div>
             <div className="max-h-[26rem] overflow-auto rounded-xl border border-line">
-              <table className="w-full text-[13px]">
+              <table className="w-full text-[0.8125rem]">
                 <thead className="sticky top-0 z-10 bg-[#f8fafc] text-muted">
                   <tr>
                     <th className={th}>#</th>
                     {headers.map((h, c) => (
                       <th key={c} className={th}>
                         {h || `(คอลัมน์ ${c + 1})`}
-                        {colLabel[c] && <div className="mt-0.5 text-[11px] font-bold text-brand">→ {colLabel[c]}</div>}
+                        {colLabel[c] && <div className="mt-0.5 text-[0.75rem] font-bold text-brand">→ {colLabel[c]}</div>}
                       </th>
                     ))}
                   </tr>
@@ -211,7 +211,7 @@ export default function ImportWizard() {
               </table>
             </div>
             {body.length > showRaw && (
-              <button onClick={() => setShowRaw((v) => v + PAGE)} className="mt-3 text-[14px] font-bold text-brand underline">
+              <button onClick={() => setShowRaw((v) => v + PAGE)} className="mt-3 text-[0.875rem] font-bold text-brand underline">
                 แสดงเพิ่ม (แสดงแล้ว {showRaw.toLocaleString("th-TH")} จาก {body.length.toLocaleString("th-TH")} แถว)
               </button>
             )}
@@ -220,7 +220,7 @@ export default function ImportWizard() {
           {/* 2. จับคู่คอลัมน์ */}
           <section className="card p-5 md:p-6">
             <h2 className={step}><span className={num}>2</span> จับคู่คอลัมน์</h2>
-            <p className="mb-4 text-[14px] text-muted">ระบบเลือกให้อัตโนมัติจากชื่อหัวคอลัมน์ ตรวจสอบและแก้ได้ (ต้องมี <b className="text-ink">ชื่อ</b> และ <b className="text-ink">อีเมล</b>)</p>
+            <p className="mb-4 text-[0.875rem] text-muted">ระบบเลือกให้อัตโนมัติจากชื่อหัวคอลัมน์ ตรวจสอบและแก้ได้ (ต้องมี <b className="text-ink">ชื่อ</b> และ <b className="text-ink">อีเมล</b>)</p>
             <div className="grid gap-4 md:grid-cols-2">
               {FIELDS.map((f) => (
                 <div key={f.key}>
@@ -230,14 +230,14 @@ export default function ImportWizard() {
               ))}
             </div>
 
-            <div className="mt-5 flex flex-wrap gap-2 text-[13px] font-semibold">
+            <div className="mt-5 flex flex-wrap gap-2 text-[0.8125rem] font-semibold">
               <span className="rounded-md bg-page px-3 py-1.5">ทั้งหมด {body.length.toLocaleString("th-TH")} แถว</span>
               <span className="rounded-md bg-emerald-100 px-3 py-1.5 text-emerald-700">พร้อมนำเข้า {rows.length.toLocaleString("th-TH")} คน</span>
               {dups > 0 && <span className="rounded-md bg-amber-100 px-3 py-1.5 text-amber-700">อีเมลซ้ำในไฟล์ {dups} (ใช้แถวล่าสุด)</span>}
               {invalid.length > 0 && <span className="rounded-md bg-red-100 px-3 py-1.5 text-red-700">ข้าม {invalid.length} แถว (ข้อมูลไม่ครบ)</span>}
             </div>
             {invalid.length > 0 && (
-              <details className="mt-3 text-[13px] text-muted">
+              <details className="mt-3 text-[0.8125rem] text-muted">
                 <summary className="cursor-pointer font-semibold text-red-600">ดูแถวที่จะถูกข้าม</summary>
                 <ul className="mt-2 space-y-0.5">
                   {invalid.slice(0, 20).map((r) => <li key={r.i}>แถว {r.i}: {r.error}{r.name ? ` (${r.name})` : ""}</li>)}
@@ -250,7 +250,7 @@ export default function ImportWizard() {
           {/* 3. นำเข้า */}
           <section className="card p-5 md:p-6">
             <h2 className={step}><span className={num}>3</span> นำเข้า</h2>
-            <div className="space-y-3 text-[14px]">
+            <div className="space-y-3 text-[0.875rem]">
               <label className="flex items-start gap-3">
                 <input type="checkbox" className="mt-1 h-5 w-5 accent-[#f15a24]" checked={updateExisting} onChange={(e) => setUpdateExisting(e.target.checked)} />
                 <span>อัปเดตข้อมูลของคนที่มีอยู่แล้ว (อีเมลเดียวกัน) <span className="text-muted">— รหัส QR เดิมไม่เปลี่ยน ปิดไว้ถ้าต้องการข้ามคนที่มีอยู่</span></span>
@@ -268,7 +268,7 @@ export default function ImportWizard() {
                 <div className="bg-brand-gradient h-full rounded-full transition-all" style={{ width: `${rows.length ? (progress / rows.length) * 100 : 0}%` }} />
               </div>
             )}
-            {fail && <p className="mt-3 text-[14px] font-semibold text-red-600">{fail}</p>}
+            {fail && <p className="mt-3 text-[0.875rem] font-semibold text-red-600">{fail}</p>}
           </section>
         </>
       )}
@@ -277,10 +277,10 @@ export default function ImportWizard() {
       {result && (
         <section className="card p-5 md:p-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[17px] font-extrabold">{fail ? "ข้อมูลที่นำเข้า (นำเข้าบางส่วน)" : "ข้อมูลที่นำเข้า"}</h2>
-            <a href="/participants" className="text-[14px] font-bold text-brand underline">ไปที่รายชื่อ / เช็คอิน →</a>
+            <h2 className="text-[1.0625rem] font-extrabold">{fail ? "ข้อมูลที่นำเข้า (นำเข้าบางส่วน)" : "ข้อมูลที่นำเข้า"}</h2>
+            <a href="/participants" className="text-[0.875rem] font-bold text-brand underline">ไปที่รายชื่อ / เช็คอิน →</a>
           </div>
-          <div className="mb-3 flex flex-wrap gap-2 text-[13px] font-semibold">
+          <div className="mb-3 flex flex-wrap gap-2 text-[0.8125rem] font-semibold">
             {([["all", "ทั้งหมด", resRows.length], ["created", "สร้างใหม่", counts.created], ["updated", "อัปเดต", counts.updated], ["unchanged", "ข้าม (มีอยู่แล้ว)", counts.unchanged], ["error", "ผิดพลาด", counts.error], ["invalid", "ข้อมูลไม่ครบ", counts.invalid]] as const)
               .filter(([k, , n]) => k === "all" || n > 0)
               .map(([k, label, n]) => (
@@ -291,7 +291,7 @@ export default function ImportWizard() {
               ))}
           </div>
           <div className="max-h-[30rem] overflow-auto rounded-xl border border-line">
-            <table className="w-full text-[13px]">
+            <table className="w-full text-[0.8125rem]">
               <thead className="sticky top-0 z-10 bg-[#f8fafc] text-muted">
                 <tr>
                   <th className={th}>แถว</th><th className={th}>สถานะ</th><th className={th}>ชื่อ-นามสกุล</th><th className={th}>อีเมล</th>
@@ -303,8 +303,8 @@ export default function ImportWizard() {
                   <tr key={r.i} className="border-t border-line align-top">
                     <td className={`${td} text-muted`}>{r.i}</td>
                     <td className={td}>
-                      <span className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[12px] font-bold ${STATUS[status].cls}`}>{STATUS[status].label}</span>
-                      {reason && <div className="mt-1 text-[12px] text-red-600">{reason}</div>}
+                      <span className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[0.75rem] font-bold ${STATUS[status].cls}`}>{STATUS[status].label}</span>
+                      {reason && <div className="mt-1 text-[0.75rem] text-red-600">{reason}</div>}
                     </td>
                     <td className={`${td} font-semibold`}>{r.name || "-"}</td>
                     <td className={`${td} whitespace-nowrap`}>{r.email || "-"}</td>
@@ -318,7 +318,7 @@ export default function ImportWizard() {
             </table>
           </div>
           {shownRes.length > showRes && (
-            <button onClick={() => setShowRes((v) => v + PAGE)} className="mt-3 text-[14px] font-bold text-brand underline">
+            <button onClick={() => setShowRes((v) => v + PAGE)} className="mt-3 text-[0.875rem] font-bold text-brand underline">
               แสดงเพิ่ม (แสดงแล้ว {showRes.toLocaleString("th-TH")} จาก {shownRes.length.toLocaleString("th-TH")} แถว)
             </button>
           )}

@@ -14,13 +14,13 @@ export default function AdminShell({
       <div className="min-w-0 flex-1">
         {/* Top bar เดสก์ท็อป: breadcrumb */}
         <div className="sticky top-0 z-20 hidden h-16 items-center justify-between border-b border-line bg-white/90 px-8 backdrop-blur lg:flex">
-          <div className="flex items-center gap-2 text-[15px]">
+          <div className="flex items-center gap-2 text-[0.9375rem]">
             <Icon name="shield" size={18} className="text-brand" />
             <span className="font-semibold">{role === "admin" ? "Admin" : "Staff"}</span>
             <span className="text-muted">/</span>
             <span className="font-semibold text-brand">{title}</span>
           </div>
-          <div className="rounded-xl border border-line bg-white px-4 py-2 text-[14px] font-semibold">CAMT Nextopia</div>
+          <div className="rounded-xl border border-line bg-white px-4 py-2 text-[0.875rem] font-semibold">CAMT Nextopia</div>
         </div>
 
         <main className="mx-auto w-full max-w-7xl space-y-4 px-4 pb-36 pt-4 md:space-y-5 md:px-8 md:pt-7 lg:pb-8">
@@ -31,7 +31,7 @@ export default function AdminShell({
               </div>
               <div>
                 <h1 className="text-xl font-extrabold leading-tight text-brand md:text-2xl">{title}</h1>
-                {subtitle && <p className="text-[12px] text-muted md:text-[14px]">{subtitle}</p>}
+                {subtitle && <p className="text-[0.75rem] text-muted md:text-[0.875rem]">{subtitle}</p>}
               </div>
             </div>
             {actions}

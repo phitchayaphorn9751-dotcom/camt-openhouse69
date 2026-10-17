@@ -22,19 +22,19 @@ export default function InfoView({ email, p }: { email: string; p: P }) {
       <div className="space-y-4">
         <section className="card p-5">
           <h2 className="text-lg font-bold text-[#1b2a4a]">Welcome to CAMT NEXTopia 🌐</h2>
-          <p className="mt-2 text-[14px] leading-relaxed text-muted">
+          <p className="mt-2 text-[0.875rem] leading-relaxed text-muted">
             โลกที่เทคโนโลยี ความคิดสร้างสรรค์ และ AI มาบรรจบกัน เพื่อให้น้อง ๆ ได้ค้นพบและมองเห็นอนาคตของตัวเองได้ชัดขึ้นกว่าเดิม
           </p>
-          <p className="mt-3 text-[14px] leading-relaxed text-muted">
+          <p className="mt-3 text-[0.875rem] leading-relaxed text-muted">
             ก้าวเข้าสู่เมืองแห่งอนาคต ออกสำรวจโลกหลากหลายแบบ ผ่านพื้นที่ของทั้ง 5 สาขา พร้อมสัมผัสประสบการณ์ที่มากกว่าแค่การเรียนในห้องเรียน
           </p>
         </section>
         <section className="space-y-2">
-          <p className="px-1 text-[12px] font-bold uppercase tracking-[.25em] text-white/80">5 สาขา</p>
+          <p className="px-1 text-[0.75rem] font-bold uppercase tracking-[.25em] text-white/80">5 สาขา</p>
           {MAJORS.map((m) => (
             <div key={m.name} className="card flex items-center gap-3 p-3.5">
               <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-orange-50 text-2xl">{m.icon}</span>
-              <span className="text-[14px] font-semibold leading-snug text-[#1b2a4a]">{m.name}</span>
+              <span className="text-[0.875rem] font-semibold leading-snug text-[#1b2a4a]">{m.name}</span>
             </div>
           ))}
         </section>

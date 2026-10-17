@@ -29,7 +29,7 @@ export default function SurveyResponses({ survey, rows }: { survey: Survey; rows
           {([["sum", "สรุป"], ["q", "คำถาม"], ["p", "รายบุคคล"]] as const).map(([k, label]) => (
             <button
               key={k} onClick={() => setView(k)}
-              className={`relative px-5 py-3 text-[15px] font-bold ${view === k ? "text-brand after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-brand" : "text-muted hover:text-ink"}`}
+              className={`relative px-5 py-3 text-[0.9375rem] font-bold ${view === k ? "text-brand after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-brand" : "text-muted hover:text-ink"}`}
             >
               {label}
             </button>
@@ -40,7 +40,7 @@ export default function SurveyResponses({ survey, rows }: { survey: Survey; rows
       {n === 0 ? (
         <section className="rounded-[10px] bg-white px-6 py-14 text-center shadow-[0_1px_3px_rgba(30,42,68,.12)]">
           <p className="text-lg font-bold">ยังไม่มีคำตอบ</p>
-          <p className="mt-1 text-[14px] text-muted">เมื่อมีผู้เช็คอินแล้วทำแบบประเมิน คำตอบจะแสดงที่นี่</p>
+          <p className="mt-1 text-[0.875rem] text-muted">เมื่อมีผู้เช็คอินแล้วทำแบบประเมิน คำตอบจะแสดงที่นี่</p>
         </section>
       ) : qs.length === 0 ? (
         <p className="py-8 text-center text-muted">ยังไม่มีคำถามในแบบประเมิน</p>
@@ -62,14 +62,14 @@ function SummaryCard({ q, i, rows, big }: { q: Question; i: number; rows: Resp[]
   const vals = rows.map((r) => r.answers[q.id]).filter(present);
   return (
     <section className={card}>
-      <h3 className={`${big ? "text-xl" : "text-[17px]"} font-bold leading-snug`}>{i + 1}. {q.label}</h3>
-      <p className="mt-0.5 text-[13px] text-muted">{vals.length} คำตอบ</p>
+      <h3 className={`${big ? "text-xl" : "text-[1.0625rem]"} font-bold leading-snug`}>{i + 1}. {q.label}</h3>
+      <p className="mt-0.5 text-[0.8125rem] text-muted">{vals.length} คำตอบ</p>
       <div className="mt-4">
         {q.type === "rating" && <RatingChart vals={vals.map(Number)} />}
         {q.type === "single" && <Donut q={q} vals={vals as string[]} />}
         {q.type === "multi" && <HBars q={q} vals={vals as string[][]} />}
         {q.type === "text" && <TextList items={vals.map(String)} />}
-        {vals.length === 0 && <p className="text-[14px] text-muted">ยังไม่มีคำตอบข้อนี้</p>}
+        {vals.length === 0 && <p className="text-[0.875rem] text-muted">ยังไม่มีคำตอบข้อนี้</p>}
       </div>
     </section>
   );
@@ -83,11 +83,11 @@ function RatingChart({ vals }: { vals: number[] }) {
   const max = Math.max(...counts, 1);
   return (
     <div>
-      <p className="mb-3 text-[14px]">ค่าเฉลี่ย <b className="text-xl" style={{ color: ORANGE }}>{avg.toFixed(2)}</b> <span className="text-muted">/ 5</span></p>
+      <p className="mb-3 text-[0.875rem]">ค่าเฉลี่ย <b className="text-xl" style={{ color: ORANGE }}>{avg.toFixed(2)}</b> <span className="text-muted">/ 5</span></p>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-around", gap: 12, height: 170, padding: "0 4px" }}>
         {counts.map((c, k) => (
           <div key={k} style={{ flex: 1, maxWidth: 70, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%" }}>
-            <span className="mb-1 text-[13px] text-muted">{c}</span>
+            <span className="mb-1 text-[0.8125rem] text-muted">{c}</span>
             <div style={{ width: "100%", height: `${Math.max((c / max) * 120, c ? 4 : 0)}px`, background: ORANGE, borderRadius: "4px 4px 0 0", opacity: c ? 1 : 0.15 }} />
           </div>
         ))}
@@ -174,7 +174,7 @@ function Nav({ i, total, set, children }: { i: number; total: number; set: (n: n
       <div className="min-w-0 flex-1">{children}</div>
       <div className="flex items-center gap-1">
         <button className={b} disabled={i === 0} onClick={() => set(i - 1)} aria-label="ก่อนหน้า">‹</button>
-        <span className="min-w-20 text-center text-[14px] text-muted">{i + 1} จาก {total}</span>
+        <span className="min-w-20 text-center text-[0.875rem] text-muted">{i + 1} จาก {total}</span>
         <button className={b} disabled={i >= total - 1} onClick={() => set(i + 1)} aria-label="ถัดไป">›</button>
       </div>
     </section>
@@ -188,19 +188,19 @@ function ByQuestion({ qs, rows }: { qs: Question[]; rows: Resp[] }) {
   return (
     <>
       <Nav i={i} total={qs.length} set={setI}>
-        <select className="field !h-10 max-w-md !text-[14px]" value={i} onChange={(e) => setI(Number(e.target.value))} aria-label="เลือกคำถาม">
+        <select className="field !h-10 max-w-md !text-[0.875rem]" value={i} onChange={(e) => setI(Number(e.target.value))} aria-label="เลือกคำถาม">
           {qs.map((x, k) => <option key={x.id} value={k}>{k + 1}. {x.label}</option>)}
         </select>
       </Nav>
       <SummaryCard q={q} i={i} rows={rows} big />
       {q.type !== "text" && list.length > 0 && (
         <section className={card}>
-          <h3 className="mb-3 text-[15px] font-bold">คำตอบรายคน ({list.length})</h3>
+          <h3 className="mb-3 text-[0.9375rem] font-bold">คำตอบรายคน ({list.length})</h3>
           <ul className="divide-y divide-line">
             {list.map((r, k) => {
               const v = r.answers[q.id];
               return (
-                <li key={k} className="flex items-start justify-between gap-4 py-2.5 text-[14px]">
+                <li key={k} className="flex items-start justify-between gap-4 py-2.5 text-[0.875rem]">
                   <span className="min-w-0"><span className="font-semibold">{r.name}</span> <span className="text-muted">{r.school ? `· ${r.school}` : ""}</span></span>
                   <span className="shrink-0 text-right">{q.type === "rating" ? "★".repeat(Number(v)) + "☆".repeat(5 - Number(v)) : Array.isArray(v) ? v.join(", ") : String(v)}</span>
                 </li>
@@ -225,20 +225,20 @@ function ByPerson({ qs, rows }: { qs: Question[]; rows: Resp[] }) {
   return (
     <>
       <Nav i={i} total={rows.length} set={setI}>
-        <select className="field !h-10 max-w-md !text-[14px]" value={i} onChange={(e) => setI(Number(e.target.value))} aria-label="เลือกผู้ตอบ">
+        <select className="field !h-10 max-w-md !text-[0.875rem]" value={i} onChange={(e) => setI(Number(e.target.value))} aria-label="เลือกผู้ตอบ">
           {rows.map((x, k) => <option key={k} value={k}>{k + 1}. {x.name}</option>)}
         </select>
       </Nav>
       <section className={card}>
         <h3 className="text-xl font-bold">{r.name}</h3>
-        <p className="mt-0.5 text-[13px] text-muted">{[r.school, `ตอบเมื่อ ${fmt(r.at)}`].filter(Boolean).join(" · ")}</p>
+        <p className="mt-0.5 text-[0.8125rem] text-muted">{[r.school, `ตอบเมื่อ ${fmt(r.at)}`].filter(Boolean).join(" · ")}</p>
       </section>
       {qs.map((q, k) => {
         const v = r.answers[q.id];
         return (
           <section key={q.id} className={card}>
-            <h3 className="text-[16px] font-bold leading-snug">{k + 1}. {q.label}</h3>
-            <div className="mt-3 text-[14px]">
+            <h3 className="text-[1rem] font-bold leading-snug">{k + 1}. {q.label}</h3>
+            <div className="mt-3 text-[0.875rem]">
               {!present(v) ? <p className="text-muted">ไม่ได้ตอบ</p> : q.type === "rating" ? (
                 <div style={{ fontSize: 28, letterSpacing: 2 }}>
                   {[1, 2, 3, 4, 5].map((s) => <span key={s} style={{ color: s <= Number(v) ? "#fbbf24" : "#d5dbe6" }}>★</span>)}

@@ -42,15 +42,15 @@ export default function SurveyQrCard() {
           ) : <div className="aspect-square w-full animate-pulse rounded bg-slate-100" />}
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="flex items-center gap-2 text-[16px] font-extrabold text-brand md:text-lg"><Icon name="scan" size={18} /> QR แบบประเมินสำหรับติดหน้างาน</h2>
-          <p className="mt-1 text-[13px] leading-snug text-muted md:text-[14px]">
+          <h2 className="flex items-center gap-2 text-[1rem] font-extrabold text-brand md:text-lg"><Icon name="scan" size={18} /> QR แบบประเมินสำหรับติดหน้างาน</h2>
+          <p className="mt-1 text-[0.8125rem] leading-snug text-muted md:text-[0.875rem]">
             เด็กสแกน QR นี้แล้วเข้าสู่ระบบด้วย Google จะเด้งไปหน้าแบบประเมินทันที (ต้องเช็คอินแล้ว) เด็กที่ไม่สแกนก็กดทำในหน้า “บัตรผ่าน” บนเว็บได้เหมือนกัน
           </p>
-          <p className="mt-2 break-all rounded-lg bg-[#f1f4f9] px-3 py-1.5 font-mono text-[12px] text-slate-600">{url || "..."}</p>
+          <p className="mt-2 break-all rounded-lg bg-[#f1f4f9] px-3 py-1.5 font-mono text-[0.75rem] text-slate-600">{url || "..."}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button onClick={print} disabled={!img} className="btn !min-h-10 !px-4 !text-[14px]">พิมพ์ QR</button>
-            <a href={img} download="nextopia-survey-qr.png" className={`btn btn-ghost !min-h-10 !px-4 !text-[14px] ${img ? "" : "pointer-events-none opacity-50"}`}>ดาวน์โหลด PNG</a>
-            <button onClick={copy} disabled={!url} className="btn btn-ghost !min-h-10 !px-4 !text-[14px]">คัดลอกลิงก์</button>
+            <button onClick={print} disabled={!img} className="btn !min-h-10 !px-4 !text-[0.875rem]">พิมพ์ QR</button>
+            <a href={img} download="nextopia-survey-qr.png" className={`btn btn-ghost !min-h-10 !px-4 !text-[0.875rem] ${img ? "" : "pointer-events-none opacity-50"}`}>ดาวน์โหลด PNG</a>
+            <button onClick={copy} disabled={!url} className="btn btn-ghost !min-h-10 !px-4 !text-[0.875rem]">คัดลอกลิงก์</button>
           </div>
         </div>
       </div>

@@ -75,11 +75,11 @@ export default function RegisterForm({ email, provinces }: { email: string; prov
         </select>
       </div>
       <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-      <label className="flex items-start gap-3 text-[13px] leading-relaxed text-[#475569]">
+      <label className="flex items-start gap-3 text-[0.8125rem] leading-relaxed text-[#475569]">
         <input name="consent" type="checkbox" required className="mt-1 h-5 w-5 accent-[#f15a24]" />
         ยินยอมให้เก็บและใช้ข้อมูลส่วนบุคคลเพื่อการลงทะเบียนและเช็คอินเข้าร่วมงานนี้เท่านั้น
       </label>
-      {err && <p className="text-[13px] font-medium text-red-600">{err}</p>}
+      {err && <p className="text-[0.8125rem] font-medium text-red-600">{err}</p>}
       <button className="btn w-full" disabled={busy}>{busy ? "กำลังบันทึก..." : "ลงทะเบียนและรับ QR"}</button>
     </form>
   );

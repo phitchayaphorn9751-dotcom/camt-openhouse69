@@ -28,7 +28,7 @@ function buildRows(f: Flow): Row[] {
 }
 
 function Badge({ done, locked, n }: { done: boolean; locked: boolean; n: number }) {
-  if (done) return <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-emerald-200 bg-emerald-100 text-[17px] font-bold text-emerald-600">✓</span>;
+  if (done) return <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-emerald-200 bg-emerald-100 text-[1.0625rem] font-bold text-emerald-600">✓</span>;
   if (locked) {
     return (
       <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-white/25 text-white">
@@ -36,7 +36,7 @@ function Badge({ done, locked, n }: { done: boolean; locked: boolean; n: number 
       </span>
     );
   }
-  return <span className="grid h-9 w-9 flex-none place-items-center rounded-full text-[16px] font-extrabold text-white" style={{ background: "linear-gradient(135deg,#f15a24,#f59e0b)" }}>{n}</span>;
+  return <span className="grid h-9 w-9 flex-none place-items-center rounded-full text-[1rem] font-extrabold text-white" style={{ background: "linear-gradient(135deg,#f15a24,#f59e0b)" }}>{n}</span>;
 }
 
 /**
@@ -71,9 +71,9 @@ export default function PassAccordion({
     if (r.key === "checkin") {
       return (
         <div className="px-5 pb-5 pt-1 text-center">
-          <p className="text-[19px] font-extrabold leading-tight text-[#1b2a4a]">{name}</p>
-          {school && <p className="mt-0.5 text-[13px] text-muted">{school}</p>}
-          {slot && <p className="mt-2 inline-block rounded-lg bg-orange-50 px-3 py-1 text-[12px] font-semibold text-orange-600">รอบเยี่ยมชม {slot}</p>}
+          <p className="text-[1.1875rem] font-extrabold leading-tight text-[#1b2a4a]">{name}</p>
+          {school && <p className="mt-0.5 text-[0.8125rem] text-muted">{school}</p>}
+          {slot && <p className="mt-2 inline-block rounded-lg bg-orange-50 px-3 py-1 text-[0.75rem] font-semibold text-orange-600">รอบเยี่ยมชม {slot}</p>}
           <div className="relative mx-auto mt-3 w-full max-w-60 p-2.5">
             <span style={{ ...BRACKET, top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 8 }} />
             <span style={{ ...BRACKET, top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 8 }} />
@@ -82,14 +82,14 @@ export default function PassAccordion({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qr} alt={`QR ${code}`} className="block aspect-square w-full" />
           </div>
-          {r.done && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-4 py-1.5 text-[14px] font-bold text-emerald-600">✓ เช็คอินแล้ว</p>}
-          <p className="mt-3 inline-block rounded-xl bg-slate-100 px-4 py-1.5 font-mono text-[17px] font-bold tracking-[.28em] text-slate-900">{code}</p>
+          {r.done && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-4 py-1.5 text-[0.875rem] font-bold text-emerald-600">✓ เช็คอินแล้ว</p>}
+          <p className="mt-3 inline-block rounded-xl bg-slate-100 px-4 py-1.5 font-mono text-[1.0625rem] font-bold tracking-[.28em] text-slate-900">{code}</p>
         </div>
       );
     }
     if (r.key === "survey") {
       if (r.done) {
-        return <p className="px-5 pb-5 pt-1 text-center text-[14px] text-muted">ขอบคุณที่ร่วมตอบแบบประเมิน ตั๋วแลกของรางวัลของคุณพร้อมแล้ว</p>;
+        return <p className="px-5 pb-5 pt-1 text-center text-[0.875rem] text-muted">ขอบคุณที่ร่วมตอบแบบประเมิน ตั๋วแลกของรางวัลของคุณพร้อมแล้ว</p>;
       }
       return (
         <div className="px-5 pb-5 pt-1 text-center">
@@ -98,11 +98,11 @@ export default function PassAccordion({
             className="block rounded-2xl px-5 py-5 text-white active:scale-[.99]"
             style={{ background: "linear-gradient(135deg,#f15a24,#f59e0b)", boxShadow: "0 10px 24px rgba(241,90,36,.35)" }}
           >
-            <span className="block text-[28px] leading-none">📝</span>
-            <span className="mt-2 block text-[18px] font-extrabold leading-snug">กดทำแบบประเมิน</span>
-            <span className="block text-[14px] font-semibold text-white/90">(เพื่อรับตั๋วของรางวัล)</span>
+            <span className="block text-[1.75rem] leading-none">📝</span>
+            <span className="mt-2 block text-[1.125rem] font-extrabold leading-snug">กดทำแบบประเมิน</span>
+            <span className="block text-[0.875rem] font-semibold text-white/90">(เพื่อรับตั๋วของรางวัล)</span>
           </Link>
-          <p className="mt-3 text-[13px] leading-snug text-muted">ทำหลังเยี่ยมชมงานเสร็จ ทำที่นี่ได้เลย หรือสแกน QR แบบประเมินที่หน้างาน</p>
+          <p className="mt-3 text-[0.8125rem] leading-snug text-muted">ทำหลังเยี่ยมชมงานเสร็จ ทำที่นี่ได้เลย หรือสแกน QR แบบประเมินที่หน้างาน</p>
         </div>
       );
     }
@@ -132,8 +132,8 @@ export default function PassAccordion({
             >
               <Badge done={r.done} locked={r.locked} n={i + 1} />
               <span className="min-w-0 flex-1">
-                <span className={`block text-[16px] font-extrabold leading-tight ${r.locked ? "text-white" : "text-[#1b2a4a]"}`}>{r.title}</span>
-                <span className={`block text-[13px] leading-snug ${r.locked ? "text-white/80" : "text-muted"}`}>{r.sub}</span>
+                <span className={`block text-[1rem] font-extrabold leading-tight ${r.locked ? "text-white" : "text-[#1b2a4a]"}`}>{r.title}</span>
+                <span className={`block text-[0.8125rem] leading-snug ${r.locked ? "text-white/80" : "text-muted"}`}>{r.sub}</span>
               </span>
               {expandable && (
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ transition: "transform .25s", transform: isOpen ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>

@@ -27,8 +27,8 @@ export default function AppHeader({ email }: { email: string }) {
   return (
     <header className="relative z-30 flex items-center justify-between px-4 py-3 text-white" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
       <Link href="/my" className="leading-tight">
-        <div className="text-[12px] opacity-90">College of Arts, Media and Technology</div>
-        <div className="text-[19px] font-extrabold">CAMT Nextopia</div>
+        <div className="text-[0.75rem] opacity-90">College of Arts, Media and Technology</div>
+        <div className="text-[1.1875rem] font-extrabold">CAMT Nextopia</div>
       </Link>
       <div ref={box} className="relative">
         <button
@@ -39,7 +39,7 @@ export default function AppHeader({ email }: { email: string }) {
         </button>
         {open && (
           <div className="absolute right-0 top-full mt-2 w-64 rounded-xl bg-white p-2 text-ink shadow-xl">
-            <p className="truncate px-3 pb-2 pt-1.5 text-[13px] text-muted">{email}</p>
+            <p className="truncate px-3 pb-2 pt-1.5 text-[0.8125rem] text-muted">{email}</p>
             <button onClick={signOut} disabled={busy} className="w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-red-600 active:bg-red-50">
               {busy ? "กำลังออกจากระบบ..." : "ออกจากระบบ"}
             </button>

@@ -28,7 +28,7 @@ export default async function AdminSurveyPage() {
     <AdminShell
       title="แบบประเมิน" icon="clipboard"
       actions={
-        <a href="/api/admin/survey/export" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-4 text-[14px] font-semibold shadow-sm hover:bg-page">
+        <a href="/api/admin/survey/export" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-4 text-[0.875rem] font-semibold shadow-sm hover:bg-page">
           <Icon name="download" size={18} /> Export ผลประเมิน
         </a>
       }

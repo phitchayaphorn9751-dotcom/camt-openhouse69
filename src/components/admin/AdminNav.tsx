@@ -40,16 +40,16 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
         <div className="flex items-center gap-3 border-b border-line px-5 py-5">
           {logo}
           <div className="leading-tight">
-            <div className="text-[15px] font-extrabold tracking-wide text-brand">{panel}</div>
-            <div className="text-[12px] text-muted">CAMT Nextopia</div>
+            <div className="text-[0.9375rem] font-extrabold tracking-wide text-brand">{panel}</div>
+            <div className="text-[0.75rem] text-muted">CAMT Nextopia</div>
           </div>
         </div>
-        <div className="px-5 pb-2 pt-5 text-[11px] font-semibold tracking-wider text-muted">เมนูหลัก</div>
+        <div className="px-5 pb-2 pt-5 text-[0.75rem] font-semibold tracking-wider text-muted">เมนูหลัก</div>
         <nav className="flex flex-1 flex-col gap-1 px-3">
           {items.map((i) => (
             <Link
               key={i.href} href={i.href}
-              className={`flex items-center gap-3 rounded-xl px-4 py-3 text-[15px] font-semibold transition-colors ${
+              className={`flex items-center gap-3 rounded-xl px-4 py-3 text-[0.9375rem] font-semibold transition-colors ${
                 isActive(i.href) ? "bg-brand text-white shadow-md shadow-orange-500/25" : "text-[#475569] hover:bg-orange-50 hover:text-brand"}`}
             >
               <Icon name={i.icon} />
@@ -58,7 +58,7 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
           ))}
         </nav>
         <div className="border-t border-line p-3">
-          <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[15px] font-semibold text-red-600 hover:bg-red-50">
+          <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[0.9375rem] font-semibold text-red-600 hover:bg-red-50">
             <Icon name="logout" />
             ออกจากระบบ
           </button>
@@ -69,8 +69,8 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-white px-4 py-2.5 lg:hidden">
         {logo}
         <div className="min-w-0 flex-1 leading-tight">
-          <div className="text-[13px] font-extrabold tracking-wide text-brand">{panel}</div>
-          <div className="text-[11px] text-muted">CAMT Nextopia</div>
+          <div className="text-[0.8125rem] font-extrabold tracking-wide text-brand">{panel}</div>
+          <div className="text-[0.75rem] text-muted">CAMT Nextopia</div>
         </div>
         <div ref={menuBox} className="relative">
           <button
@@ -81,7 +81,7 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
           </button>
           {menu && (
             <div className="absolute right-0 top-full z-40 mt-1 w-52 overflow-hidden rounded-xl border border-line bg-white p-1.5 shadow-xl">
-              <button onClick={logout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[14px] font-semibold text-red-600 active:bg-red-50">
+              <button onClick={logout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[0.875rem] font-semibold text-red-600 active:bg-red-50">
                 <Icon name="logout" size={18} /> ออกจากระบบ
               </button>
             </div>

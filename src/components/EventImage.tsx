@@ -6,7 +6,7 @@ export default function EventImage({ name, link = false, bleed = false }: { name
   if (!src) {
     if (process.env.NODE_ENV === "production") return null;
     return (
-      <div className={`border-2 border-dashed border-white/50 bg-white/10 px-4 py-8 text-center text-[13px] font-semibold text-white ${bleed ? "" : "rounded-2xl"}`}>
+      <div className={`border-2 border-dashed border-white/50 bg-white/10 px-4 py-8 text-center text-[0.8125rem] font-semibold text-white ${bleed ? "" : "rounded-2xl"}`}>
         {name === "banner" ? "แบนเนอร์โปสเตอร์งาน" : "โปสเตอร์งาน"} — วางไฟล์ public/{name}.jpg
       </div>
     );

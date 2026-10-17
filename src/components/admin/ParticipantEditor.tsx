@@ -37,7 +37,7 @@ export default function ParticipantEditor({ initial, onClose, onSaved }: { initi
     <div className="fixed inset-0 z-[90] grid place-items-center bg-slate-900/55 p-3 backdrop-blur-sm" onClick={onClose}>
       <form onSubmit={save} onClick={(e) => e.stopPropagation()} className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="border-b border-line px-5 py-4">
-          <h2 className="text-[17px] font-extrabold text-brand md:text-lg">{editing ? "แก้ไขข้อมูลผู้เข้าร่วม" : "เพิ่มผู้เข้าร่วม"}</h2>
+          <h2 className="text-[1.0625rem] font-extrabold text-brand md:text-lg">{editing ? "แก้ไขข้อมูลผู้เข้าร่วม" : "เพิ่มผู้เข้าร่วม"}</h2>
         </div>
         <div className="space-y-3 overflow-y-auto px-5 py-4">
           <div>
@@ -89,7 +89,7 @@ export default function ParticipantEditor({ initial, onClose, onSaved }: { initi
               {slotOptions.map((o) => <option key={o} value={o}>{slotDisplay(o)}</option>)}
             </select>
           </div>
-          {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-[13px] font-semibold text-red-600">{err}</p>}
+          {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-[0.8125rem] font-semibold text-red-600">{err}</p>}
         </div>
         <div className="flex gap-2 border-t border-line bg-[#f8fafc] px-5 py-3">
           <button type="button" onClick={onClose} className="btn btn-ghost flex-1">ยกเลิก</button>

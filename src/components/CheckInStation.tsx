@@ -211,8 +211,8 @@ export default function CheckInStation() {
       {/* ค้นหาด้วยชื่อ */}
       <section className="card p-4 md:p-5">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <h2 className="flex items-center gap-2 text-[15px] font-bold text-brand md:text-base"><Icon name="search" size={18} /> ค้นหาด้วยชื่อเพื่อเช็คอิน</h2>
-          <span className="text-[13px] text-muted">กรณีไม่มี QR / จำรหัสไม่ได้</span>
+          <h2 className="flex items-center gap-2 text-[0.9375rem] font-bold text-brand md:text-base"><Icon name="search" size={18} /> ค้นหาด้วยชื่อเพื่อเช็คอิน</h2>
+          <span className="text-[0.8125rem] text-muted">กรณีไม่มี QR / จำรหัสไม่ได้</span>
         </div>
         <input
           className="field mt-3" value={q} onChange={(e) => setQ(e.target.value)}
@@ -225,13 +225,13 @@ export default function CheckInStation() {
             {found.map((p) => (
               <li key={p.id} className={`flex items-center gap-3 px-4 py-3 ${p.checkedInAt ? "bg-emerald-50/70" : ""}`}>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[15px] font-bold md:text-base">{p.name}</div>
-                  <div className="truncate text-[13px] text-muted">{[p.school, p.phone, p.code].filter(Boolean).join(" · ")}</div>
+                  <div className="truncate text-[0.9375rem] font-bold md:text-base">{p.name}</div>
+                  <div className="truncate text-[0.8125rem] text-muted">{[p.school, p.phone, p.code].filter(Boolean).join(" · ")}</div>
                 </div>
                 {p.checkedInAt ? (
-                  <span className="shrink-0 rounded-md bg-emerald-100 px-2.5 py-1 text-[13px] font-bold text-emerald-700">มาแล้ว {time(p.checkedInAt)}</span>
+                  <span className="shrink-0 rounded-md bg-emerald-100 px-2.5 py-1 text-[0.8125rem] font-bold text-emerald-700">มาแล้ว {time(p.checkedInAt)}</span>
                 ) : (
-                  <button onClick={() => checkInPerson(p)} className="h-10 shrink-0 rounded-[10px] bg-emerald-500 px-5 text-[14px] font-bold text-white shadow-sm hover:bg-emerald-600 active:scale-[.97]">
+                  <button onClick={() => checkInPerson(p)} className="h-10 shrink-0 rounded-[10px] bg-emerald-500 px-5 text-[0.875rem] font-bold text-white shadow-sm hover:bg-emerald-600 active:scale-[.97]">
                     มา
                   </button>
                 )}
@@ -246,25 +246,25 @@ export default function CheckInStation() {
         <div className="absolute right-4 top-4 rounded-xl bg-white px-4 py-2 text-right shadow-sm">
           <div>
             <span className="text-xl font-extrabold md:text-2xl">{total.toLocaleString("th-TH")}</span>
-            <span className="ml-1.5 text-[12px] font-semibold text-muted md:ml-2 md:text-[13px]">คนวันนี้</span>
+            <span className="ml-1.5 text-[0.75rem] font-semibold text-muted md:ml-2 md:text-[0.8125rem]">คนวันนี้</span>
           </div>
-          <div className="text-[11px] font-semibold text-muted md:text-[12px]">เช้า {split.morning} · บ่าย {split.afternoon}</div>
+          <div className="text-[0.75rem] font-semibold text-muted md:text-[0.75rem]">เช้า {split.morning} · บ่าย {split.afternoon}</div>
         </div>
 
         {last && sc ? (
           <div>
             <div className={`mx-auto grid h-16 w-16 place-items-center rounded-2xl text-3xl font-black md:h-20 md:w-20 md:text-4xl ${sc.icon}`}>{sc.glyph}</div>
             <h2 className={`mt-3 text-xl font-extrabold md:mt-4 md:text-3xl ${sc.text}`}>{last.msg}</h2>
-            {last.name && <p className="mt-2 text-[17px] font-bold leading-snug text-slate-800 md:text-xl">{last.name}</p>}
-            {last.school && <p className="mt-0.5 text-[13px] text-slate-500 md:text-[15px]">{last.school}</p>}
-            {last.note && <p className="mt-1.5 text-[13px] font-semibold text-slate-600 md:text-[15px]">{last.note}</p>}
+            {last.name && <p className="mt-2 text-[1.0625rem] font-bold leading-snug text-slate-800 md:text-xl">{last.name}</p>}
+            {last.school && <p className="mt-0.5 text-[0.8125rem] text-slate-500 md:text-[0.9375rem]">{last.school}</p>}
+            {last.note && <p className="mt-1.5 text-[0.8125rem] font-semibold text-slate-600 md:text-[0.9375rem]">{last.note}</p>}
             {(last.chips.length > 0 || last.warn) && (
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                {last.chips.map((c) => <span key={c} className="rounded-full bg-white px-3 py-1 text-[12px] font-bold text-brand shadow-sm md:text-[13px]">{c}</span>)}
-                {last.warn && <span className="rounded-full bg-amber-100 px-3 py-1 text-[13px] font-bold text-amber-800">{last.warn}</span>}
+                {last.chips.map((c) => <span key={c} className="rounded-full bg-white px-3 py-1 text-[0.75rem] font-bold text-brand shadow-sm md:text-[0.8125rem]">{c}</span>)}
+                {last.warn && <span className="rounded-full bg-amber-100 px-3 py-1 text-[0.8125rem] font-bold text-amber-800">{last.warn}</span>}
               </div>
             )}
-            {last.code && <p className="mt-2 font-mono text-[13px] tracking-widest text-muted">{last.code}</p>}
+            {last.code && <p className="mt-2 font-mono text-[0.8125rem] tracking-widest text-muted">{last.code}</p>}
           </div>
         ) : (
           <div>
@@ -272,7 +272,7 @@ export default function CheckInStation() {
               <Icon name="camera" size={32} />
             </div>
             <h2 className="mt-4 text-2xl font-extrabold text-[#475569] md:mt-5 md:text-3xl">พร้อมสแกน</h2>
-            <p className="mt-1 text-[13px] text-muted md:text-[15px]">สแกน QR หรือยิงบาร์โค้ดเพื่อเช็คอิน</p>
+            <p className="mt-1 text-[0.8125rem] text-muted md:text-[0.9375rem]">สแกน QR หรือยิงบาร์โค้ดเพื่อเช็คอิน</p>
           </div>
         )}
 
@@ -285,7 +285,7 @@ export default function CheckInStation() {
         </form>
 
         <div className="mt-5">
-          <button onClick={openCamera} className="btn inline-flex !min-h-12 !rounded-2xl px-7 text-[16px]">
+          <button onClick={openCamera} className="btn inline-flex !min-h-12 !rounded-2xl px-7 text-[1rem]">
             <Icon name="camera" size={20} /> {last ? "สแกนคนถัดไปด้วยกล้อง" : "สแกนด้วยกล้องมือถือ"}
           </button>
         </div>
@@ -295,10 +295,10 @@ export default function CheckInStation() {
       <section>
         <div className="mb-2 flex items-center gap-3 px-1">
           <h2 className="text-base font-extrabold md:text-lg">ประวัติการเช็คอินวันนี้</h2>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[12px] font-bold text-emerald-700">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[0.75rem] font-bold text-emerald-700">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> Live
           </span>
-          <span className="ml-auto text-[13px] text-muted">ทั้งหมด {total.toLocaleString("th-TH")} คน</span>
+          <span className="ml-auto text-[0.8125rem] text-muted">ทั้งหมด {total.toLocaleString("th-TH")} คน</span>
         </div>
         <div className="card overflow-hidden">
           {hist.length === 0 ? (
@@ -309,12 +309,12 @@ export default function CheckInStation() {
                 const p = Array.isArray(h.participants) ? h.participants[0] : h.participants;
                 return (
                   <li key={i} className="flex items-center gap-3 px-4 py-3 md:px-5">
-                    <span className="shrink-0 rounded-md bg-emerald-100 px-2.5 py-1 text-[13px] font-bold text-emerald-700">{time(h.checked_in_at)}</span>
+                    <span className="shrink-0 rounded-md bg-emerald-100 px-2.5 py-1 text-[0.8125rem] font-bold text-emerald-700">{time(h.checked_in_at)}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[14px] font-semibold md:text-base">{p?.name ?? "-"} <span className="ml-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[11px] font-bold text-sky-700">{dayPeriod(h.checked_in_at)}</span></div>
-                      <div className="truncate text-[13px] text-muted">{p?.school ?? "-"}</div>
+                      <div className="truncate text-[0.875rem] font-semibold md:text-base">{p?.name ?? "-"} <span className="ml-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[0.75rem] font-bold text-sky-700">{dayPeriod(h.checked_in_at)}</span></div>
+                      <div className="truncate text-[0.8125rem] text-muted">{p?.school ?? "-"}</div>
                     </div>
-                    <div className="shrink-0 text-right text-[12px] text-muted">
+                    <div className="shrink-0 text-right text-[0.75rem] text-muted">
                       <div>{p?.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}</div>
                       <div>{h.method === "manual" ? "แมนนวล" : "QR"}</div>
                     </div>

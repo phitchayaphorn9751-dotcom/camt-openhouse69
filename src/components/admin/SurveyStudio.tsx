@@ -172,13 +172,13 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
         <div className="flex gap-1">
           {([["q", "คำถาม"], ["r", `คำตอบ (${responses})`]] as const).map(([k, label]) => (
             <button key={k} onClick={() => setTab(k)}
-              className={`relative px-4 py-2.5 text-[15px] font-bold ${tab === k ? "text-brand after:absolute after:inset-x-3 after:-bottom-[11px] after:h-[3px] after:rounded-full after:bg-brand" : "text-muted hover:text-ink"}`}>
+              className={`relative px-4 py-2.5 text-[0.9375rem] font-bold ${tab === k ? "text-brand after:absolute after:inset-x-3 after:-bottom-[11px] after:h-[3px] after:rounded-full after:bg-brand" : "text-muted hover:text-ink"}`}>
               {label}
             </button>
           ))}
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-3">
-          <label className="flex cursor-pointer items-center gap-2 text-[14px] font-semibold">
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:ml-auto sm:w-auto sm:gap-3">
+          <label className="flex cursor-pointer items-center gap-2 text-[0.875rem] font-semibold">
             <span className={s.enabled ? "text-emerald-600" : "text-muted"}>{s.enabled ? "เปิดใช้งาน" : "ปิดอยู่"}</span>
             <button
               onClick={() => setS({ ...s, enabled: !s.enabled })} role="switch" aria-checked={s.enabled} aria-label="เปิด/ปิดแบบประเมิน"
@@ -187,13 +187,13 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
               <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${s.enabled ? "left-[22px]" : "left-0.5"}`} />
             </button>
           </label>
-          <button onClick={() => setPreview(true)} className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-line bg-white px-3.5 text-[14px] font-semibold hover:bg-page">
+          <button onClick={() => setPreview(true)} className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-line bg-white px-3.5 text-[0.875rem] font-semibold hover:bg-page">
             <Icon name="eye" size={18} /> ตัวอย่าง
           </button>
-          <button onClick={save} disabled={saving || !dirty} className="btn !min-h-10 px-5 text-[14px]">{saving ? "กำลังบันทึก..." : "บันทึก"}</button>
+          <button onClick={save} disabled={saving || !dirty} className="btn !min-h-10 flex-1 px-5 text-[0.875rem] sm:flex-none">{saving ? "กำลังบันทึก..." : "บันทึก"}</button>
         </div>
         {(msg || dirty) && (
-          <p className={`w-full text-[13px] font-semibold ${msg && !msg.ok ? "text-red-600" : dirty ? "text-amber-600" : "text-emerald-600"}`}>
+          <p className={`w-full text-[0.8125rem] font-semibold ${msg && !msg.ok ? "text-red-600" : dirty ? "text-amber-600" : "text-emerald-600"}`}>
             {msg && !msg.ok ? msg.text : dirty ? "มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก" : msg?.text}
           </p>
         )}
@@ -210,7 +210,7 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
               <div className="mt-2">
                 <AutoTextarea className="gf-input" value={s.description} maxLength={500} placeholder="คำอธิบายแบบประเมิน (แสดงด้านบนของแบบประเมิน)" onChange={(v) => setS({ ...s, description: v })} />
               </div>
-              <p className="mt-3 text-[12px] text-muted">
+              <p className="mt-3 text-[0.75rem] text-muted">
                 {s.enabled ? "เปิดอยู่: ผู้ที่เช็คอินแล้วต้องทำแบบประเมินก่อนจึงจะได้ตั๋วแลกของรางวัล" : "ปิดอยู่: ผู้ที่เช็คอินแล้วจะได้ตั๋วแลกของรางวัลทันที โดยไม่ต้องทำแบบประเมิน"}
               </p>
             </section>
@@ -244,12 +244,12 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
                             {(q.options ?? []).map((_, oi) => optionRow(q, oi))}
                             <div className="flex items-center gap-3">
                               <Mark kind={q.type === "multi" ? "multi" : "single"} dashed />
-                              <button onClick={() => patch(q.id, { options: [...(q.options ?? []), ""] })} className="py-2 text-[14px] font-semibold text-brand hover:underline">เพิ่มตัวเลือก</button>
+                              <button onClick={() => patch(q.id, { options: [...(q.options ?? []), ""] })} className="py-2 text-[0.875rem] font-semibold text-brand hover:underline">เพิ่มตัวเลือก</button>
                             </div>
                           </>
                         )}
                         {q.type === "rating" && <div className="flex gap-1 text-3xl text-[#d5dbe6]" aria-hidden>{"★★★★★"}</div>}
-                        {q.type === "text" && <div className="w-2/3 border-b border-dashed border-[#c5cddb] pb-2 text-[14px] text-muted">ข้อความคำตอบของผู้ตอบ</div>}
+                        {q.type === "text" && <div className="w-2/3 border-b border-dashed border-[#c5cddb] pb-2 text-[0.875rem] text-muted">ข้อความคำตอบของผู้ตอบ</div>}
                       </div>
 
                       <div className="mt-6 flex flex-wrap items-center justify-end gap-1 border-t border-line pt-3">
@@ -261,7 +261,7 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
                           <button onClick={() => addAfter(q.id)} aria-label="เพิ่มคำถามต่อจากข้อนี้" title="เพิ่มคำถาม" className="grid h-10 w-10 place-items-center rounded-full text-brand hover:bg-orange-50"><Icon name="plus" size={20} /></button>
                         </div>
                         <span className="mx-2 hidden h-7 w-px bg-line sm:block" />
-                        <label className="flex cursor-pointer items-center gap-2.5 pl-2 text-[14px]">
+                        <label className="flex cursor-pointer items-center gap-2.5 pl-2 text-[0.875rem]">
                           จำเป็น
                           <button
                             onClick={() => patch(q.id, { required: !q.required })} role="switch" aria-checked={q.required} aria-label="จำเป็นต้องตอบ"
@@ -278,7 +278,7 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
                         <p className="min-w-0 font-semibold leading-snug">{i + 1}. {q.label || <span className="text-muted">คำถามที่ยังไม่มีชื่อ</span>}{q.required && <span className="text-red-500"> *</span>}</p>
                         <TypeHint type={q.type} />
                       </div>
-                      <div className="mt-3 space-y-2 text-[14px]">
+                      <div className="mt-3 space-y-2 text-[0.875rem]">
                         {needsOptions(q.type) && (q.options ?? []).filter(Boolean).map((o, k) => (
                           <div key={k} className="flex items-center gap-3">
                             <Mark kind={q.type === "multi" ? "multi" : "single"} />{o}
@@ -296,9 +296,9 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
           })}
 
           {s.questions.length === 0 && (
-            <p className="rounded-[10px] bg-white/70 py-8 text-center text-[14px] text-muted">ยังไม่มีคำถาม กดปุ่มด้านล่างเพื่อเพิ่มคำถามข้อแรก</p>
+            <p className="rounded-[10px] bg-white/70 py-8 text-center text-[0.875rem] text-muted">ยังไม่มีคำถาม กดปุ่มด้านล่างเพื่อเพิ่มคำถามข้อแรก</p>
           )}
-          <button onClick={() => addAfter(s.questions.at(-1)?.id ?? null)} className="flex w-full items-center justify-center gap-2 rounded-[10px] border-2 border-dashed border-orange-200 bg-white/60 py-3.5 text-[15px] font-bold text-brand hover:bg-white">
+          <button onClick={() => addAfter(s.questions.at(-1)?.id ?? null)} className="flex w-full items-center justify-center gap-2 rounded-[10px] border-2 border-dashed border-orange-200 bg-white/60 py-3.5 text-[0.9375rem] font-bold text-brand hover:bg-white">
             <Icon name="plus" size={18} /> เพิ่มคำถาม
           </button>
         </div>
@@ -308,15 +308,15 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
       {preview && (
         <div className="fixed inset-0 z-50 overflow-y-auto pp text-white">
           <div className="px-4 py-3 text-white">
-            <div className="text-[12px] opacity-90">College of Arts, Media and Technology</div>
-            <div className="text-[18px] font-extrabold">CAMT Nextopia</div>
+            <div className="text-[0.75rem] opacity-90">College of Arts, Media and Technology</div>
+            <div className="text-[1.125rem] font-extrabold">CAMT Nextopia</div>
           </div>
           <div className="mx-auto w-full max-w-md px-4 pb-16 pt-5">
-            <h1 className="text-center text-[28px] font-extrabold leading-tight">{s.title || "แบบประเมิน"}</h1>
-            {s.description && <p className="mt-1.5 text-center text-[14px] text-white/90">{s.description}</p>}
+            <h1 className="text-center text-[1.75rem] font-extrabold leading-tight">{s.title || "แบบประเมิน"}</h1>
+            {s.description && <p className="mt-1.5 text-center text-[0.875rem] text-white/90">{s.description}</p>}
             <div className="mt-4"><SurveyForm survey={s} preview /></div>
           </div>
-          <button onClick={() => setPreview(false)} className="fixed right-4 top-3 z-50 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-[14px] font-bold text-ink shadow-lg">
+          <button onClick={() => setPreview(false)} className="fixed right-4 top-3 z-50 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-[0.875rem] font-bold text-ink shadow-lg">
             <Icon name="close" size={18} /> ปิดตัวอย่าง
           </button>
         </div>

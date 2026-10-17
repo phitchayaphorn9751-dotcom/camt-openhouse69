@@ -20,11 +20,11 @@ export default function ParticipantPage({
       <AppHeader email={email} />
       {hero}
       <main className="relative mx-auto w-full max-w-md px-4 pb-10 pt-3">
-        {back && <Link href="/my" className="mb-3 inline-flex items-center gap-1 text-[14px] font-semibold text-white/90">← ตั๋วของฉัน</Link>}
+        {back && <Link href="/my" className="mb-3 inline-flex items-center gap-1 text-[0.875rem] font-semibold text-white/90">← ตั๋วของฉัน</Link>}
         {(title || subtitle) && (
           <div className="mb-4 text-center">
-            {title && <h1 className="text-[28px] font-extrabold leading-tight">{title}</h1>}
-            {subtitle && <p className="mt-1.5 text-[14px] leading-snug text-white/90">{subtitle}</p>}
+            {title && <h1 className="text-[1.75rem] font-extrabold leading-tight">{title}</h1>}
+            {subtitle && <p className="mt-1.5 text-[0.875rem] leading-snug text-white/90">{subtitle}</p>}
           </div>
         )}
         <LiveRefresh active={!checkedIn} />

@@ -34,7 +34,7 @@ body {
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  min-height: 3rem; padding: 0 1.5rem; border-radius: 10px; font-size: 15px; font-weight: 600;
+  min-height: 3rem; padding: 0 1.5rem; border-radius: 10px; font-size: 0.9375rem; font-weight: 600;
   background: var(--brand); color: #fff; box-shadow: 0 6px 16px rgb(241 90 36 / .3);
   transition: transform .1s, opacity .2s;
 }
@@ -91,7 +91,7 @@ select.field:invalid { color: #94a3b8; }
 
 /* ป้ายกำกับฟอร์มแบบสองภาษา เช่น "ชื่อ / NAME *" */
 .lbl {
-  display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; line-height: 1.6; color: #475569;
+  display: block; margin-bottom: 6px; font-size: 0.8125rem; font-weight: 500; line-height: 1.6; color: #475569;
 }
 
 /* ---------- บัตรรูปตั๋ว 3 ส่วน (หัวตั๋ว / QR / บาร์โค้ด) ---------- */
@@ -132,6 +132,8 @@ select.field:invalid { color: #94a3b8; }
 /* ตัดลวดลายพื้นหลังที่ล้นขอบจอ โดยไม่ทำให้เป็นกล่องที่เลื่อนได้ (กันหน้าเลื่อนไปด้านข้าง) */
 .hero { overflow: clip; }
 html, body { overflow-x: clip; }
+/* ขนาดฟอนต์พื้นฐานปรับตามความกว้างจอ: มือถือเล็กลงเล็กน้อย (14–16px) ทุกขนาดที่เป็น rem จะย่อ/ขยายตามกัน */
+html { font-size: clamp(14px, 3.6vw, 16px); }
 
 /* ช่อง PIN: ซ่อนตัวอักษรเป็นจุดโดยไม่ใช้ type=password (กัน Safari ขึ้นตัวช่วยกรอกรหัสผ่านมารบกวน) */
 .pin-field { -webkit-text-security: disc; text-security: disc; }
