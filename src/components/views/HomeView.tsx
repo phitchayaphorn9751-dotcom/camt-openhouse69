@@ -24,7 +24,7 @@ export default function HomeView({ email, p, survey }: { email: string; p: P; su
         {!checkedIn ? (
           <TicketCard code={p.code} name={p.name} school={p.school} slot={p.slot} />
         ) : !ready ? (
-          <WelcomeCard name={p.name} school={p.school} checkedInAt={p.checkedInAt!} code={p.code} />
+          <WelcomeCard name={p.name} school={p.school} code={p.code} />
         ) : (
           <RewardTicket name={p.name} school={p.school} claimedAt={p.rewardClaimedAt} />
         )}

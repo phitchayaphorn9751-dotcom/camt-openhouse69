@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { notify } from "@/lib/toast";
 
 const HANDLE = 56;
-const bkk = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Bangkok" });
 
 /** แถบ "สไลด์เพื่อรับของรางวัล": ลากปุ่มไปสุดทางขวาจึงจะส่งคำสั่ง */
 function SlideToRedeem({ loading, onDone }: { loading: boolean; onDone: () => void }) {
@@ -64,24 +63,15 @@ function SlideToRedeem({ loading, onDone }: { loading: boolean; onDone: () => vo
 }
 
 /**
- * State 3: ตั๋วแลกของที่ระลึก (ส้มทอง) — ไม่มี QR มีนาฬิกาเดินสดกันภาพแคป
+ * State 3: ตั๋วแลกของที่ระลึก (ส้มทอง) — ไม่มี QR มีแถบแสงเคลื่อนไหวตลอดเวลา (ภาพแคปหน้าจอจะนิ่ง)
  * เจ้าหน้าที่ดูหน้าจอ แล้วสไลด์ปุ่มบนมือถือผู้ใช้เพื่อรับสิทธิ์ รับแล้วตั๋วเปลี่ยนเป็นขาวดำ
  */
 export default function RewardTicket({ name, school, claimedAt }: { name: string; school: string | null; claimedAt: string | null }) {
   const router = useRouter();
-  const [now, setNow] = useState("");
   const [localClaim, setLocalClaim] = useState<string | null>(null);
   const claimed = claimedAt ?? localClaim;
   const [loading, setLoading] = useState(false);
   const isClaimed = !!claimed;
-
-  // นาฬิกาเดินสด (ชั่วโมง:นาที:วินาที)
-  useEffect(() => {
-    const tick = () => setNow(bkk(new Date().toISOString()));
-    tick();
-    const t = setInterval(tick, 1000);
-    return () => clearInterval(t);
-  }, []);
 
   const redeem = useCallback(async () => {
     setLoading(true);
@@ -106,9 +96,10 @@ export default function RewardTicket({ name, school, claimedAt }: { name: string
       <div className="ticket-top px-6 pb-6 pt-5 text-center text-white" style={{ overflow: "hidden", background: "linear-gradient(135deg,#fb923c,#f59e0b)" }}>
         <span aria-hidden style={{ position: "absolute", right: -50, top: -60, width: 170, height: 170, borderRadius: 99, border: "22px solid rgba(255,255,255,.16)" }} />
         <span aria-hidden style={{ position: "absolute", left: -40, bottom: -60, width: 130, height: 130, borderRadius: 99, background: "rgba(255,255,255,.12)" }} />
+        <span aria-hidden className="reward-sweep" />
         <div style={{ position: "relative" }}>
-          <p className="font-mono text-[34px] font-extrabold leading-none tabular-nums" aria-label="เวลาปัจจุบัน" style={{ textShadow: "0 2px 8px rgba(0,0,0,.2)" }}>{now || "--:--:--"}</p>
-          <p className="mt-4 text-[12px] font-bold uppercase tracking-[.25em] text-white/90">🎁 Ticket for reward</p>
+          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-white/25 text-[34px]">🎁</span>
+          <p className="mt-3 text-[12px] font-bold uppercase tracking-[.25em] text-white/90">Ticket for reward</p>
           <p className="mt-1 text-[24px] font-extrabold">ตั๋วแลกของที่ระลึก</p>
           <p className="mt-2 text-[17px] font-bold">{name}</p>
           {school && <p className="text-[13px] text-white/90">{school}</p>}
@@ -119,7 +110,6 @@ export default function RewardTicket({ name, school, claimedAt }: { name: string
           <div className="py-1">
             <p className="text-[34px] leading-none">✅</p>
             <p className="mt-2 text-[20px] font-extrabold leading-snug text-[#1b2a4a]">คุณได้รับของที่ระลึกเรียบร้อยแล้ว</p>
-            <p className="mt-1 text-[14px] text-muted">รับเมื่อ {bkk(claimed!)} น.</p>
           </div>
         ) : (
           <>

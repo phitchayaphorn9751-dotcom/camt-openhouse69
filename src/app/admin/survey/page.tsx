@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import AdminShell from "@/components/admin/AdminShell";
 import Icon from "@/components/admin/Icon";
+import SurveyQrCard from "@/components/admin/SurveyQrCard";
 import SurveyStudio from "@/components/admin/SurveyStudio";
 import SurveyResponses, { type Resp } from "@/components/admin/SurveyResponses";
 import { db } from "@/lib/db";
@@ -32,6 +33,7 @@ export default async function AdminSurveyPage() {
         </a>
       }
     >
+      <SurveyQrCard />
       <SurveyStudio
         initial={survey} responses={rows.length}
         results={<SurveyResponses survey={survey} rows={rows} />}

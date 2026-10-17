@@ -3,13 +3,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { browserClient } from "@/lib/supabase-browser";
 
-export function GoogleSignIn() {
+export function GoogleSignIn({ next = "/" }: { next?: string }) {
   const [busy, setBusy] = useState(false);
   async function go() {
     setBusy(true);
     await browserClient().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${location.origin}/auth/callback?next=/`, queryParams: { prompt: "select_account" } },
+      options: { redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`, queryParams: { prompt: "select_account" } },
     });
   }
   return (

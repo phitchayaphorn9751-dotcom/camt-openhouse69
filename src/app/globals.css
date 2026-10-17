@@ -194,3 +194,10 @@ html, body { overflow-x: clip; }
 @keyframes scan-line { 0%, 100% { top: 0; } 50% { top: calc(100% - 2px); } }
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* แถบแสงวิ่งบนหัวตั๋วรางวัล (ใช้แยกหน้าจอจริงออกจากภาพแคป) */
+.reward-sweep { position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none;
+  background: linear-gradient(105deg, transparent 20%, rgb(255 255 255 / .4) 50%, transparent 80%);
+  transform: translateX(-120%); animation: reward-sweep 2.6s ease-in-out infinite; }
+@keyframes reward-sweep { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(280%); } }
+@media (prefers-reduced-motion: reduce) { .reward-sweep { animation: none; } }
