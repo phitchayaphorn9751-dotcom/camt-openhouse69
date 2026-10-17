@@ -1,32 +1,31 @@
-import ParticipantPage from "@/components/ParticipantPage";
+import QRCode from "qrcode";
 import MissionStepper from "@/components/MissionStepper";
+import ParticipantPage from "@/components/ParticipantPage";
 import RewardTicket from "@/components/RewardTicket";
+import SurveyCard from "@/components/SurveyCard";
 import TicketCard from "@/components/TicketCard";
+import { qrPayload } from "@/lib/code";
 import type { Me } from "@/lib/me";
 import { rewardEligible, type Survey } from "@/lib/survey";
 
 type P = NonNullable<NonNullable<Me>["participant"]>;
 
 /**
- * หน้าแรกของผู้เข้าร่วม (จัดให้พอดี 1 จอ): แถบขั้นตอน → ตั๋วใบเดียว
- * 1) ยังไม่เช็คอิน = QR  2) เช็คอินแล้ว = ป้ายสำเร็จ + ปุ่มทำแบบประเมิน  3) พร้อมรับรางวัล = ตั๋วรางวัลสีทอง-ส้ม
+ * หน้าแรก = กองการ์ดเรียงต่อกันตามขั้นตอน (Progressive Card Stack)
+ * แถบขั้นตอน → ตั๋วเช็คอิน → การ์ดแบบประเมิน (เมื่อเช็คอินแล้ว) → ตั๋วแลกของรางวัล (เมื่อประเมินเสร็จ)
  */
-export default function HomeView({ email, p, survey }: { email: string; p: P; survey: Survey }) {
+export default async function HomeView({ email, p, survey }: { email: string; p: P; survey: Survey }) {
   const checkedIn = !!p.checkedInAt;
   const ready = rewardEligible(survey, checkedIn, p.surveyDone);
+  const rewardQr = ready ? await QRCode.toDataURL(qrPayload(p.code), { margin: 1, width: 560, errorCorrectionLevel: "M" }) : "";
 
   return (
-    <ParticipantPage email={email} p={p} survey={survey} compact>
-      <div className="space-y-3">
+    <ParticipantPage email={email} p={p}>
+      <div className="space-y-4">
         <MissionStepper checkedIn={checkedIn} surveyEnabled={survey.enabled} surveyDone={p.surveyDone} rewardReady={ready} />
-        {ready ? (
-          <RewardTicket code={p.code} name={p.name} school={p.school} />
-        ) : (
-          <TicketCard
-            code={p.code} name={p.name} school={p.school} slot={p.slot} checkedInAt={p.checkedInAt}
-            cta={checkedIn && survey.enabled && !p.surveyDone ? { href: "/survey", text: "กดเพื่อทำแบบประเมินรับของรางวัล" } : undefined}
-          />
-        )}
+        <TicketCard code={p.code} name={p.name} school={p.school} slot={p.slot} checkedInAt={p.checkedInAt} hideQr={ready} />
+        {checkedIn && survey.enabled && <SurveyCard done={p.surveyDone} description={survey.description || undefined} />}
+        {ready && <RewardTicket code={p.code} name={p.name} qr={rewardQr} />}
       </div>
     </ParticipantPage>
   );

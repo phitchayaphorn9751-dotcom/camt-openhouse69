@@ -6,7 +6,7 @@ export default function EventImage({ name, link = false, bleed = false }: { name
   if (!src) {
     if (process.env.NODE_ENV === "production") return null;
     return (
-      <div className={`border-2 border-dashed pp-surface px-4 py-8 text-center text-[13px] font-semibold pp-muted ${bleed ? "" : "rounded-2xl"}`}>
+      <div className={`border-2 border-dashed border-white/50 bg-white/10 px-4 py-8 text-center text-[13px] font-semibold text-white ${bleed ? "" : "rounded-2xl"}`}>
         {name === "banner" ? "แบนเนอร์โปสเตอร์งาน" : "โปสเตอร์งาน"} — วางไฟล์ public/{name}.jpg
       </div>
     );
@@ -19,7 +19,7 @@ export default function EventImage({ name, link = false, bleed = false }: { name
   return (
     <div style={{ position: "relative" }}>
       {body}
-      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 72, background: "linear-gradient(to bottom, transparent, var(--pp-bg))", pointerEvents: "none" }} />
+      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 72, background: "linear-gradient(to bottom, rgba(200,90,23,0), #D26A1C)", pointerEvents: "none" }} />
     </div>
   );
 }

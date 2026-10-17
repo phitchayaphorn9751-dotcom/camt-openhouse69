@@ -98,7 +98,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
       ))}
 
       {err && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-[14px] font-semibold text-red-600">{err}</p>}
-      <button className="btn w-full" disabled={busy || preview}>{preview ? "ส่งแบบประเมินและรับตั๋วรางวัล (ตัวอย่าง)" : busy ? "กำลังส่ง..." : "ส่งแบบประเมินและรับตั๋วรางวัล"}</button>
+      <button className="btn w-full" style={{ background: "#fff", color: "#C85A17", boxShadow: "0 8px 20px rgb(80 30 0 / .25)" }} disabled={busy || preview}>{preview ? "ส่งแบบประเมินและรับตั๋วรางวัล (ตัวอย่าง)" : busy ? "กำลังส่ง..." : "ส่งแบบประเมินและรับตั๋วรางวัล"}</button>
     </form>
   );
 }
