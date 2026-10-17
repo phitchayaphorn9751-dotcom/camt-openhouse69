@@ -1,5 +1,6 @@
 import ParticipantPage from "@/components/ParticipantPage";
 import EventImage from "@/components/EventImage";
+import EventBadge from "@/components/EventBadge";
 import MissionStepper from "@/components/MissionStepper";
 import RewardTicket from "@/components/RewardTicket";
 import TicketCard from "@/components/TicketCard";
@@ -19,6 +20,7 @@ export default function HomeView({ email, p, survey }: { email: string; p: P; su
   return (
     <ParticipantPage email={email} p={p} survey={survey} hero={<EventImage name="banner" bleed />}>
       <div className="space-y-4">
+        <EventBadge />
         {ready ? (
           <RewardTicket code={p.code} name={p.name} school={p.school} />
         ) : (
