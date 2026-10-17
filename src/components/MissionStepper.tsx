@@ -1,9 +1,9 @@
 type Step = { label: string; done: boolean };
 
-/** แถบขั้นตอนแคปซูลโปร่งแสงบนพื้นส้ม: เช็คอิน → ทำแบบประเมิน → รับรางวัล */
+/** แถบขั้นตอนแคปซูลโปร่งแสงบนพื้นส้ม: สแกนเช็คอิน → ทำแบบประเมิน → รับรางวัล (rewardReady = รับของแล้ว) */
 export default function MissionStepper({ checkedIn, surveyEnabled, surveyDone, rewardReady }: { checkedIn: boolean; surveyEnabled: boolean; surveyDone: boolean; rewardReady: boolean }) {
   const steps: Step[] = [
-    { label: "เช็คอิน", done: checkedIn },
+    { label: "สแกนเช็คอิน", done: checkedIn },
     ...(surveyEnabled ? [{ label: "ทำแบบประเมิน", done: surveyDone }] : []),
     { label: "รับรางวัล", done: rewardReady },
   ];

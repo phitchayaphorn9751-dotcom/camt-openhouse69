@@ -17,7 +17,7 @@ const MAJORS: { icon: string; name: string }[] = [
 export default function InfoView({ email, p }: { email: string; p: P }) {
   const hasPoster = !!findAsset("poster");
   return (
-    <ParticipantPage email={email} p={p} back hero={hasPoster ? <EventImage name="poster" bleed link /> : undefined}>
+    <ParticipantPage email={email} p={p} hero={hasPoster ? <EventImage name="poster" bleed link /> : undefined}>
       {!hasPoster && <div className="mb-4"><EventImage name="poster" /></div>}
       <div className="space-y-4">
         <section className="card p-5">

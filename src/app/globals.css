@@ -192,3 +192,5 @@ html, body { overflow-x: clip; }
 .scan-region { overflow: hidden; }
 .scan-line { animation: scan-line 1.6s ease-in-out infinite; box-shadow: 0 0 12px #ff7a3d; }
 @keyframes scan-line { 0%, 100% { top: 0; } 50% { top: calc(100% - 2px); } }
+
+@keyframes spin { to { transform: rotate(360deg); } }

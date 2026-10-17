@@ -40,7 +40,6 @@ export default function AppHeader({ email }: { email: string }) {
         {open && (
           <div className="absolute right-0 top-full mt-2 w-64 rounded-xl bg-white p-2 text-ink shadow-xl">
             <p className="truncate px-3 pb-2 pt-1.5 text-[13px] text-muted">{email}</p>
-            <Link href="/info" className="block rounded-xl px-3 py-2.5 text-sm font-semibold active:bg-orange-50">ข้อมูลงาน / โปสเตอร์</Link>
             <button onClick={signOut} disabled={busy} className="w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-red-600 active:bg-red-50">
               {busy ? "กำลังออกจากระบบ..." : "ออกจากระบบ"}
             </button>

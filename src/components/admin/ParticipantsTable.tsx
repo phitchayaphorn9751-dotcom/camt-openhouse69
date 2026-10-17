@@ -7,7 +7,7 @@ import { confirmDialog, notify } from "@/lib/toast";
 type Row = {
   id: string; code: string; name: string; email: string | null; phone: string | null;
   school: string | null; source: string; created_at: string; checkedInAt: string | null;
-  province: string | null; slot: string | null; slotKey: string | null; surveyDone: boolean;
+  province: string | null; slot: string | null; slotKey: string | null; surveyDone: boolean; rewardClaimedAt: string | null;
 };
 type Slot = { key: string; label: string; count: number };
 const FILTERS = [
@@ -62,6 +62,16 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
     const res = await fetch("/api/checkin", { method: "DELETE", body: JSON.stringify({ participantId: r.id }) });
     setMsg(res.ok ? `ยกเลิกการเช็คอินของ ${r.name} แล้ว` : "ยกเลิกไม่สำเร็จ");
     if (res.ok) notify("success", "ยกเลิกการเช็คอินแล้ว", r.name);
+    else notify("error", "ยกเลิกไม่สำเร็จ", r.name);
+    await load();
+    setBusyId(null);
+  }
+
+  async function unclaim(r: Row) {
+    if (busyId || !(await confirmDialog("ยกเลิกสถานะรับของที่ระลึก?", r.name, { okLabel: "ยกเลิกสถานะ", danger: true }))) return;
+    setBusyId(r.id);
+    const res = await fetch("/api/reward/claim", { method: "DELETE", body: JSON.stringify({ participantId: r.id }) });
+    if (res.ok) notify("success", "ยกเลิกสถานะรับของแล้ว", r.name);
     else notify("error", "ยกเลิกไม่สำเร็จ", r.name);
     await load();
     setBusyId(null);
@@ -122,6 +132,14 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
                     {r.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}
                   </span>
                   {r.surveyDone && <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">ประเมินแล้ว</span>}
+                  {r.rewardClaimedAt && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700">
+                      รับของแล้ว {time(r.rewardClaimedAt)}
+                      {canUndo && (
+                        <button onClick={() => unclaim(r)} aria-label="ยกเลิกสถานะรับของ" className="ml-0.5 rounded px-1 text-amber-700/70 hover:bg-amber-100 hover:text-red-600">✕</button>
+                      )}
+                    </span>
+                  )}
                   {r.slot && (
                     <span className="rounded-md border border-sky-100 bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-sky-700">
                       {slotDisplay(r.slot, r.slotKey)}
