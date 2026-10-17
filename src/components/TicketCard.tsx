@@ -1,7 +1,9 @@
 import QRCode from "qrcode";
 import { qrPayload } from "@/lib/code";
 
-/** บัตรเข้างานรูปตั๋ว 3 ส่วน: หัวตั๋ว (ชื่อผู้ใช้) → QR → ท้ายตั๋วเป็นรหัส คั่นด้วยรอยฉีก */
+const BRACKET = { position: "absolute", width: 26, height: 26, borderColor: "#f97316", borderStyle: "solid", borderWidth: 0 } as const;
+
+/** บัตรเข้างานสไตล์ Boarding Pass 2 ส่วน: หัวตั๋วสีเข้ม (สถานะ/ชื่อ) → รอยฉีก → ส่วนสีขาวสำหรับสแกน QR + รหัส */
 export default async function TicketCard({
   code, name, school, slot, checkedInAt,
 }: { code: string; name: string; school: string | null; slot?: string | null; checkedInAt: string | null }) {
@@ -9,29 +11,36 @@ export default async function TicketCard({
   const at = checkedInAt
     ? new Date(checkedInAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" })
     : null;
+  const dot = at ? "#22c55e" : "#f59e0b";
   return (
     <div className="ticket w-full">
-      <div className="ticket-top px-6 pb-6 pt-6 text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[.22em] text-brand">CAMT Nextopia</p>
-        <p className="mt-2 text-2xl font-extrabold leading-tight">{name}</p>
-        {school && <p className="mt-1 text-[14px] text-muted">{school}</p>}
+      <div className="ticket-top px-6 pb-7 pt-5 text-center">
+        <span
+          className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12px] font-semibold"
+          style={{ background: at ? "rgba(34,197,94,.12)" : "rgba(245,158,11,.12)", border: `1px solid ${at ? "rgba(34,197,94,.4)" : "rgba(245,158,11,.4)"}`, color: at ? "#4ade80" : "#fbbf24" }}
+        >
+          <span style={{ width: 8, height: 8, borderRadius: 99, background: dot, animation: at ? undefined : "ping-soft 1.2s ease-in-out infinite", boxShadow: `0 0 8px ${dot}` }} />
+          {at ? `เช็คอินแล้ว ${at} น.` : "รอสแกนเช็คอิน"}
+        </span>
+        <p className="mt-4 text-[12px] font-bold uppercase tracking-[.2em] text-orange-400">CAMT Nextopia</p>
+        <p className="mt-2 text-2xl font-bold leading-tight text-white">{name}</p>
+        {school && <p className="mt-1 text-[14px] text-slate-400">{school}</p>}
         {slot && (
-          <p className="mt-3 inline-block rounded-lg bg-orange-50 px-3 py-1.5 text-[13px] font-semibold text-brand">
+          <p className="mt-3 inline-block rounded-lg px-3 py-1.5 text-[13px] font-semibold text-orange-300" style={{ background: "rgba(249,115,22,.12)", border: "1px solid rgba(249,115,22,.3)" }}>
             รอบเยี่ยมชม {slot}
           </p>
         )}
       </div>
-      <div className="ticket-mid px-6 py-6 text-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={qr} alt={`QR ${code}`} className="mx-auto aspect-square w-full max-w-64" />
-        {at && (
-          <p className="mt-4 inline-block rounded-full bg-green-50 px-4 py-1.5 text-[13px] font-semibold text-green-700">
-            ✓ เช็คอินแล้ว {at} น.
-          </p>
-        )}
-      </div>
-      <div className="ticket-bottom px-6 pb-6 pt-5 text-center">
-        <p className="font-mono text-xl font-bold tracking-[.3em]">{code}</p>
+      <div className="ticket-bottom px-6 pb-6 pt-7 text-center">
+        <div className="relative mx-auto w-full max-w-64 p-3">
+          <span style={{ ...BRACKET, top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 8 }} />
+          <span style={{ ...BRACKET, top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 8 }} />
+          <span style={{ ...BRACKET, bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 8 }} />
+          <span style={{ ...BRACKET, bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 8 }} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qr} alt={`QR ${code}`} className="mx-auto block aspect-square w-full" />
+        </div>
+        <p className="mx-auto mt-5 inline-block rounded-xl bg-slate-100 px-5 py-2 font-mono text-xl font-bold tracking-[.3em] text-slate-900">{code}</p>
       </div>
     </div>
   );

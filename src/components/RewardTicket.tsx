@@ -21,14 +21,12 @@ export default function RewardTicket({ code, name, school }: { code: string; nam
         <p className="text-[11px] font-semibold uppercase tracking-[.22em] text-white/85">Reward Ticket</p>
         <p className="mt-1 text-2xl font-extrabold">ตั๋วแลกของรางวัล</p>
       </div>
-      <div className="ticket-mid px-6 py-7 text-center">
+      <div className="ticket-bottom px-6 pb-6 pt-7 text-center">
         <div className="reward-shine mx-auto grid h-28 w-28 place-items-center rounded-3xl text-6xl" aria-hidden>🎁</div>
         <p className="mt-4 text-2xl font-extrabold leading-tight">{name}</p>
         {school && <p className="mt-1 text-[14px] text-muted">{school}</p>}
         <p className="mt-4 text-[14px] font-semibold text-brand">แสดงตั๋วนี้ให้เจ้าหน้าที่เพื่อรับของรางวัล</p>
-      </div>
-      <div className="ticket-bottom px-6 pb-6 pt-5 text-center">
-        <p className="font-mono text-lg font-bold tracking-[.3em]">{code}</p>
+        <p className="mx-auto mt-5 inline-block rounded-xl bg-slate-100 px-5 py-2 font-mono text-lg font-bold tracking-[.3em] text-slate-900">{code}</p>
         <p className="mt-2 text-[13px] tabular-nums text-muted">เวลา {now || "--:--:--"} น.</p>
       </div>
     </div>

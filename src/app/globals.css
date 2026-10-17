@@ -95,27 +95,16 @@ select.field:invalid { color: #94a3b8; }
 }
 
 /* ---------- บัตรรูปตั๋ว 3 ส่วน (หัวตั๋ว / QR / บาร์โค้ด) ---------- */
-.ticket { color: var(--ink); filter: drop-shadow(0 8px 18px rgb(30 42 68 / .16)); }
-.ticket-top, .ticket-mid, .ticket-bottom { position: relative; background: #fff; }
-.ticket-mid, .ticket-bottom { margin-top: -1px; } /* ซ้อน 1px กันเส้นรอยต่อ */
-.ticket-top { border-radius: 16px 16px 0 0; }
-.ticket-bottom { border-radius: 0 0 16px 16px; }
-/* รอยเว้าครึ่งวงกลมที่ขอบซ้าย-ขวาตรงรอยฉีก */
+.ticket { color: var(--ink); filter: drop-shadow(0 14px 30px rgb(249 115 22 / .22)); }
+.ticket-top, .ticket-bottom { position: relative; }
+.ticket-top { background: linear-gradient(to bottom, #0f172a, #020617); border-top: 2px solid #f97316; color: #fff; border-radius: 18px 18px 0 0; }
+.ticket-bottom { background: #fff; margin-top: -1px; border-radius: 0 0 18px 18px; }
+/* รอยเว้าครึ่งวงกลมที่ขอบซ้าย-ขวาตรงรอยฉีก (ทะลุถึงพื้นหลังเว็บ) */
 .ticket-top {
   -webkit-mask: radial-gradient(circle 14px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat,
                 radial-gradient(circle 14px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
           mask: radial-gradient(circle 14px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat,
                 radial-gradient(circle 14px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
-}
-.ticket-mid {
-  -webkit-mask: radial-gradient(circle 14px at 0 0, #0000 97%, #000) left top / 51% 51% no-repeat,
-                radial-gradient(circle 14px at 100% 0, #0000 97%, #000) right top / 51% 51% no-repeat,
-                radial-gradient(circle 14px at 0 100%, #0000 97%, #000) left bottom / 51% 51% no-repeat,
-                radial-gradient(circle 14px at 100% 100%, #0000 97%, #000) right bottom / 51% 51% no-repeat;
-          mask: radial-gradient(circle 14px at 0 0, #0000 97%, #000) left top / 51% 51% no-repeat,
-                radial-gradient(circle 14px at 100% 0, #0000 97%, #000) right top / 51% 51% no-repeat,
-                radial-gradient(circle 14px at 0 100%, #0000 97%, #000) left bottom / 51% 51% no-repeat,
-                radial-gradient(circle 14px at 100% 100%, #0000 97%, #000) right bottom / 51% 51% no-repeat;
 }
 .ticket-bottom {
   -webkit-mask: radial-gradient(circle 14px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat,
@@ -124,10 +113,11 @@ select.field:invalid { color: #94a3b8; }
                 radial-gradient(circle 14px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
 }
 /* เส้นปะรอยฉีก */
-.ticket-top::after, .ticket-mid::after {
+.ticket-top::after {
   content: ""; position: absolute; left: 26px; right: 26px; bottom: 0;
-  border-top: 2px dashed #d8dde8;
+  border-top: 2px dashed rgb(249 115 22 / .4);
 }
+@keyframes ping-soft { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
 /* ตัดลวดลายพื้นหลังที่ล้นขอบจอ โดยไม่ทำให้เป็นกล่องที่เลื่อนได้ (กันหน้าเลื่อนไปด้านข้าง) */
 .hero { overflow: clip; }

@@ -15,14 +15,16 @@ export default function ParticipantPage({
   const checkedIn = !!p.checkedInAt;
   const eligible = rewardEligible(survey, checkedIn, p.surveyDone);
   return (
-    <div className="min-h-dvh bg-[#f6f7fb] text-ink">
+    <div className="relative min-h-dvh bg-[#070B19] text-white" style={{ overflow: "clip" }}>
+      <div aria-hidden className="pointer-events-none absolute -left-24 top-24 h-72 w-72 rounded-full bg-orange-500/20 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -right-24 top-[28rem] h-72 w-72 rounded-full bg-blue-600/15 blur-3xl" />
       <AppHeader email={email} />
       {hero}
-      <main className="mx-auto w-full max-w-md px-4 pb-36 pt-5">
+      <main className="relative mx-auto w-full max-w-md px-4 pb-36 pt-5">
         {(title || subtitle) && (
           <div className="mb-4">
             {title && <h1 className="text-2xl font-extrabold leading-tight">{title}</h1>}
-            {subtitle && <p className="mt-1 text-[14px] text-muted">{subtitle}</p>}
+            {subtitle && <p className="mt-1 text-[14px] text-slate-400">{subtitle}</p>}
           </div>
         )}
         <LiveRefresh active={!checkedIn} />

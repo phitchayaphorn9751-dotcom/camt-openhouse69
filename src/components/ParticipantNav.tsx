@@ -22,8 +22,8 @@ export default function ParticipantNav({ surveyEnabled, surveyLocked, rewardLock
       <div
         style={{
           pointerEvents: "auto", width: "100%", maxWidth: 440, display: "flex", gap: 4, padding: 8, borderRadius: 32,
-          background: "rgba(255,255,255,.9)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
-          border: "1px solid rgba(255,255,255,.8)", boxShadow: "0 12px 32px rgba(70,30,10,.28)",
+          background: "rgba(15,23,42,.9)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)",
+          border: "1px solid #1e293b", boxShadow: "0 16px 40px rgba(0,0,0,.55)",
         }}
       >
         {items.map((i) => {
@@ -33,14 +33,14 @@ export default function ParticipantNav({ surveyEnabled, surveyLocked, rewardLock
               key={i.href} href={i.href} aria-current={on ? "page" : undefined}
               style={{
                 flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "9px 4px 8px",
-                borderRadius: 26, color: on ? "#f15a24" : "#5b6785", background: on ? "#fde8df" : "transparent",
+                borderRadius: 26, color: on ? "#fb923c" : "#94a3b8", background: on ? "linear-gradient(90deg, rgba(249,115,22,.22), rgba(245,158,11,.1))" : "transparent", border: on ? "1px solid rgba(249,115,22,.45)" : "1px solid transparent",
                 fontSize: 12, fontWeight: on ? 800 : 600, textDecoration: "none", whiteSpace: "nowrap",
               }}
             >
               <span style={{ position: "relative", display: "inline-flex" }}>
                 <Icon name={i.icon} size={26} />
                 {i.locked && (
-                  <span style={{ position: "absolute", top: -4, right: -9, width: 15, height: 15, borderRadius: 99, background: "#fff", color: "#64708a", display: "grid", placeItems: "center", boxShadow: "0 0 0 1px #d5dbe6" }}>
+                  <span style={{ position: "absolute", top: -4, right: -9, width: 15, height: 15, borderRadius: 99, background: "#cbd5e1", color: "#334155", display: "grid", placeItems: "center", boxShadow: "0 0 0 2px #0f172a" }}>
                     <Icon name="lock" size={9} />
                   </span>
                 )}
