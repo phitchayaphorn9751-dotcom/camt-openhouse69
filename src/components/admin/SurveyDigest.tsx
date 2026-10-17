@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FeedbackDigest from "@/components/admin/FeedbackDigest";
 import type { Question, Survey } from "@/lib/survey";
 
 type Answers = Record<string, unknown>;
@@ -55,11 +56,10 @@ function QuestionDigest({ q, i, answers }: { q: Question; i: number; answers: An
       </li>
     );
   }
-  const latest = vals.map(String).slice(-2).reverse();
   return (
-    <li className="space-y-1">
+    <li className="space-y-2">
       {head}
-      {latest.map((t, k) => <p key={k} className="line-clamp-2 rounded-lg bg-[#f6f7fb] px-3 py-1.5 text-[0.8125rem] text-slate-600">“{t}”</p>)}
+      <FeedbackDigest texts={vals.map(String)} />
     </li>
   );
 }
