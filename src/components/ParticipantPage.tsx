@@ -1,7 +1,6 @@
 import Link from "next/link";
 import AppHeader from "@/components/AppHeader";
 import LiveRefresh from "@/components/LiveRefresh";
-import ParticipantNav from "@/components/ParticipantNav";
 import type { Me } from "@/lib/me";
 import type { Survey } from "@/lib/survey";
 
@@ -20,7 +19,7 @@ export default function ParticipantPage({
       <div aria-hidden className="pp-decor" />
       <AppHeader email={email} />
       {hero}
-      <main className="relative mx-auto w-full max-w-md px-4 pb-32 pt-3">
+      <main className="relative mx-auto w-full max-w-md px-4 pb-10 pt-3">
         {back && <Link href="/my" className="mb-3 inline-flex items-center gap-1 text-[14px] font-semibold text-white/90">← ตั๋วของฉัน</Link>}
         {(title || subtitle) && (
           <div className="mb-4 text-center">
@@ -31,7 +30,6 @@ export default function ParticipantPage({
         <LiveRefresh active={!checkedIn} />
         {children}
       </main>
-      <ParticipantNav />
     </div>
   );
 }
