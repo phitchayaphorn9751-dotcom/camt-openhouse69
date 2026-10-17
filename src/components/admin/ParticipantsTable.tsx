@@ -117,8 +117,8 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="font-bold">{r.name}</span>
-                  <span className="rounded-md border border-orange-100 bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-orange-600">
+                  <span className="text-[15px] font-bold md:text-base">{r.name}</span>
+                  <span className="rounded-md border border-orange-100 bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-600 md:text-[11px]">
                     {r.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}
                   </span>
                   {r.surveyDone && <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">ประเมินแล้ว</span>}
@@ -139,14 +139,14 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
               <div className="flex items-center justify-end gap-2 md:justify-center">
                 <button
                   onClick={() => !here && checkIn(r)} disabled={here || busy}
-                  className={`h-10 min-w-16 rounded-[10px] bg-emerald-500 px-4 text-[14px] font-bold text-white shadow-sm active:scale-[.97] ${here ? "cursor-default" : "hover:bg-emerald-600"} ${busy ? "opacity-60" : ""}`}
+                  className={`h-9 min-w-14 rounded-[10px] bg-emerald-500 px-3 text-[13px] font-bold md:h-10 md:min-w-16 md:px-4 md:text-[14px] text-white shadow-sm active:scale-[.97] ${here ? "cursor-default" : "hover:bg-emerald-600"} ${busy ? "opacity-60" : ""}`}
                 >
                   มา
                 </button>
                 {canUndo && (
                   <button
                     onClick={() => undo(r)} disabled={!here || busy}
-                    className="h-10 min-w-16 rounded-[10px] border border-line bg-white px-4 text-[14px] font-bold text-muted enabled:text-red-600 enabled:hover:bg-red-50 disabled:opacity-50"
+                    className="h-9 min-w-14 rounded-[10px] border border-line bg-white px-3 text-[13px] font-bold text-muted md:h-10 md:min-w-16 md:px-4 md:text-[14px] enabled:text-red-600 enabled:hover:bg-red-50 disabled:opacity-50"
                   >
                     ขาด
                   </button>

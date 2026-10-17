@@ -23,15 +23,15 @@ export default function AdminShell({
           <div className="rounded-xl border border-line bg-white px-4 py-2 text-[14px] font-semibold">CAMT Nextopia</div>
         </div>
 
-        <main className="mx-auto w-full max-w-7xl space-y-4 px-4 pb-36 pt-5 md:space-y-5 md:px-8 md:pt-7 lg:pb-8">
-          <section className="flex flex-wrap items-center justify-between gap-4 py-1">
-            <div className="flex items-center gap-4">
-              <div className="bg-brand-gradient grid h-12 w-12 shrink-0 place-items-center rounded-xl text-white shadow-md shadow-orange-500/25">
-                <Icon name={icon} size={24} />
+        <main className="mx-auto w-full max-w-7xl space-y-4 px-4 pb-36 pt-4 md:space-y-5 md:px-8 md:pt-7 lg:pb-8">
+          <section className="flex flex-wrap items-center justify-between gap-3 py-0.5 md:gap-4 md:py-1">
+            <div className="flex items-center gap-3 md:gap-4">
+              <div className="bg-brand-gradient grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-md shadow-orange-500/25 md:h-12 md:w-12">
+                <Icon name={icon} size={22} />
               </div>
               <div>
-                <h1 className="text-2xl font-extrabold leading-tight text-brand">{title}</h1>
-                {subtitle && <p className="text-[14px] text-muted">{subtitle}</p>}
+                <h1 className="text-xl font-extrabold leading-tight text-brand md:text-2xl">{title}</h1>
+                {subtitle && <p className="text-[12px] text-muted md:text-[14px]">{subtitle}</p>}
               </div>
             </div>
             {actions}

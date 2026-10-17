@@ -10,7 +10,7 @@ type Ok = { status: "ok" | "duplicate"; name: string; code: string; school: stri
 type Res = Ok | { status: "invalid" | "notfound" };
 type Person = { id: string; code: string; name: string; phone: string | null; school: string | null; source: string; checkedInAt: string | null };
 type Hist = { checked_in_at: string; method: string; station: string | null; participants: { name: string; school: string | null; source: string } | { name: string; school: string | null; source: string }[] | null };
-type Last = { type: "success" | "warning" | "error"; msg: string; sub?: string; chips: string[]; warn?: string; code?: string };
+type Last = { type: "success" | "warning" | "error"; msg: string; name?: string; school?: string | null; note?: string; chips: string[]; warn?: string; code?: string };
 
 const todayBkk = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
 const time = (iso: string) =>
@@ -77,14 +77,14 @@ export default function CheckInStation() {
   const showResult = useCallback((j: Res) => {
     let r: Last;
     if (j.status === "ok" || j.status === "duplicate") {
-      const chips = [dayPeriod(j.at) === "เช้า" ? "☀️ เช็คอินช่วงเช้า" : "🌇 เช็คอินช่วงบ่าย"];
+      const chips = [dayPeriod(j.at) === "เช้า" ? "เช็คอินช่วงเช้า" : "เช็คอินช่วงบ่าย"];
       if (j.source === "walkin") chips.push("Walk-in");
       const warn = j.slotKey && j.slotKey.slice(0, 10) !== todayBkk() ? `⚠ ลงทะเบียนไว้คนละวัน (รอบวันที่ ${j.slotKey.slice(8, 10)}/${j.slotKey.slice(5, 7)})` : undefined;
       r = j.status === "ok"
-        ? { type: "success", msg: "เช็คอินสำเร็จ!", sub: `${j.name}${j.school ? " · " + j.school : ""}`, chips, warn, code: j.code }
-        : { type: "warning", msg: "เช็คอินไปแล้ว!", sub: `${j.name} · เมื่อ ${time(j.at)} น.`, chips, warn, code: j.code };
+        ? { type: "success", msg: "เช็คอินสำเร็จ!", name: j.name, school: j.school, chips, warn, code: j.code }
+        : { type: "warning", msg: "เช็คอินไปแล้ว!", name: j.name, school: j.school, note: `เช็คอินไปแล้วเมื่อ ${time(j.at)} น.`, chips, warn, code: j.code };
     } else {
-      r = { type: "error", msg: j.status === "invalid" ? "QR ไม่ถูกต้อง" : "ไม่พบรหัสนี้", sub: j.status === "invalid" ? "QR นี้ไม่ใช่ตั๋วของงาน หรือถูกแก้ไข" : "ไม่พบรหัสนี้ในระบบ", chips: [] };
+      r = { type: "error", msg: j.status === "invalid" ? "QR ไม่ถูกต้อง" : "ไม่พบรหัสนี้", note: j.status === "invalid" ? "QR นี้ไม่ใช่ตั๋วของงาน หรือถูกแก้ไข" : "ไม่พบรหัสนี้ในระบบ", chips: [] };
     }
     playSound(r.type === "success" ? "success" : r.type === "warning" ? "warning" : "error");
     navigator.vibrate?.(r.type === "success" ? 60 : [80, 60, 80]);
@@ -211,7 +211,7 @@ export default function CheckInStation() {
       {/* ค้นหาด้วยชื่อ */}
       <section className="card p-4 md:p-5">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <h2 className="flex items-center gap-2 font-bold text-brand"><Icon name="search" size={18} /> ค้นหาด้วยชื่อเพื่อเช็คอิน</h2>
+          <h2 className="flex items-center gap-2 text-[15px] font-bold text-brand md:text-base"><Icon name="search" size={18} /> ค้นหาด้วยชื่อเพื่อเช็คอิน</h2>
           <span className="text-[13px] text-muted">กรณีไม่มี QR / จำรหัสไม่ได้</span>
         </div>
         <input
@@ -225,7 +225,7 @@ export default function CheckInStation() {
             {found.map((p) => (
               <li key={p.id} className={`flex items-center gap-3 px-4 py-3 ${p.checkedInAt ? "bg-emerald-50/70" : ""}`}>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-bold">{p.name}</div>
+                  <div className="truncate text-[15px] font-bold md:text-base">{p.name}</div>
                   <div className="truncate text-[13px] text-muted">{[p.school, p.phone, p.code].filter(Boolean).join(" · ")}</div>
                 </div>
                 {p.checkedInAt ? (
@@ -242,23 +242,25 @@ export default function CheckInStation() {
       </section>
 
       {/* พื้นที่สแกน / กรอกรหัส (การ์ดเปลี่ยนสีตามผลสแกนล่าสุด) */}
-      <section className={`relative rounded-[20px] border-4 px-5 pb-8 pt-10 text-center transition-colors md:px-8 ${sc ? sc.card : "border-[#d0d9e5] bg-[#f9fafc]"}`}>
+      <section className={`relative rounded-[20px] border-4 px-4 pb-6 pt-14 text-center transition-colors md:px-8 md:pb-8 md:pt-10 ${sc ? sc.card : "border-[#d0d9e5] bg-[#f9fafc]"}`}>
         <div className="absolute right-4 top-4 rounded-xl bg-white px-4 py-2 text-right shadow-sm">
           <div>
-            <span className="text-2xl font-extrabold">{total.toLocaleString("th-TH")}</span>
-            <span className="ml-2 text-[13px] font-semibold text-muted">คนวันนี้</span>
+            <span className="text-xl font-extrabold md:text-2xl">{total.toLocaleString("th-TH")}</span>
+            <span className="ml-1.5 text-[12px] font-semibold text-muted md:ml-2 md:text-[13px]">คนวันนี้</span>
           </div>
-          <div className="text-[12px] font-semibold text-muted">เช้า {split.morning} · บ่าย {split.afternoon}</div>
+          <div className="text-[11px] font-semibold text-muted md:text-[12px]">เช้า {split.morning} · บ่าย {split.afternoon}</div>
         </div>
 
         {last && sc ? (
           <div>
-            <div className={`mx-auto grid h-20 w-20 place-items-center rounded-2xl text-4xl font-black ${sc.icon}`}>{sc.glyph}</div>
-            <h2 className={`mt-4 text-2xl font-extrabold md:text-3xl ${sc.text}`}>{last.msg}</h2>
-            {last.sub && <p className="mt-1 text-[15px] font-semibold text-slate-600">{last.sub}</p>}
+            <div className={`mx-auto grid h-16 w-16 place-items-center rounded-2xl text-3xl font-black md:h-20 md:w-20 md:text-4xl ${sc.icon}`}>{sc.glyph}</div>
+            <h2 className={`mt-3 text-xl font-extrabold md:mt-4 md:text-3xl ${sc.text}`}>{last.msg}</h2>
+            {last.name && <p className="mt-2 text-[17px] font-bold leading-snug text-slate-800 md:text-xl">{last.name}</p>}
+            {last.school && <p className="mt-0.5 text-[13px] text-slate-500 md:text-[15px]">{last.school}</p>}
+            {last.note && <p className="mt-1.5 text-[13px] font-semibold text-slate-600 md:text-[15px]">{last.note}</p>}
             {(last.chips.length > 0 || last.warn) && (
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                {last.chips.map((c) => <span key={c} className="rounded-full bg-white px-3 py-1 text-[13px] font-bold text-brand shadow-sm">{c}</span>)}
+                {last.chips.map((c) => <span key={c} className="rounded-full bg-white px-3 py-1 text-[12px] font-bold text-brand shadow-sm md:text-[13px]">{c}</span>)}
                 {last.warn && <span className="rounded-full bg-amber-100 px-3 py-1 text-[13px] font-bold text-amber-800">{last.warn}</span>}
               </div>
             )}
@@ -266,11 +268,11 @@ export default function CheckInStation() {
           </div>
         ) : (
           <div>
-            <div className="mx-auto grid h-20 w-20 place-items-center rounded-2xl border border-line bg-[#f1f4f9] text-[#64708a]">
-              <Icon name="camera" size={38} />
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-line bg-[#f1f4f9] text-[#64708a] md:h-20 md:w-20">
+              <Icon name="camera" size={32} />
             </div>
-            <h2 className="mt-5 text-3xl font-extrabold text-[#475569]">พร้อมสแกน</h2>
-            <p className="mt-1 text-[15px] text-muted">สแกน QR หรือยิงบาร์โค้ดเพื่อเช็คอิน</p>
+            <h2 className="mt-4 text-2xl font-extrabold text-[#475569] md:mt-5 md:text-3xl">พร้อมสแกน</h2>
+            <p className="mt-1 text-[13px] text-muted md:text-[15px]">สแกน QR หรือยิงบาร์โค้ดเพื่อเช็คอิน</p>
           </div>
         )}
 
@@ -292,7 +294,7 @@ export default function CheckInStation() {
       {/* ประวัติวันนี้ */}
       <section>
         <div className="mb-2 flex items-center gap-3 px-1">
-          <h2 className="text-lg font-extrabold">ประวัติการเช็คอินวันนี้</h2>
+          <h2 className="text-base font-extrabold md:text-lg">ประวัติการเช็คอินวันนี้</h2>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[12px] font-bold text-emerald-700">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> Live
           </span>
@@ -309,7 +311,7 @@ export default function CheckInStation() {
                   <li key={i} className="flex items-center gap-3 px-4 py-3 md:px-5">
                     <span className="shrink-0 rounded-md bg-emerald-100 px-2.5 py-1 text-[13px] font-bold text-emerald-700">{time(h.checked_in_at)}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-semibold">{p?.name ?? "-"} <span className="ml-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[11px] font-bold text-sky-700">{dayPeriod(h.checked_in_at)}</span></div>
+                      <div className="truncate text-[14px] font-semibold md:text-base">{p?.name ?? "-"} <span className="ml-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[11px] font-bold text-sky-700">{dayPeriod(h.checked_in_at)}</span></div>
                       <div className="truncate text-[13px] text-muted">{p?.school ?? "-"}</div>
                     </div>
                     <div className="shrink-0 text-right text-[12px] text-muted">
@@ -327,9 +329,16 @@ export default function CheckInStation() {
       {/* ผลที่ต้องให้ดู (เช็คอินซ้ำ / QR ผิด / ไม่พบ) แสดงเป็น pop-up กลางจอจนกว่าจะแตะปิด */}
       {popup && last && last.type !== "success" && (
         <PopupCard
-          kind={last.type === "warning" ? "warn" : "error"} title={last.msg} text={last.sub}
+          kind={last.type === "warning" ? "warn" : "error"} title={last.msg} text={last.name ? undefined : last.note}
           okLabel="สแกนคนถัดไป" onClose={() => { setPopup(false); codeInput.current?.focus(); }}
         >
+          {last.name && (
+            <div style={{ marginTop: 10 }}>
+              <p style={{ margin: 0, fontSize: 19, fontWeight: 800, lineHeight: 1.3 }}>{last.name}</p>
+              {last.school && <p style={{ margin: "3px 0 0", fontSize: 13.5, color: "#64708a" }}>{last.school}</p>}
+              {last.note && <p style={{ margin: "6px 0 0", fontSize: 13.5, fontWeight: 600, color: "#92400e" }}>{last.note}</p>}
+            </div>
+          )}
           {(last.chips.length > 0 || last.warn) && (
             <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
               {last.chips.map((c) => <span key={c} style={{ borderRadius: 99, background: "#fff3ec", color: "#e8501a", padding: "4px 12px", fontSize: 13, fontWeight: 700 }}>{c}</span>)}
