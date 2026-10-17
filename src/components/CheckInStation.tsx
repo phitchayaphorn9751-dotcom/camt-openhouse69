@@ -2,27 +2,44 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/admin/Icon";
-import { dayPeriod } from "@/lib/slot";
 import PopupCard from "@/components/PopupCard";
-import { notify } from "@/lib/toast";
+import { dayPeriod } from "@/lib/slot";
+import { confirmDialog, notify } from "@/lib/toast";
 
-type Res =
-  | { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string; slot: string | null; slotKey: string | null }
-  | { status: "invalid" | "notfound" };
+type Ok = { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string; slot: string | null; slotKey: string | null };
+type Res = Ok | { status: "invalid" | "notfound" };
 type Person = { id: string; code: string; name: string; phone: string | null; school: string | null; source: string; checkedInAt: string | null };
 type Hist = { checked_in_at: string; method: string; station: string | null; participants: { name: string; school: string | null; source: string } | { name: string; school: string | null; source: string }[] | null };
+type Last = { type: "success" | "warning" | "error"; msg: string; sub?: string; chips: string[]; warn?: string; code?: string };
 
 const todayBkk = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
 const time = (iso: string) =>
   iso ? new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }) : "";
 
+/** เสียงแจ้งผลสแกน (สำเร็จ/เตือน/ผิดพลาด) */
+function playSound(type: "success" | "error" | "warning") {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    if (type === "success") { osc.type = "sine"; osc.frequency.setValueAtTime(1200, ctx.currentTime); gain.gain.setValueAtTime(0.5, ctx.currentTime); osc.start(); osc.stop(ctx.currentTime + 0.1); }
+    else if (type === "error") { osc.type = "sawtooth"; osc.frequency.setValueAtTime(150, ctx.currentTime); gain.gain.setValueAtTime(0.5, ctx.currentTime); osc.start(); osc.stop(ctx.currentTime + 0.4); }
+    else { osc.type = "square"; osc.frequency.setValueAtTime(300, ctx.currentTime); gain.gain.setValueAtTime(0.2, ctx.currentTime); osc.start(); osc.stop(ctx.currentTime + 0.2); }
+  } catch {}
+}
+
+const REGION_ID = "qr-reader-region";
+
 /** จุดเช็คอิน: ค้นหาด้วยชื่อ / กรอกหรือยิงรหัส / สแกนด้วยกล้อง + ประวัติเช็คอินวันนี้ (อัปเดตอัตโนมัติ) */
 export default function CheckInStation() {
   const router = useRouter();
-  const [res, setRes] = useState<Res | null>(null);
-  const [err, setErr] = useState("");
-  const [toast, setToast] = useState("");
-  const [camOn, setCamOn] = useState(false);
+  const [last, setLast] = useState<Last | null>(null);
+  const [popup, setPopup] = useState(false);
+  const [camOpen, setCamOpen] = useState(false);
+  const [camErr, setCamErr] = useState("");
+  const [scanning, setScanning] = useState(false);
   const [code, setCode] = useState("");
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Person[]>([]);
@@ -31,7 +48,7 @@ export default function CheckInStation() {
   const [total, setTotal] = useState(0);
   const [split, setSplit] = useState({ morning: 0, afternoon: 0 });
   const busy = useRef(false);
-  const lastScan = useRef<{ v: string; at: number }>({ v: "", at: 0 });
+  const scannerRef = useRef<{ stop: () => Promise<void>; clear: () => void } | null>(null);
   const codeInput = useRef<HTMLInputElement>(null);
 
   const loadHist = useCallback(async () => {
@@ -56,69 +73,102 @@ export default function CheckInStation() {
     return (await r.json()) as Res;
   }, [router]);
 
-  /** สแกน/กรอกรหัส: แสดงผลเป็น pop-up กลางจอ (กล้องยังเปิดค้างไว้ สแกนคนถัดไปได้ทันทีเมื่อปิด pop-up) */
+  /** แปลงผลจาก API เป็นผลที่แสดง: สำเร็จ = การ์ดเขียวหน้าจอ / ซ้ำ-ผิด = pop-up กลางจอ */
+  const showResult = useCallback((j: Res) => {
+    let r: Last;
+    if (j.status === "ok" || j.status === "duplicate") {
+      const chips = [dayPeriod(j.at) === "เช้า" ? "☀️ เช็คอินช่วงเช้า" : "🌇 เช็คอินช่วงบ่าย"];
+      if (j.source === "walkin") chips.push("Walk-in");
+      const warn = j.slotKey && j.slotKey.slice(0, 10) !== todayBkk() ? `⚠ ลงทะเบียนไว้คนละวัน (รอบวันที่ ${j.slotKey.slice(8, 10)}/${j.slotKey.slice(5, 7)})` : undefined;
+      r = j.status === "ok"
+        ? { type: "success", msg: "เช็คอินสำเร็จ!", sub: `${j.name}${j.school ? " · " + j.school : ""}`, chips, warn, code: j.code }
+        : { type: "warning", msg: "เช็คอินไปแล้ว!", sub: `${j.name} · เมื่อ ${time(j.at)} น.`, chips, warn, code: j.code };
+    } else {
+      r = { type: "error", msg: j.status === "invalid" ? "QR ไม่ถูกต้อง" : "ไม่พบรหัสนี้", sub: j.status === "invalid" ? "QR นี้ไม่ใช่ตั๋วของงาน หรือถูกแก้ไข" : "ไม่พบรหัสนี้ในระบบ", chips: [] };
+    }
+    playSound(r.type === "success" ? "success" : r.type === "warning" ? "warning" : "error");
+    navigator.vibrate?.(r.type === "success" ? 60 : [80, 60, 80]);
+    setLast(r);
+    setPopup(r.type !== "success");
+  }, []);
+
+  /** สแกน/กรอกรหัส */
   const scanFlow = useCallback(async (body: Record<string, unknown>) => {
     if (busy.current) return;
-    // ป้องกันกล้องยิงซ้ำ QR เดิมรัวๆ
-    const v = JSON.stringify(body);
-    const now = Date.now();
-    if (lastScan.current.v === v && now - lastScan.current.at < 4000) return;
-    lastScan.current = { v, at: now };
     busy.current = true;
     try {
       const j = await post(body);
-      if (!j) { busy.current = false; return; }
-      setRes(j); navigator.vibrate?.(j.status === "ok" ? 60 : [80, 60, 80]); loadHist();
+      if (j) { showResult(j); loadHist(); }
     } catch {
+      playSound("error");
       notify("error", "เชื่อมต่อไม่ได้", "ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่");
-      busy.current = false;
+    } finally {
+      setTimeout(() => { busy.current = false; }, 800);
     }
-  }, [post, loadHist]);
-
-  function next() {
-    setRes(null);
-    setTimeout(() => { busy.current = false; if (!camOn) codeInput.current?.focus(); }, 500);
-  }
+  }, [post, showResult, loadHist]);
 
   function submitCode(e: React.FormEvent) {
     e.preventDefault();
     const v = code.trim();
     if (!v) return;
-    setCode("");
+    setCode(""); codeInput.current?.focus();
     // มีจุด = เนื้อหา QR (รหัส+ลายเซ็น) / ไม่มี = รหัสเปล่า (พิมพ์แค่ 6 หลักท้ายก็ได้ เซิร์ฟเวอร์เติมคำนำหน้าให้)
     scanFlow(v.includes(".") ? { payload: v } : { code: v });
   }
 
-  // กล้องมือถือ (เปิดเมื่อกดปุ่มเท่านั้น)
+  const stopCamera = useCallback(async () => {
+    const sc = scannerRef.current;
+    scannerRef.current = null;
+    if (sc) { try { await sc.stop(); sc.clear(); } catch {} }
+    setScanning(false); setCamOpen(false);
+  }, []);
+
+  function openCamera() {
+    setPopup(false); setCamErr(""); setCamOpen(true);
+  }
+
+  // กล้อง: เปิดเป็นหน้าต่างเต็มจอ รอ 250ms ให้ช่องวิดีโอพร้อมก่อนเริ่ม (กัน React เริ่ม/ปิดซ้ำ) สแกนได้แล้วปิดกล้องและแจ้งผลทันที
   useEffect(() => {
-    if (!camOn) return;
-    let stop: (() => Promise<void>) | undefined;
+    if (!camOpen) return;
     let cancelled = false;
-    (async () => {
+    async function start() {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-        setErr("เบราว์เซอร์นี้เปิดกล้องไม่ได้ (ต้องเข้าเว็บผ่าน https) กรุณาใช้ช่องค้นหา/กรอกรหัสแทน");
-        setCamOn(false);
+        setCamErr("เบราว์เซอร์นี้เปิดกล้องไม่ได้ (ต้องเข้าเว็บผ่าน https) กรุณาใช้ช่องค้นหา/กรอกรหัสแทน");
         return;
       }
-      const { Html5Qrcode } = await import("html5-qrcode");
-      if (cancelled) return;
-      const qr = new Html5Qrcode("reader", { verbose: false });
       try {
-        await qr.start({ facingMode: "environment" }, { fps: 12, aspectRatio: 1 }, (t) => scanFlow({ payload: t }), () => {});
-        stop = async () => { try { await qr.stop(); qr.clear(); } catch {} };
-        if (cancelled) await stop();
+        const { Html5Qrcode, Html5QrcodeSupportedFormats: F } = await import("html5-qrcode");
+        if (cancelled) return;
+        const scanner = new Html5Qrcode(REGION_ID, { verbose: false, formatsToSupport: [F.QR_CODE] });
+        scannerRef.current = scanner;
+        const onDecoded = (t: string) => { stopCamera(); scanFlow({ payload: t }); };
+        const qrbox = (vw: number) => { const w = Math.floor(Math.min(vw, 300) * 0.8); return { width: w, height: w }; };
+        try {
+          await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox, aspectRatio: 1.33 }, onDecoded, () => {});
+        } catch (e1) {
+          if (/NotAllowed|Permission/i.test(`${e1}`)) throw e1;
+          // เครื่องบางรุ่นไม่รับเงื่อนไขกล้องหลัง/สัดส่วนภาพ: ลองเลือกกล้องจากรายชื่อแทน
+          const cams = await Html5Qrcode.getCameras();
+          if (!cams.length) throw e1;
+          const back = cams.find((c) => /back|rear|environment|หลัง/i.test(c.label)) ?? cams[cams.length - 1];
+          await scanner.start(back.id, { fps: 10, qrbox }, onDecoded, () => {});
+        }
+        if (cancelled) { stopCamera(); return; }
+        setScanning(true);
       } catch (e) {
-        const n = e instanceof Error ? e.name : String(e);
-        setErr(/NotAllowed|Permission/i.test(n + String(e))
-          ? "ยังไม่ได้อนุญาตให้ใช้กล้อง กรุณากดอนุญาตกล้องในเบราว์เซอร์ แล้วลองใหม่"
-          : /NotFound|Devices/i.test(n + String(e))
+        if (cancelled) return;
+        const t = `${e instanceof Error ? e.name + " " + e.message : e}`;
+        setCamErr(/NotAllowed|Permission/i.test(t)
+          ? "ไม่ได้รับอนุญาตให้ใช้กล้อง กรุณากดอนุญาตกล้องในเบราว์เซอร์ แล้วลองใหม่"
+          : /NotFound|no camera|Devices/i.test(t)
             ? "ไม่พบกล้องในอุปกรณ์นี้ กรุณาใช้ช่องค้นหา/กรอกรหัสแทน"
-            : "เปิดกล้องไม่ได้ กรุณาลองใหม่ หรือใช้ช่องค้นหา/กรอกรหัสแทน");
-        setCamOn(false);
+            : `เปิดกล้องไม่สำเร็จ: ${e instanceof Error ? e.message : "ลองใหม่อีกครั้ง"}`);
+        setScanning(false);
       }
-    })();
-    return () => { cancelled = true; stop?.(); };
-  }, [camOn, scanFlow]);
+    }
+    const t = setTimeout(start, 250);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [camOpen, scanFlow, stopCamera]);
 
   // ค้นหาด้วยชื่อ/โรงเรียน/เบอร์/รหัส
   useEffect(() => {
@@ -138,17 +188,23 @@ export default function CheckInStation() {
   const searching = q.trim() !== "" && doneFor !== q.trim();
 
   async function checkInPerson(p: Person) {
+    const ok = await confirmDialog("ยืนยันเช็คอิน?", [p.name, p.school, p.code].filter(Boolean).join(" · "), { okLabel: "เช็คอิน" });
+    if (!ok) return;
     const j = await post({ participantId: p.id });
     if (!j) return;
-    setToast("");
-    if (j.status === "ok") notify("success", "เช็คอินสำเร็จ", p.name);
-    else if (j.status === "duplicate") notify("warn", "เช็คอินไปแล้ว", p.name);
-    else notify("error", "ทำรายการไม่สำเร็จ", p.name);
+    showResult(j);
     // อัปเดตผลค้นหาและประวัติ
     const r = await fetch(`/api/participants?q=${encodeURIComponent(q.trim())}&limit=8`);
     if (r.ok) setFound((await r.json()).rows ?? []);
     loadHist();
   }
+
+  const SC = {
+    success: { card: "bg-emerald-50 border-emerald-400", icon: "bg-emerald-100 text-emerald-600", text: "text-emerald-700", glyph: "✓" },
+    warning: { card: "bg-amber-50 border-amber-400", icon: "bg-amber-100 text-amber-600", text: "text-amber-700", glyph: "!" },
+    error: { card: "bg-rose-50 border-rose-400", icon: "bg-rose-100 text-rose-600", text: "text-rose-700", glyph: "✕" },
+  } as const;
+  const sc = last ? SC[last.type] : null;
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
@@ -162,7 +218,6 @@ export default function CheckInStation() {
           className="field mt-3" value={q} onChange={(e) => setQ(e.target.value)}
           placeholder="พิมพ์ชื่อ · โรงเรียน · เบอร์ · รหัส..."
         />
-        {toast && <div className="mt-3 rounded-lg bg-orange-50 px-4 py-2.5 text-center text-[14px] font-semibold text-brand">{toast}</div>}
         {q.trim() && (
           <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line">
             {searching && found.length === 0 && <li className="px-4 py-4 text-center text-muted">กำลังค้นหา...</li>}
@@ -186,8 +241,8 @@ export default function CheckInStation() {
         )}
       </section>
 
-      {/* พื้นที่สแกน / กรอกรหัส */}
-      <section className="relative rounded-[20px] border-[6px] border-[#d0d9e5] bg-[#f9fafc] px-5 pb-8 pt-10 md:px-8">
+      {/* พื้นที่สแกน / กรอกรหัส (การ์ดเปลี่ยนสีตามผลสแกนล่าสุด) */}
+      <section className={`relative rounded-[20px] border-4 px-5 pb-8 pt-10 text-center transition-colors md:px-8 ${sc ? sc.card : "border-[#d0d9e5] bg-[#f9fafc]"}`}>
         <div className="absolute right-4 top-4 rounded-xl bg-white px-4 py-2 text-right shadow-sm">
           <div>
             <span className="text-2xl font-extrabold">{total.toLocaleString("th-TH")}</span>
@@ -196,19 +251,21 @@ export default function CheckInStation() {
           <div className="text-[12px] font-semibold text-muted">เช้า {split.morning} · บ่าย {split.afternoon}</div>
         </div>
 
-        {camOn ? (
-          <div className="mx-auto max-w-sm pt-6">
-            <div className="scan-view">
-              <div id="reader" />
-              <div className="scan-frame" aria-hidden>
-                <i /><i /><i /><i /><b />
+        {last && sc ? (
+          <div>
+            <div className={`mx-auto grid h-20 w-20 place-items-center rounded-2xl text-4xl font-black ${sc.icon}`}>{sc.glyph}</div>
+            <h2 className={`mt-4 text-2xl font-extrabold md:text-3xl ${sc.text}`}>{last.msg}</h2>
+            {last.sub && <p className="mt-1 text-[15px] font-semibold text-slate-600">{last.sub}</p>}
+            {(last.chips.length > 0 || last.warn) && (
+              <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+                {last.chips.map((c) => <span key={c} className="rounded-full bg-white px-3 py-1 text-[13px] font-bold text-brand shadow-sm">{c}</span>)}
+                {last.warn && <span className="rounded-full bg-amber-100 px-3 py-1 text-[13px] font-bold text-amber-800">{last.warn}</span>}
               </div>
-            </div>
-            <p className="mt-3 text-center text-[14px] text-muted">จัดให้ QR อยู่ในกรอบ ระบบจะสแกนให้อัตโนมัติ</p>
-            <button onClick={() => setCamOn(false)} className="btn btn-ghost mt-3 w-full">ปิดกล้อง</button>
+            )}
+            {last.code && <p className="mt-2 font-mono text-[13px] tracking-widest text-muted">{last.code}</p>}
           </div>
         ) : (
-          <div className="text-center">
+          <div>
             <div className="mx-auto grid h-20 w-20 place-items-center rounded-2xl border border-line bg-[#f1f4f9] text-[#64708a]">
               <Icon name="camera" size={38} />
             </div>
@@ -225,17 +282,11 @@ export default function CheckInStation() {
           />
         </form>
 
-        {!camOn && (
-          <div className="mt-5 text-center">
-            <button
-              onClick={() => { setErr(""); setCamOn(true); }}
-              className="btn inline-flex !min-h-12 !rounded-2xl px-7 text-[16px]"
-            >
-              <Icon name="camera" size={20} /> สแกนด้วยกล้องมือถือ
-            </button>
-          </div>
-        )}
-        {err && <p className="mt-4 text-center text-[14px] font-semibold text-red-600">{err}</p>}
+        <div className="mt-5">
+          <button onClick={openCamera} className="btn inline-flex !min-h-12 !rounded-2xl px-7 text-[16px]">
+            <Icon name="camera" size={20} /> {last ? "สแกนคนถัดไปด้วยกล้อง" : "สแกนด้วยกล้องมือถือ"}
+          </button>
+        </div>
       </section>
 
       {/* ประวัติวันนี้ */}
@@ -273,34 +324,60 @@ export default function CheckInStation() {
         </div>
       </section>
 
-      {res && (
+      {/* ผลที่ต้องให้ดู (เช็คอินซ้ำ / QR ผิด / ไม่พบ) แสดงเป็น pop-up กลางจอจนกว่าจะแตะปิด */}
+      {popup && last && last.type !== "success" && (
         <PopupCard
-          key={res.status + ("code" in res ? res.code : "") + ("at" in res ? res.at : "")}
-          kind={res.status === "ok" ? "success" : res.status === "duplicate" ? "warn" : "error"}
-          title={res.status === "ok" ? "เช็คอินสำเร็จ" : res.status === "duplicate" ? "เช็คอินไปแล้ว" : res.status === "invalid" ? "QR ไม่ถูกต้อง" : "ไม่พบข้อมูล"}
-          text={"name" in res ? undefined : res.status === "invalid" ? "QR นี้ไม่ใช่ตั๋วของงาน หรือถูกแก้ไข" : "ไม่พบรหัสนี้ในระบบ"}
-          okLabel="สแกนคนถัดไป" autoCloseMs={res.status === "ok" ? 3000 : 5000} onClose={next}
+          kind={last.type === "warning" ? "warn" : "error"} title={last.msg} text={last.sub}
+          okLabel="สแกนคนถัดไป" onClose={() => { setPopup(false); codeInput.current?.focus(); }}
         >
-          {"name" in res && (
-            <div style={{ marginTop: 10 }}>
-              <p style={{ margin: 0, fontSize: 24, fontWeight: 800, lineHeight: 1.25 }}>{res.name}</p>
-              {res.school && <p style={{ margin: "4px 0 0", fontSize: 14, color: "#64708a" }}>{res.school}</p>}
-              <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
-                <span style={{ borderRadius: 99, background: "#fff3ec", color: "#e8501a", padding: "4px 12px", fontSize: 13, fontWeight: 700 }}>
-                  {dayPeriod(res.at) === "เช้า" ? "☀️ เช็คอินช่วงเช้า" : "🌇 เช็คอินช่วงบ่าย"}
-                </span>
-                {res.source === "walkin" && <span style={{ borderRadius: 99, background: "#e0f2fe", color: "#0369a1", padding: "4px 12px", fontSize: 13, fontWeight: 700 }}>Walk-in</span>}
-              </div>
-              {res.slotKey && res.slotKey.slice(0, 10) !== todayBkk() && (
-                <p style={{ margin: "10px 0 0", borderRadius: 10, background: "#fef3c7", color: "#92400e", padding: "6px 10px", fontSize: 13, fontWeight: 700 }}>
-                  ⚠ ลงทะเบียนไว้คนละวัน (รอบวันที่ {res.slotKey.slice(8, 10)}/{res.slotKey.slice(5, 7)})
-                </p>
-              )}
-              <p style={{ margin: "10px 0 0", fontFamily: "ui-monospace, monospace", letterSpacing: ".15em", color: "#64708a", fontSize: 13 }}>{res.code}</p>
-              {res.status === "duplicate" && <p style={{ margin: "6px 0 0", fontSize: 14, fontWeight: 600, color: "#92400e" }}>เช็คอินไปแล้วเมื่อ {time(res.at)} น.</p>}
+          {(last.chips.length > 0 || last.warn) && (
+            <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
+              {last.chips.map((c) => <span key={c} style={{ borderRadius: 99, background: "#fff3ec", color: "#e8501a", padding: "4px 12px", fontSize: 13, fontWeight: 700 }}>{c}</span>)}
+              {last.warn && <span style={{ borderRadius: 99, background: "#fef3c7", color: "#92400e", padding: "4px 12px", fontSize: 13, fontWeight: 700 }}>{last.warn}</span>}
             </div>
           )}
         </PopupCard>
+      )}
+
+      {/* กล้องสแกน (เต็มจอ) */}
+      {camOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <div className="relative w-full max-w-sm overflow-hidden rounded-3xl bg-black shadow-2xl">
+            <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-black/60 px-4 py-3">
+              <div className="flex items-center gap-2 text-sm font-bold text-white">
+                <span className={`inline-block h-2 w-2 rounded-full ${scanning ? "animate-pulse bg-green-400" : "bg-yellow-400"}`} />
+                {scanning ? "กำลังสแกน..." : camErr ? "เปิดกล้องไม่ได้" : "กำลังเปิดกล้อง..."}
+              </div>
+              <button onClick={stopCamera} aria-label="ปิดกล้อง" className="grid h-8 w-8 place-items-center rounded-full bg-white/20 text-white hover:bg-white/30">✕</button>
+            </div>
+            <div id={REGION_ID} className="scan-region aspect-[3/4] w-full bg-black" />
+            {scanning && !camErr && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div className="relative h-56 w-56">
+                  <i className="absolute left-0 top-0 h-8 w-8 rounded-tl-lg border-l-4 border-t-4 border-[#F15A24]" />
+                  <i className="absolute right-0 top-0 h-8 w-8 rounded-tr-lg border-r-4 border-t-4 border-[#F15A24]" />
+                  <i className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-lg border-b-4 border-l-4 border-[#F15A24]" />
+                  <i className="absolute bottom-0 right-0 h-8 w-8 rounded-br-lg border-b-4 border-r-4 border-[#F15A24]" />
+                  <b className="scan-line absolute inset-x-0 top-0 h-0.5 bg-[#F15A24]/80" />
+                </div>
+              </div>
+            )}
+            {camErr && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 px-6 text-center">
+                <p className="mb-4 text-sm font-bold text-white">{camErr}</p>
+                <div className="flex gap-2">
+                  <button onClick={() => { setCamErr(""); setCamOpen(false); setTimeout(() => setCamOpen(true), 50); }} className="rounded-xl bg-white/20 px-5 py-2.5 text-sm font-bold text-white">ลองใหม่</button>
+                  <button onClick={stopCamera} className="rounded-xl bg-[#F15A24] px-5 py-2.5 text-sm font-bold text-white">ปิด</button>
+                </div>
+              </div>
+            )}
+            {scanning && !camErr && (
+              <div className="absolute inset-x-0 bottom-0 bg-black/60 py-3 text-center">
+                <p className="text-xs text-white/70">จ่อ QR ในกรอบสีส้ม</p>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
