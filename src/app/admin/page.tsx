@@ -2,7 +2,9 @@ import { redirect } from "next/navigation";
 import AdminShell from "@/components/admin/AdminShell";
 import Icon, { type IconName } from "@/components/admin/Icon";
 import { db } from "@/lib/db";
+import SurveyDigest from "@/components/admin/SurveyDigest";
 import { getRole } from "@/lib/auth";
+import { getSurvey, type ParticipantExtra } from "@/lib/survey-server";
 
 export const dynamic = "force-dynamic";
 
@@ -23,11 +25,14 @@ export default async function AdminPage() {
   if (!role) redirect("/login?next=/admin");
 
   const sb = db();
-  const [total, walkin, checked, { data: recent }] = await Promise.all([
+  const [total, walkin, checked, { data: recent }, surveyDef, { data: surveyRows }] = await Promise.all([
     count("participants"), count("participants", "source", "walkin"), count("checkins"),
     sb.from("checkins").select("checked_in_at, method, station, participants(name, school, source)")
       .order("checked_in_at", { ascending: false }).limit(8),
+    role === "admin" ? getSurvey() : Promise.resolve(null),
+    role === "admin" ? sb.from("participants").select("extra").not("extra->survey", "is", null).limit(20000) : Promise.resolve({ data: null }),
   ]);
+  const surveyAnswers = (surveyRows ?? []).map((p) => (((p.extra ?? {}) as ParticipantExtra).survey?.answers ?? {}) as Record<string, unknown>);
 
   const pct = total ? Math.round((checked / total) * 100) : 0;
   const pending = Math.max(total - checked, 0);
@@ -64,6 +69,8 @@ export default async function AdminPage() {
           </div>
         ))}
       </div>
+
+      {surveyDef && <SurveyDigest survey={surveyDef} answers={surveyAnswers} checkedIn={checked} />}
 
       <div>
         <section className="card p-5 md:p-6">

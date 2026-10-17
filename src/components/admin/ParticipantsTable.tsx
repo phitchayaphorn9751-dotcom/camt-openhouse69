@@ -15,7 +15,7 @@ const FILTERS = [
   ["all", "ทั้งหมด"], ["out", "ยังไม่มา"], ["in", "เข้างานแล้ว"], ["form", "สมัครล่วงหน้า"], ["walkin", "Walk-in"],
 ] as const;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
-const GRID = "md:grid-cols-[48px_minmax(0,1fr)_110px_190px]";
+const GRID = "md:grid-cols-[48px_minmax(0,1fr)_120px_110px_200px]";
 
 /**
  * รายชื่อผู้เข้าร่วมแบบเช็คชื่อ: ค้นหา/กรอง + ปุ่ม "มา" (เช็คอินแมนนวล) และ "ขาด" (ยกเลิกเช็คอิน เฉพาะแอดมิน)
@@ -96,11 +96,6 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
     setBusyId(null);
   }
 
-  const timeBadge = (r: Row) =>
-    r.checkedInAt
-      ? <span className="rounded-md bg-emerald-100 px-2.5 py-1 text-[0.8125rem] font-bold text-emerald-700">{time(r.checkedInAt)}</span>
-      : <span className="text-muted">-</span>;
-
   const checkedCount = rows.filter((r) => r.checkedInAt).length;
 
   return (
@@ -134,7 +129,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
 
       <div className="card overflow-hidden">
         <div className={`hidden items-center gap-3 border-b border-line bg-[#f8fafc] px-5 py-3 text-[0.8125rem] font-bold text-muted md:grid ${GRID}`}>
-          <span>#</span><span>ชื่อ-สกุล</span><span className="text-center">เวลา</span><span className="text-center">เช็คชื่อ</span>
+          <span>#</span><span>ชื่อ-สกุล</span><span className="text-center">เช็คอิน</span><span className="text-center">ประเมิน</span><span className="text-center">เช็คชื่อ</span>
         </div>
 
         {rows.map((r, i) => {
@@ -143,61 +138,40 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
           return (
             <div
               key={r.id}
-              className={`grid grid-cols-1 gap-2.5 border-b border-line/70 px-4 py-3.5 last:border-b-0 md:items-center md:gap-x-3 md:px-5 ${GRID} ${here ? "bg-emerald-50/70" : ""}`}
+              className={`grid grid-cols-1 gap-2.5 border-b border-line/70 px-4 py-3.5 last:border-b-0 md:items-center md:gap-x-3 md:px-5 ${GRID}`}
             >
               <span className="hidden text-muted md:block">{i + 1}</span>
 
               <div className="min-w-0">
                 <p className="break-words text-[0.9375rem] font-bold leading-snug md:text-base">{r.name}</p>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-md border border-orange-100 bg-orange-50 px-2 py-0.5 text-[0.75rem] font-bold text-orange-600">
-                    {r.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}
-                  </span>
-                  {r.surveyDone && <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[0.75rem] font-bold text-emerald-700">ประเมินแล้ว</span>}
-                  {r.rewardClaimedAt && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[0.75rem] font-bold text-amber-700">
-                      รับของแล้ว {time(r.rewardClaimedAt)}
-                      {canUndo && (
-                        <button onClick={() => unclaim(r)} aria-label="ยกเลิกสถานะรับของ" className="ml-0.5 rounded px-1 text-amber-700/70 hover:bg-amber-100 hover:text-red-600">✕</button>
-                      )}
-                    </span>
-                  )}
-                  {r.slot && (
-                    <span className="rounded-md border border-sky-100 bg-sky-50 px-2 py-0.5 text-[0.75rem] font-bold text-sky-700">
-                      {slotDisplay(r.slot, r.slotKey)}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1 break-words text-[0.8125rem] leading-snug text-muted md:truncate">
-                  {[r.school && (r.province ? `${r.school} (${r.province})` : r.school), r.phone ?? r.email, r.code].filter(Boolean).join(" · ")}
+                {/* มือถือ: สถานะเช็คอิน/ประเมินใต้ชื่อ */}
+                <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[0.8125rem] md:hidden">
+                  <span className={here ? "font-semibold text-ink" : "text-muted"}>{here ? <><b className="text-brand">✓</b> เช็คอิน {time(r.checkedInAt!)}</> : "เช็คอิน: ยังไม่มา"}</span>
+                  <span className={r.surveyDone ? "font-semibold text-ink" : "text-muted"}>{r.surveyDone ? <><b className="text-brand">✓</b> ประเมินแล้ว</> : "ประเมิน: ยังไม่ทำ"}</span>
                 </p>
               </div>
 
-              <div className="hidden justify-center md:flex">{timeBadge(r)}</div>
+              <div className="hidden text-center text-[0.9375rem] md:block">{here ? <span className="font-semibold"><b className="text-brand">✓</b> {time(r.checkedInAt!)}</span> : <span className="text-muted">–</span>}</div>
+              <div className="hidden text-center text-[0.9375rem] md:block">{r.surveyDone ? <b className="text-brand">✓</b> : <span className="text-muted">–</span>}</div>
 
-              <div className="flex items-center gap-2 md:justify-center">
-                {here && <span className="mr-auto md:hidden">{timeBadge(r)}</span>}
-                <div className="ml-auto flex items-center gap-2 md:ml-0">
+              <div className="flex items-center justify-end gap-2 md:justify-center">
+                <button
+                  onClick={() => !here && checkIn(r)} disabled={here || busy}
+                  className={`h-9 min-w-14 rounded-[10px] bg-emerald-500 px-3 text-[0.8125rem] font-bold text-white shadow-sm active:scale-[.97] md:h-10 md:min-w-16 md:px-4 md:text-[0.875rem] ${here ? "cursor-default" : "hover:bg-emerald-600"} ${busy ? "opacity-60" : ""}`}
+                >
+                  มา
+                </button>
+                {canUndo && (
                   <button
-                    onClick={() => !here && checkIn(r)} disabled={here || busy}
-                    className={`h-9 min-w-14 rounded-[10px] bg-emerald-500 px-3 text-[0.8125rem] font-bold text-white shadow-sm active:scale-[.97] md:h-10 md:min-w-16 md:px-4 md:text-[0.875rem] ${here ? "cursor-default" : "hover:bg-emerald-600"} ${busy ? "opacity-60" : ""}`}
+                    onClick={() => undo(r)} disabled={!here || busy}
+                    className="h-9 min-w-14 rounded-[10px] border border-line bg-white px-3 text-[0.8125rem] font-bold text-muted enabled:text-red-600 enabled:hover:bg-red-50 disabled:opacity-50 md:h-10 md:min-w-16 md:px-4 md:text-[0.875rem]"
                   >
-                    มา
+                    ขาด
                   </button>
-                  {canUndo && (
-                    <button
-                      onClick={() => undo(r)} disabled={!here || busy}
-                      className="h-9 min-w-14 rounded-[10px] border border-line bg-white px-3 text-[0.8125rem] font-bold text-muted enabled:text-red-600 enabled:hover:bg-red-50 disabled:opacity-50 md:h-10 md:min-w-16 md:px-4 md:text-[0.875rem]"
-                    >
-                      ขาด
-                    </button>
-                  )}
-                  {canManage && (
-                    <button onClick={() => setSheet(r)} aria-label={`จัดการ ${r.name}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-line bg-white text-muted hover:bg-slate-50 md:h-10 md:w-10">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>
-                    </button>
-                  )}
-                </div>
+                )}
+                <button onClick={() => setSheet(r)} aria-label={`รายละเอียด ${r.name}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-line bg-white text-muted hover:bg-slate-50 md:h-10 md:w-10">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>
+                </button>
               </div>
             </div>
           );
@@ -207,15 +181,40 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
 
       {sheet && (
         <div className="fixed inset-0 z-[90] grid place-items-center bg-slate-900/55 p-4 backdrop-blur-sm" onClick={() => setSheet(null)}>
-          <div className="w-full max-w-xs overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="border-b border-line px-5 py-4 text-center">
-              <p className="truncate text-[1rem] font-extrabold">{sheet.name}</p>
-              <p className="truncate text-[0.75rem] text-muted">{[sheet.school, sheet.code].filter(Boolean).join(" · ")}</p>
+              <p className="break-words text-[1.0625rem] font-extrabold leading-snug">{sheet.name}</p>
+              <p className="mt-0.5 font-mono text-[0.75rem] tracking-widest text-muted">{sheet.code}</p>
             </div>
-            <div className="p-2">
-              <button onClick={() => openEdit(sheet)} className="block w-full rounded-xl px-4 py-3 text-left text-[0.9375rem] font-semibold hover:bg-slate-50">แก้ไขข้อมูล</button>
-              <button onClick={() => remove(sheet)} className="block w-full rounded-xl px-4 py-3 text-left text-[0.9375rem] font-semibold text-red-600 hover:bg-red-50">ลบผู้เข้าร่วม</button>
-              <button onClick={() => setSheet(null)} className="block w-full rounded-xl px-4 py-3 text-left text-[0.9375rem] text-muted hover:bg-slate-50">ยกเลิก</button>
+            <dl className="space-y-2 px-5 py-4 text-[0.875rem]">
+              {([
+                ["โรงเรียน", sheet.school ? (sheet.province ? `${sheet.school} (${sheet.province})` : sheet.school) : ""],
+                ["ระดับชั้น", [sheet.level, sheet.grade].filter(Boolean).join(" ")],
+                ["เบอร์โทร", sheet.phone ?? ""],
+                ["อีเมล", sheet.email ?? ""],
+                ["รอบเยี่ยมชม", sheet.slot ? slotDisplay(sheet.slot, sheet.slotKey) : ""],
+                ["ที่มา", sheet.source === "walkin" ? "Walk-in" : sheet.source === "admin" ? "แอดมินเพิ่ม" : "สมัครล่วงหน้า"],
+                ["เช็คอิน", sheet.checkedInAt ? `${time(sheet.checkedInAt)} น.` : "ยังไม่มา"],
+                ["แบบประเมิน", sheet.surveyDone ? "ทำแล้ว" : "ยังไม่ทำ"],
+                ["รับของที่ระลึก", sheet.rewardClaimedAt ? `รับแล้ว ${time(sheet.rewardClaimedAt)} น.` : "ยังไม่รับ"],
+              ] as const).filter(([, v]) => v).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4">
+                  <dt className="shrink-0 text-muted">{k}</dt>
+                  <dd className="break-words text-right font-semibold">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="border-t border-line p-2">
+              {canManage && (
+                <>
+                  <button onClick={() => openEdit(sheet)} className="block w-full rounded-xl px-4 py-3 text-left text-[0.9375rem] font-semibold hover:bg-slate-50">แก้ไขข้อมูล</button>
+                  {sheet.rewardClaimedAt && (
+                    <button onClick={() => { const r = sheet; setSheet(null); unclaim(r); }} className="block w-full rounded-xl px-4 py-3 text-left text-[0.9375rem] font-semibold text-amber-700 hover:bg-amber-50">ยกเลิกสถานะรับของ</button>
+                  )}
+                  <button onClick={() => remove(sheet)} className="block w-full rounded-xl px-4 py-3 text-left text-[0.9375rem] font-semibold text-red-600 hover:bg-red-50">ลบผู้เข้าร่วม</button>
+                </>
+              )}
+              <button onClick={() => setSheet(null)} className="block w-full rounded-xl px-4 py-3 text-left text-[0.9375rem] text-muted hover:bg-slate-50">ปิด</button>
             </div>
           </div>
         </div>
