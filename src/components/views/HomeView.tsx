@@ -25,7 +25,7 @@ export default async function HomeView({ email, p, survey }: { email: string; p:
         <MissionStepper checkedIn={checkedIn} surveyEnabled={survey.enabled} surveyDone={p.surveyDone} rewardReady={ready} />
         <TicketCard code={p.code} name={p.name} school={p.school} slot={p.slot} checkedInAt={p.checkedInAt} hideQr={ready} />
         {checkedIn && survey.enabled && <SurveyCard done={p.surveyDone} description={survey.description || undefined} />}
-        {ready && <RewardTicket code={p.code} name={p.name} qr={rewardQr} />}
+        {ready && <RewardTicket code={p.code} name={p.name} school={p.school} qr={rewardQr} />}
       </div>
     </ParticipantPage>
   );

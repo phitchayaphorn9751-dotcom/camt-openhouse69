@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/admin/Icon";
 import { dayPeriod } from "@/lib/slot";
+import PopupCard from "@/components/PopupCard";
 import { notify } from "@/lib/toast";
 
 type Res =
@@ -30,6 +31,7 @@ export default function CheckInStation() {
   const [total, setTotal] = useState(0);
   const [split, setSplit] = useState({ morning: 0, afternoon: 0 });
   const busy = useRef(false);
+  const lastScan = useRef<{ v: string; at: number }>({ v: "", at: 0 });
   const codeInput = useRef<HTMLInputElement>(null);
 
   const loadHist = useCallback(async () => {
@@ -54,28 +56,28 @@ export default function CheckInStation() {
     return (await r.json()) as Res;
   }, [router]);
 
-  /** สแกน/กรอกรหัส: แสดงผลเต็มจอ (เขียว/เหลือง/แดง) */
+  /** สแกน/กรอกรหัส: แสดงผลเป็น pop-up กลางจอ (กล้องยังเปิดค้างไว้ สแกนคนถัดไปได้ทันทีเมื่อปิด pop-up) */
   const scanFlow = useCallback(async (body: Record<string, unknown>) => {
     if (busy.current) return;
+    // ป้องกันกล้องยิงซ้ำ QR เดิมรัวๆ
+    const v = JSON.stringify(body);
+    const now = Date.now();
+    if (lastScan.current.v === v && now - lastScan.current.at < 4000) return;
+    lastScan.current = { v, at: now };
     busy.current = true;
     try {
       const j = await post(body);
       if (!j) { busy.current = false; return; }
-      setRes(j); navigator.vibrate?.(80); loadHist();
-      if (j.status === "ok") notify("success", "เช็คอินสำเร็จ", j.name);
-      else if (j.status === "duplicate") notify("warn", "เช็คอินไปแล้ว", j.name);
-      else if (j.status === "invalid") notify("error", "QR Code ไม่ถูกต้อง");
-      else notify("error", "ไม่พบรหัสนี้ในระบบ");
+      setRes(j); navigator.vibrate?.(j.status === "ok" ? 60 : [80, 60, 80]); loadHist();
     } catch {
-      notify("error", "เชื่อมต่อไม่ได้", "ตรวจสอบอินเทอร์เน็ต");
-      setErr("เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ต");
+      notify("error", "เชื่อมต่อไม่ได้", "ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่");
       busy.current = false;
     }
   }, [post, loadHist]);
 
   function next() {
     setRes(null);
-    setTimeout(() => { busy.current = false; codeInput.current?.focus(); }, 300);
+    setTimeout(() => { busy.current = false; if (!camOn) codeInput.current?.focus(); }, 500);
   }
 
   function submitCode(e: React.FormEvent) {
@@ -93,16 +95,25 @@ export default function CheckInStation() {
     let stop: (() => Promise<void>) | undefined;
     let cancelled = false;
     (async () => {
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        setErr("เบราว์เซอร์นี้เปิดกล้องไม่ได้ (ต้องเข้าเว็บผ่าน https) กรุณาใช้ช่องค้นหา/กรอกรหัสแทน");
+        setCamOn(false);
+        return;
+      }
       const { Html5Qrcode } = await import("html5-qrcode");
       if (cancelled) return;
-      const qr = new Html5Qrcode("reader");
+      const qr = new Html5Qrcode("reader", { verbose: false });
       try {
-        await qr.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 240 } },
-          (t) => scanFlow({ payload: t }), () => {});
+        await qr.start({ facingMode: "environment" }, { fps: 12, aspectRatio: 1 }, (t) => scanFlow({ payload: t }), () => {});
         stop = async () => { try { await qr.stop(); qr.clear(); } catch {} };
         if (cancelled) await stop();
-      } catch {
-        setErr("เปิดกล้องไม่ได้ กรุณาอนุญาตการใช้กล้อง หรือใช้ช่องค้นหา/กรอกรหัสแทน");
+      } catch (e) {
+        const n = e instanceof Error ? e.name : String(e);
+        setErr(/NotAllowed|Permission/i.test(n + String(e))
+          ? "ยังไม่ได้อนุญาตให้ใช้กล้อง กรุณากดอนุญาตกล้องในเบราว์เซอร์ แล้วลองใหม่"
+          : /NotFound|Devices/i.test(n + String(e))
+            ? "ไม่พบกล้องในอุปกรณ์นี้ กรุณาใช้ช่องค้นหา/กรอกรหัสแทน"
+            : "เปิดกล้องไม่ได้ กรุณาลองใหม่ หรือใช้ช่องค้นหา/กรอกรหัสแทน");
         setCamOn(false);
       }
     })();
@@ -129,18 +140,15 @@ export default function CheckInStation() {
   async function checkInPerson(p: Person) {
     const j = await post({ participantId: p.id });
     if (!j) return;
-    setToast(j.status === "ok" ? `✓ เช็คอิน ${p.name} แล้ว` : j.status === "duplicate" ? `${p.name} เช็คอินไปแล้ว` : "ทำรายการไม่สำเร็จ");
+    setToast("");
+    if (j.status === "ok") notify("success", "เช็คอินสำเร็จ", p.name);
+    else if (j.status === "duplicate") notify("warn", "เช็คอินไปแล้ว", p.name);
+    else notify("error", "ทำรายการไม่สำเร็จ", p.name);
     // อัปเดตผลค้นหาและประวัติ
     const r = await fetch(`/api/participants?q=${encodeURIComponent(q.trim())}&limit=8`);
     if (r.ok) setFound((await r.json()).rows ?? []);
     loadHist();
   }
-
-  const tone =
-    res?.status === "ok" ? ["bg-green-600", "เช็คอินสำเร็จ"]
-    : res?.status === "duplicate" ? ["bg-amber-500", "เข้างานไปแล้ว"]
-    : res ? ["bg-red-600", res.status === "invalid" ? "QR ไม่ถูกต้อง" : "ไม่พบข้อมูล"]
-    : ["", ""];
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
@@ -189,8 +197,14 @@ export default function CheckInStation() {
         </div>
 
         {camOn ? (
-          <div className="mx-auto max-w-xl pt-6">
-            <div id="reader" className="overflow-hidden rounded-xl bg-black [&_video]:w-full" />
+          <div className="mx-auto max-w-sm pt-6">
+            <div className="scan-view">
+              <div id="reader" />
+              <div className="scan-frame" aria-hidden>
+                <i /><i /><i /><i /><b />
+              </div>
+            </div>
+            <p className="mt-3 text-center text-[14px] text-muted">จัดให้ QR อยู่ในกรอบ ระบบจะสแกนให้อัตโนมัติ</p>
             <button onClick={() => setCamOn(false)} className="btn btn-ghost mt-3 w-full">ปิดกล้อง</button>
           </div>
         ) : (
@@ -260,28 +274,33 @@ export default function CheckInStation() {
       </section>
 
       {res && (
-        <div className={`fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center text-white ${tone[0]}`}>
-          <div className="text-7xl">{res.status === "ok" ? "✓" : res.status === "duplicate" ? "!" : "✕"}</div>
-          <div className="mt-3 text-2xl font-extrabold">{tone[1]}</div>
+        <PopupCard
+          key={res.status + ("code" in res ? res.code : "") + ("at" in res ? res.at : "")}
+          kind={res.status === "ok" ? "success" : res.status === "duplicate" ? "warn" : "error"}
+          title={res.status === "ok" ? "เช็คอินสำเร็จ" : res.status === "duplicate" ? "เช็คอินไปแล้ว" : res.status === "invalid" ? "QR ไม่ถูกต้อง" : "ไม่พบข้อมูล"}
+          text={"name" in res ? undefined : res.status === "invalid" ? "QR นี้ไม่ใช่ตั๋วของงาน หรือถูกแก้ไข" : "ไม่พบรหัสนี้ในระบบ"}
+          okLabel="สแกนคนถัดไป" autoCloseMs={res.status === "ok" ? 3000 : 5000} onClose={next}
+        >
           {"name" in res && (
-            <>
-              <div className="mt-6 text-4xl font-extrabold leading-tight">{res.name}</div>
-              {res.school && <div className="mt-1 text-lg opacity-90">{res.school}</div>}
-              <div className="mt-3 rounded-full bg-white/25 px-5 py-1.5 text-lg font-extrabold">
-                {dayPeriod(res.at) === "เช้า" ? "☀️ เช็คอินช่วงเช้า" : "🌇 เช็คอินช่วงบ่าย"}
+            <div style={{ marginTop: 10 }}>
+              <p style={{ margin: 0, fontSize: 24, fontWeight: 800, lineHeight: 1.25 }}>{res.name}</p>
+              {res.school && <p style={{ margin: "4px 0 0", fontSize: 14, color: "#64708a" }}>{res.school}</p>}
+              <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
+                <span style={{ borderRadius: 99, background: "#fff3ec", color: "#e8501a", padding: "4px 12px", fontSize: 13, fontWeight: 700 }}>
+                  {dayPeriod(res.at) === "เช้า" ? "☀️ เช็คอินช่วงเช้า" : "🌇 เช็คอินช่วงบ่าย"}
+                </span>
+                {res.source === "walkin" && <span style={{ borderRadius: 99, background: "#e0f2fe", color: "#0369a1", padding: "4px 12px", fontSize: 13, fontWeight: 700 }}>Walk-in</span>}
               </div>
               {res.slotKey && res.slotKey.slice(0, 10) !== todayBkk() && (
-                <div className="mt-2 rounded-lg bg-black/25 px-4 py-1.5 text-sm font-bold">⚠ ลงทะเบียนไว้คนละวัน (รอบวันที่ {res.slotKey.slice(8, 10)}/{res.slotKey.slice(5, 7)})</div>
+                <p style={{ margin: "10px 0 0", borderRadius: 10, background: "#fef3c7", color: "#92400e", padding: "6px 10px", fontSize: 13, fontWeight: 700 }}>
+                  ⚠ ลงทะเบียนไว้คนละวัน (รอบวันที่ {res.slotKey.slice(8, 10)}/{res.slotKey.slice(5, 7)})
+                </p>
               )}
-              <div className="mt-2 font-mono tracking-wider opacity-90">{res.code}</div>
-              {res.status === "duplicate" && <div className="mt-3 text-lg">เช็คอินไปแล้วเมื่อ {time(res.at)} น.</div>}
-              {res.source === "walkin" && <div className="mt-3 rounded-full bg-white/25 px-4 py-1 text-sm font-bold">Walk-in</div>}
-            </>
+              <p style={{ margin: "10px 0 0", fontFamily: "ui-monospace, monospace", letterSpacing: ".15em", color: "#64708a", fontSize: 13 }}>{res.code}</p>
+              {res.status === "duplicate" && <p style={{ margin: "6px 0 0", fontSize: 14, fontWeight: 600, color: "#92400e" }}>เช็คอินไปแล้วเมื่อ {time(res.at)} น.</p>}
+            </div>
           )}
-          <button onClick={next} className="mt-10 min-h-14 rounded-xl bg-white px-10 text-lg font-extrabold text-ink">
-            สแกนคนถัดไป
-          </button>
-        </div>
+        </PopupCard>
       )}
     </div>
   );

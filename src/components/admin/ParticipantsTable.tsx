@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { slotDisplay } from "@/lib/slot";
-import { notify } from "@/lib/toast";
+import { confirmDialog, notify } from "@/lib/toast";
 
 type Row = {
   id: string; code: string; name: string; email: string | null; phone: string | null;
@@ -57,7 +57,7 @@ export default function ParticipantsTable({ loginNext, canUndo }: { loginNext: s
   }
 
   async function undo(r: Row) {
-    if (busyId || !confirm(`ยกเลิกการเช็คอินของ ${r.name} ?`)) return;
+    if (busyId || !(await confirmDialog("ยกเลิกการเช็คอิน?", r.name, { okLabel: "ยกเลิกเช็คอิน", danger: true }))) return;
     setBusyId(r.id);
     const res = await fetch("/api/checkin", { method: "DELETE", body: JSON.stringify({ participantId: r.id }) });
     setMsg(res.ok ? `ยกเลิกการเช็คอินของ ${r.name} แล้ว` : "ยกเลิกไม่สำเร็จ");

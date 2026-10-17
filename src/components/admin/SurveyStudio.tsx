@@ -4,7 +4,7 @@ import SurveyForm from "@/components/SurveyForm";
 import { QUESTION_TYPES, TYPE_LABEL, type Question, type QuestionType, type Survey } from "@/lib/survey";
 import { Mark, TypeHint } from "@/components/Mark";
 import Icon from "./Icon";
-import { notify } from "@/lib/toast";
+import { confirmDialog, notify } from "@/lib/toast";
 
 const newId = () => `q_${Math.random().toString(36).slice(2, 8)}`;
 const needsOptions = (t: QuestionType) => t === "single" || t === "multi";
@@ -93,8 +93,8 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
     });
   }
 
-  function remove(id: string) {
-    if (!confirm("ลบคำถามข้อนี้?")) return;
+  async function remove(id: string) {
+    if (!(await confirmDialog("ลบคำถามข้อนี้?", "คำถามและตัวเลือกของข้อนี้จะหายไป", { okLabel: "ลบ", danger: true }))) return;
     setS((cur) => ({ ...cur, questions: cur.questions.filter((q) => q.id !== id) }));
     setActive(null);
     notify("info", "ลบคำถามแล้ว", "กด “บันทึก” เพื่อยืนยันการเปลี่ยนแปลง");

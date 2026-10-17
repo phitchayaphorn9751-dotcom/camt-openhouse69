@@ -1,56 +1,52 @@
 "use client";
-import { useEffect, useState } from "react";
-import { TOAST_EVENT, type ToastDetail, type ToastKind } from "@/lib/toast";
+import { useCallback, useEffect, useRef, useState } from "react";
+import PopupCard from "@/components/PopupCard";
+import { CONFIRM_EVENT, TOAST_EVENT, type ConfirmDetail, type ToastDetail } from "@/lib/toast";
 
-type Item = ToastDetail & { id: number };
+type Item = { id: number } & (({ type: "notify" } & ToastDetail) | ({ type: "confirm" } & ConfirmDetail));
 
-const STYLE: Record<ToastKind, { bar: string; bg: string; icon: string }> = {
-  success: { bar: "#16a34a", bg: "#dcfce7", icon: "✓" },
-  error: { bar: "#dc2626", bg: "#fee2e2", icon: "✕" },
-  warn: { bar: "#d97706", bg: "#fef3c7", icon: "!" },
-  info: { bar: "#2563eb", bg: "#dbeafe", icon: "i" },
-};
-
-/** กล่อง pop-up แจ้งเตือนด้านบนจอ หายเองใน ~4 วินาที แตะเพื่อปิด */
+/** ตัวแสดง pop-up กลางจอของทั้งแอป: คิวทีละใบ (แจ้งผลปิดเองเมื่อสำเร็จ / ยืนยันต้องกดเลือก) */
 export default function Toaster() {
-  const [items, setItems] = useState<Item[]>([]);
+  const [queue, setQueue] = useState<Item[]>([]);
+  const seq = useRef(0);
 
   useEffect(() => {
-    let n = 0;
-    const on = (e: Event) => {
-      const d = (e as CustomEvent<ToastDetail>).detail;
-      const id = ++n;
-      setItems((cur) => [...cur.slice(-2), { ...d, id }]);
-      setTimeout(() => setItems((cur) => cur.filter((x) => x.id !== id)), d.kind === "error" ? 6000 : 4000);
-    };
-    window.addEventListener(TOAST_EVENT, on);
-    return () => window.removeEventListener(TOAST_EVENT, on);
+    const onNotify = (e: Event) => setQueue((q) => [...q, { id: ++seq.current, type: "notify", ...(e as CustomEvent<ToastDetail>).detail }]);
+    const onConfirm = (e: Event) => setQueue((q) => [...q, { id: ++seq.current, type: "confirm", ...(e as CustomEvent<ConfirmDetail>).detail }]);
+    window.addEventListener(TOAST_EVENT, onNotify);
+    window.addEventListener(CONFIRM_EVENT, onConfirm);
+    return () => { window.removeEventListener(TOAST_EVENT, onNotify); window.removeEventListener(CONFIRM_EVENT, onConfirm); };
   }, []);
 
+  const cur = queue[0];
+  const close = useCallback((ok = false) => {
+    setQueue((q) => {
+      const first = q[0];
+      if (first?.type === "confirm") first.resolve(ok);
+      return q.slice(1);
+    });
+  }, []);
+
+  if (!cur) return null;
+  const key = cur.id;
+
+  if (cur.type === "confirm") {
+    return (
+      <PopupCard
+        key={key} kind={cur.danger ? "warn" : "info"} title={cur.title} text={cur.text} onClose={() => close(false)}
+        actions={
+          <>
+            <button onClick={() => close(false)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: "1px solid #e3e8f0", background: "#fff", color: "#1e2a44", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>ยกเลิก</button>
+            <button onClick={() => close(true)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: cur.danger ? "#dc2626" : "#f15a24", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>{cur.okLabel}</button>
+          </>
+        }
+      />
+    );
+  }
   return (
-    <div
-      aria-live="polite"
-      style={{ position: "fixed", left: 0, right: 0, top: "calc(12px + env(safe-area-inset-top))", zIndex: 100, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "0 12px", pointerEvents: "none" }}
-    >
-      {items.map((t) => {
-        const s = STYLE[t.kind];
-        return (
-          <button
-            key={t.id} type="button" role="alert" onClick={() => setItems((cur) => cur.filter((x) => x.id !== t.id))}
-            style={{
-              pointerEvents: "auto", width: "100%", maxWidth: 420, display: "flex", alignItems: "center", gap: 12, textAlign: "left",
-              padding: "12px 16px", borderRadius: 16, background: "#fff", border: 0, borderLeft: `5px solid ${s.bar}`,
-              boxShadow: "0 12px 32px rgba(30,42,68,.25)", animation: "toast-in .22s ease-out", cursor: "pointer", color: "#1e2a44",
-            }}
-          >
-            <span style={{ flex: "none", width: 30, height: 30, borderRadius: 99, background: s.bg, color: s.bar, display: "grid", placeItems: "center", fontWeight: 800, fontSize: 16 }}>{s.icon}</span>
-            <span style={{ minWidth: 0 }}>
-              <span style={{ display: "block", fontWeight: 700, fontSize: 15, lineHeight: 1.3 }}>{t.title}</span>
-              {t.text && <span style={{ display: "block", fontSize: 13, color: "#64708a", marginTop: 2, lineHeight: 1.35 }}>{t.text}</span>}
-            </span>
-          </button>
-        );
-      })}
-    </div>
+    <PopupCard
+      key={key} kind={cur.kind} title={cur.title} text={cur.text} onClose={() => close()}
+      autoCloseMs={cur.kind === "success" || cur.kind === "info" ? 2600 : undefined}
+    />
   );
 }

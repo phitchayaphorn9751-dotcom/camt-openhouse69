@@ -175,10 +175,10 @@ html, body { overflow-x: clip; }
 @keyframes shine { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(120%); } }
 @media (prefers-reduced-motion: reduce) { .reward-shine::after { animation: none; } }
 
-@keyframes toast-in {
-  from { opacity: 0; transform: translateY(-12px) scale(.97); }
-  to { opacity: 1; transform: none; }
-}
+@keyframes pop-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(16px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes pop-draw { to { stroke-dashoffset: 0; } }
+@keyframes pop-bar { from { width: 100%; } to { width: 0; } }
 
 /* ---------- แอปผู้เข้าร่วม: พื้นหลังไล่สีส้มอบอุ่นของ CAMT ---------- */
 .pp { background: linear-gradient(160deg, #E87A24, #C85A17); color: #fff; }
@@ -186,3 +186,16 @@ html, body { overflow-x: clip; }
 .pp-decor::before, .pp-decor::after { content: ""; position: absolute; border-radius: 9999px; border: 28px solid rgb(255 255 255 / .07); }
 .pp-decor::before { width: 340px; height: 340px; right: -150px; top: -90px; }
 .pp-decor::after { width: 280px; height: 280px; left: -140px; bottom: 80px; }
+
+/* ---------- หน้าจอกล้องสแกนจุดเช็คอิน ---------- */
+.scan-view { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 24px; background: #0b1020; box-shadow: 0 10px 30px rgb(15 23 42 / .25); }
+.scan-view #reader { position: absolute; inset: 0; border: 0 !important; }
+.scan-view #reader video { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover; }
+.scan-frame { position: absolute; inset: 14%; pointer-events: none; border-radius: 18px; box-shadow: 0 0 0 999px rgb(8 12 24 / .5); }
+.scan-frame i { position: absolute; width: 34px; height: 34px; border: 0 solid #ff7a3d; }
+.scan-frame i:nth-child(1) { top: -3px; left: -3px; border-top-width: 5px; border-left-width: 5px; border-top-left-radius: 14px; }
+.scan-frame i:nth-child(2) { top: -3px; right: -3px; border-top-width: 5px; border-right-width: 5px; border-top-right-radius: 14px; }
+.scan-frame i:nth-child(3) { bottom: -3px; left: -3px; border-bottom-width: 5px; border-left-width: 5px; border-bottom-left-radius: 14px; }
+.scan-frame i:nth-child(4) { bottom: -3px; right: -3px; border-bottom-width: 5px; border-right-width: 5px; border-bottom-right-radius: 14px; }
+.scan-frame b { position: absolute; left: 8%; right: 8%; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, #ff7a3d, transparent); box-shadow: 0 0 14px #ff7a3d; animation: scan-line 2.2s ease-in-out infinite; }
+@keyframes scan-line { 0%, 100% { top: 6%; } 50% { top: 92%; } }
