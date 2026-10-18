@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getMailTemplate } from "@/lib/mail-template";
 import { defaultVariant, mailConfigured, mailSender, QR_CID, sendMail, siteUrl, ticketEmail, ticketQrPng } from "@/lib/mail";
 import { slotDisplay } from "@/lib/slot";
 
@@ -55,11 +56,12 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
   const { mode, id, to, after, walkin, variant: chosen = "auto" } = parsed.data;
   const variant = chosen === "auto" ? defaultVariant() : chosen;
+  const tpl = await getMailTemplate();
 
   if (mode === "test") {
     if (!to) return NextResponse.json({ error: "กรุณาระบุอีเมลที่จะส่งทดสอบ" }, { status: 400 });
     try {
-      const mail = ticketEmail({ name: "ผู้ทดสอบระบบ", email: to, code: "NXT-TEST00", slot: "12 พ.ย. 2569 · 11:00 น." }, undefined, variant);
+      const mail = ticketEmail({ name: "ผู้ทดสอบระบบ", email: to, code: "NXT-TEST00", slot: "12 พ.ย. 2569 · 11:00 น." }, undefined, variant, tpl);
       await sendMail({
         to, ...mail,
         subject: chosen === "auto" ? mail.subject : `${mail.subject} [ทดสอบ: ${variant === "full" ? "มีลิงก์" : variant === "nolink" ? "ไม่มีลิงก์" : "ข้อความล้วน"}]`,
@@ -96,7 +98,7 @@ export async function POST(req: Request) {
     try {
       await sendMail({
         to: p.email!,
-        ...ticketEmail({ name: p.name, email: p.email!, code: p.code, slot: extra.slot ? slotDisplay(extra.slot, extra.slotKey) : null }),
+        ...ticketEmail({ name: p.name, email: p.email!, code: p.code, slot: extra.slot ? slotDisplay(extra.slot, extra.slotKey) : null }, undefined, undefined, tpl),
         attachments: [{ filename: `ticket-${p.code}.png`, content: await ticketQrPng(p.code), cid: QR_CID, contentType: "image/png", contentDisposition: "inline" }],
       });
       const next = { ...extra, mail: { sentAt: new Date().toISOString(), count: (extra.mail?.count ?? 0) + 1 } } as Extra;
