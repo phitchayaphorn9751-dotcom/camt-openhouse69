@@ -17,7 +17,7 @@ function buildRows(f: Flow): Row[] {
   if (f.surveyEnabled) {
     rows.push({
       key: "survey", title: "ทำแบบประเมิน", done: f.surveyDone, locked: !f.checkedIn,
-      sub: f.surveyDone ? "ขอบคุณที่ทำแบบประเมิน" : f.checkedIn ? "ทำเพื่อรับตั๋วของรางวัล" : "เช็คอินก่อนจึงจะทำได้",
+      sub: f.surveyDone ? "ขอบคุณที่ทำแบบประเมิน" : f.checkedIn ? "เพื่อรับสิทธิ์ลุ้นของรางวัล" : "เช็คอินก่อนจึงจะทำได้",
     });
   }
   rows.push({
@@ -99,10 +99,9 @@ export default function PassAccordion({
             style={{ background: "linear-gradient(135deg,#f15a24,#f59e0b)", boxShadow: "0 10px 24px rgba(241,90,36,.35)" }}
           >
             <span className="block text-[1.75rem] leading-none">📝</span>
-            <span className="mt-2 block text-[1.125rem] font-extrabold leading-snug">กดทำแบบประเมิน</span>
-            <span className="block text-[0.875rem] font-semibold text-white/90">(เพื่อรับตั๋วของรางวัล)</span>
+            <span className="mt-2 block text-[1.125rem] font-extrabold leading-snug">เริ่มทำแบบประเมิน</span>
           </Link>
-          <p className="mt-3 text-[0.8125rem] leading-snug text-muted">ทำหลังเยี่ยมชมงานเสร็จ ทำที่นี่ได้เลย หรือสแกน QR แบบประเมินที่หน้างาน</p>
+          <p className="mt-3 text-[0.8125rem] leading-snug text-muted">โปรดทำหลังเยี่ยมชมงานเรียบร้อยแล้ว</p>
         </div>
       );
     }

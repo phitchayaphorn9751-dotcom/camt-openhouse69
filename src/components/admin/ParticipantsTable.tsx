@@ -12,7 +12,7 @@ type Row = {
 };
 type Slot = { key: string; label: string; count: number };
 const FILTERS = [
-  ["all", "ทั้งหมด"], ["out", "ยังไม่มา"], ["in", "เข้างานแล้ว"], ["form", "สมัครล่วงหน้า"], ["walkin", "Walk-in"],
+  ["all", "ทั้งหมด"], ["out", "ขาด"], ["in", "เข้างานแล้ว"], ["form", "สมัครล่วงหน้า"], ["walkin", "Walk-in"],
 ] as const;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 const GRID = "md:grid-cols-[48px_minmax(0,1.2fr)_minmax(0,1fr)_96px_96px_200px]";
@@ -161,13 +161,13 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
                 {/* มือถือ: โรงเรียน + สถานะเช็คอิน/ประเมินใต้ชื่อ */}
                 {r.school && <p className="mt-0.5 break-words text-[0.8125rem] leading-snug text-muted md:hidden">{r.school}</p>}
                 <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[0.8125rem] md:hidden">
-                  <span className={here ? "font-semibold text-ink" : "text-muted"}>{here ? <><b className="text-brand">✓</b> เช็คอินแล้ว</> : "เช็คอิน: ยังไม่มา"}</span>
+                  <span className={here ? "font-semibold text-ink" : "text-muted"}>{here ? <><b className="text-brand">✓</b> เช็คอินแล้ว</> : <b className="text-red-600">ขาด</b>}</span>
                   <span className={r.surveyDone ? "font-semibold text-ink" : "text-muted"}>{r.surveyDone ? <><b className="text-brand">✓</b> ประเมินแล้ว</> : "ประเมิน: ยังไม่ทำ"}</span>
                 </p>
               </div>
 
               <div className="hidden min-w-0 truncate text-[0.875rem] text-muted md:block">{r.school ?? "–"}</div>
-              <div className="hidden text-center text-[0.9375rem] md:block">{here ? <b className="text-brand">✓</b> : <span className="text-muted">–</span>}</div>
+              <div className="hidden text-center text-[0.9375rem] md:block">{here ? <b className="text-brand">✓</b> : <b className="text-red-600">ขาด</b>}</div>
               <div className="hidden text-center text-[0.9375rem] md:block">{r.surveyDone ? <b className="text-brand">✓</b> : <span className="text-muted">–</span>}</div>
 
               <div className="flex items-center justify-end gap-2 md:justify-center">
@@ -210,7 +210,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
                 ["อีเมล", sheet.email ?? ""],
                 ["รอบเยี่ยมชม", sheet.slot ? slotDisplay(sheet.slot, sheet.slotKey) : ""],
                 ["ที่มา", sheet.source === "walkin" ? "Walk-in" : sheet.source === "admin" ? "แอดมินเพิ่ม" : "สมัครล่วงหน้า"],
-                ["เช็คอิน", sheet.checkedInAt ? `${time(sheet.checkedInAt)} น.` : "ยังไม่มา"],
+                ["เช็คอิน", sheet.checkedInAt ? `${time(sheet.checkedInAt)} น.` : "ขาด"],
                 ["แบบประเมิน", sheet.surveyDone ? "ทำแล้ว" : "ยังไม่ทำ"],
                 ["รับของที่ระลึก", sheet.rewardClaimedAt ? `รับแล้ว ${time(sheet.rewardClaimedAt)} น.` : "ยังไม่รับ"],
                 ["อีเมลตั๋ว", sheet.email && sheet.source !== "walkin" ? (sheet.mailSentAt ? `ส่งแล้ว ${new Date(sheet.mailSentAt).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" })}` : "ยังไม่ส่ง") : ""],
