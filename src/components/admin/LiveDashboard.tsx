@@ -1,0 +1,119 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import Icon, { type IconName } from "@/components/admin/Icon";
+import type { DashboardStats } from "@/lib/stats";
+
+const POLL_MS = 5000; // ดึงตัวเลขใหม่ทุก 5 วินาที (เฉพาะตอนเปิดหน้านี้อยู่)
+const DIGEST_MS = 30000; // สรุปแบบประเมินด้านล่างรีเฟรชทุก 30 วินาที
+const n = (v: number) => v.toLocaleString("th-TH");
+const pct = (a: number, b: number) => (b ? Math.min(100, Math.round((a / b) * 100)) : 0);
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Bangkok" });
+
+type Card = { key: keyof Pick<DashboardStats, "registered" | "checkedIn" | "surveyDone" | "rewardClaimed">; label: string; icon: IconName; grad: string; bar: string; hint: string; pct: number };
+
+/**
+ * Dashboard แบบสด: ลงทะเบียน / เข้างาน / ตอบแบบประเมิน / รับรางวัล
+ * เลขเปลี่ยนเองโดยไม่ต้องรีเฟรช เลขที่เพิ่มขึ้นจะกระพริบสั้นๆ
+ */
+export default function LiveDashboard({ initial, refreshDigest }: { initial: DashboardStats; refreshDigest: boolean }) {
+  const router = useRouter();
+  const [s, setS] = useState(initial);
+  const [bump, setBump] = useState<string[]>([]);
+  const [online, setOnline] = useState(true);
+  const cur = useRef(initial);
+
+  const poll = useCallback(async () => {
+    if (document.visibilityState !== "visible") return;
+    try {
+      const r = await fetch("/api/admin/stats", { cache: "no-store" });
+      if (r.status === 401) { router.replace("/login?next=/admin"); return; }
+      if (!r.ok) throw new Error("bad");
+      const next: DashboardStats = await r.json();
+      const up = (["registered", "checkedIn", "surveyDone", "rewardClaimed"] as const).filter((k) => next[k] > cur.current[k]);
+      cur.current = next;
+      setS(next); setOnline(true);
+      if (up.length) { setBump(up); setTimeout(() => setBump([]), 1300); }
+    } catch { setOnline(false); }
+  }, [router]);
+
+  useEffect(() => {
+    const t = setInterval(poll, POLL_MS);
+    const onVis = () => { if (document.visibilityState === "visible") poll(); };
+    document.addEventListener("visibilitychange", onVis);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    poll();
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
+  }, [poll]);
+
+  useEffect(() => {
+    if (!refreshDigest) return;
+    const t = setInterval(() => { if (document.visibilityState === "visible") router.refresh(); }, DIGEST_MS);
+    return () => clearInterval(t);
+  }, [refreshDigest, router]);
+
+  const advance = Math.max(s.registered - s.walkin, 0);
+  const rewardBase = s.surveyEnabled ? s.surveyDone : s.checkedIn;
+  const cards: Card[] = [
+    { key: "registered", label: "ลงทะเบียนทั้งหมด", icon: "users", grad: "from-sky-50 to-sky-100/60 border-sky-200 text-sky-800", bar: "#0ea5e9", hint: `สมัครล่วงหน้า ${n(advance)} · Walk-in ${n(s.walkin)}`, pct: 100 },
+    { key: "checkedIn", label: "เข้างานแล้ว", icon: "check", grad: "from-emerald-50 to-emerald-100/60 border-emerald-200 text-emerald-800", bar: "#10b981", hint: `${pct(s.checkedIn, s.registered)}% ของผู้ลงทะเบียน · ยังไม่มา ${n(Math.max(s.registered - s.checkedIn, 0))}`, pct: pct(s.checkedIn, s.registered) },
+    { key: "surveyDone", label: "ตอบแบบประเมินแล้ว", icon: "clipboard", grad: "from-violet-50 to-violet-100/60 border-violet-200 text-violet-800", bar: "#8b5cf6", hint: `${pct(s.surveyDone, s.checkedIn)}% ของผู้เข้างาน`, pct: pct(s.surveyDone, s.checkedIn) },
+    { key: "rewardClaimed", label: "รับรางวัลแล้ว", icon: "gift", grad: "from-amber-50 to-orange-100/70 border-amber-200 text-amber-800", bar: "#f59e0b", hint: `${pct(s.rewardClaimed, rewardBase)}% ของผู้ ${s.surveyEnabled ? "ตอบแบบประเมิน" : "เข้างาน"}`, pct: pct(s.rewardClaimed, rewardBase) },
+  ];
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3 text-[0.8125rem]">
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-bold ${online ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-600"}`}>
+          <span className={`h-2 w-2 rounded-full ${online ? "animate-pulse bg-emerald-500" : "bg-red-500"}`} /> {online ? "Live" : "เชื่อมต่อไม่ได้"}
+        </span>
+        <span className="text-muted">อัปเดตล่าสุด {clock(s.at)} (อัตโนมัติทุก {POLL_MS / 1000} วินาที)</span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4 lg:gap-4">
+        {cards.map((c) => (
+          <div key={c.key} className={`relative min-w-0 overflow-hidden rounded-2xl border bg-gradient-to-br p-3.5 sm:p-4 md:p-5 ${c.grad} ${bump.includes(c.key) ? "stat-flash" : ""}`}>
+            <div className="text-[0.8125rem] font-bold leading-tight sm:text-[0.875rem]">{c.label}</div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-[2rem] font-extrabold leading-none tabular-nums sm:text-4xl">{n(s[c.key])}</span>
+              <span className="text-[0.8125rem] font-semibold opacity-70">คน</span>
+            </div>
+            {c.key !== "registered" && (
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/70">
+                <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(c.pct, c.pct ? 3 : 0)}%`, background: c.bar }} />
+              </div>
+            )}
+            <div className="mt-2 text-[0.8125rem] leading-snug opacity-80">{c.hint}</div>
+            <Icon name={c.icon} size={64} className="absolute -bottom-2 right-3 hidden opacity-[.1] sm:block" />
+          </div>
+        ))}
+      </div>
+
+      <section className="card p-5 md:p-6">
+        <h2 className="font-bold">เช็คอินล่าสุด</h2>
+        {s.recent.length === 0 ? (
+          <p className="py-8 text-center text-muted">ยังไม่มีผู้เช็คอิน</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-line">
+            {s.recent.map((r, i) => {
+              const p = Array.isArray(r.participants) ? r.participants[0] : r.participants;
+              return (
+                <li key={`${r.checked_in_at}-${i}`} className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold">{p?.name ?? "-"}</div>
+                    <div className="truncate text-[0.8125rem] text-muted">{p?.school ?? "-"}{r.station ? ` · ${r.station}` : ""}</div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="text-[0.875rem] font-semibold">{timeOf(r.checked_in_at)} น.</div>
+                    <div className="text-[0.8125rem] text-muted">{p?.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}{r.method === "manual" ? " · แมนนวล" : ""}</div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}

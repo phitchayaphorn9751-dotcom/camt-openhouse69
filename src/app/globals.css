@@ -249,3 +249,7 @@ html { font-size: clamp(15px, 3.8vw, 16px); }
 @media (max-width: 767px) {
   .field, select.field, textarea.field { font-size: 16px; }
 }
+
+/* การ์ดตัวเลขกระพริบเมื่อมีค่าเพิ่มขึ้น */
+.stat-flash { animation: stat-flash 1.2s ease-out 1; }
+@keyframes stat-flash { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgb(241 90 36 / .5); } 25% { transform: scale(1.03); box-shadow: 0 0 0 8px rgb(241 90 36 / 0); } 100% { transform: scale(1); } }
