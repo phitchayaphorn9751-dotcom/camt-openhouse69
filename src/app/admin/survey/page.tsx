@@ -14,9 +14,10 @@ export default async function AdminSurveyPage() {
   const role = await getRole();
   if (role !== "admin") redirect("/login?next=/admin/survey");
 
-  const sb = db();
-  const survey = await getSurvey();
-  const { data: done } = await sb.from("participants").select("name, school, extra").not("extra->survey", "is", null).limit(20000);
+  const [survey, { data: done }] = await Promise.all([
+    getSurvey(),
+    db().from("participants").select("name, school, extra").not("extra->survey", "is", null).limit(20000),
+  ]);
   const rows: Resp[] = (done ?? [])
     .map((p) => {
       const sv = ((p.extra ?? {}) as ParticipantExtra).survey;

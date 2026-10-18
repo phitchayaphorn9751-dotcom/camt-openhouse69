@@ -34,13 +34,13 @@ export default function MailPanel() {
 
   const load = useCallback(async () => {
     const w = walkin ? "&walkin=1" : "";
-    const r = await fetch(`/api/admin/mail?x=1${w}`);
+    // ดึงพร้อมกันทั้งหมด ไม่รอทีละอัน
+    const [r, l, pv, tp] = await Promise.all([
+      fetch(`/api/admin/mail?x=1${w}`), fetch(`/api/admin/mail?list=1${w}`), fetch("/api/admin/mail/preview"), fetch("/api/admin/mail/template"),
+    ]);
     if (r.ok) setSt(await r.json());
-    const l = await fetch(`/api/admin/mail?list=1${w}`);
     if (l.ok) setList((await l.json()).items);
-    const pv = await fetch("/api/admin/mail/preview");
     if (pv.ok) setPreview(await pv.json());
-    const tp = await fetch("/api/admin/mail/template");
     if (tp.ok) { const j = await tp.json(); setTpl(j.template); setDefaults(j.defaults); }
   }, [walkin]);
   useEffect(() => { // eslint-disable-next-line react-hooks/set-state-in-effect

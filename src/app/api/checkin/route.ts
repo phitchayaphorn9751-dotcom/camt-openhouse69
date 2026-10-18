@@ -33,16 +33,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "bad request" }, { status: 400 });
   }
 
-  const { data: p } = await query.maybeSingle();
+  // เช็คอินจากรายชื่อ (รู้ id อยู่แล้ว): ค้นข้อมูลกับบันทึกเช็คอินพร้อมกัน ประหยัดไปหนึ่งรอบ
+  const byId = typeof body.participantId === "string" ? (body.participantId as string) : null;
+  const insertFor = (pid: string) => sb.from("checkins").insert({ participant_id: pid, station, staff: role, method }).select("checked_in_at").single();
+  const [{ data: p }, early] = await Promise.all([query.maybeSingle(), byId ? insertFor(byId) : Promise.resolve(null)]);
   if (!p) return NextResponse.json<Result>({ status: "notfound" });
 
   const x = (p.extra ?? {}) as { slot?: string; slotKey?: string };
   const info = { name: p.name, code: p.code, school: p.school, source: p.source, slot: x.slot ?? null, slotKey: x.slotKey ?? null };
-  const { data: ins, error } = await sb
-    .from("checkins")
-    .insert({ participant_id: p.id, station, staff: role, method })
-    .select("checked_in_at")
-    .single();
+  const { data: ins, error } = early ?? (await insertFor(p.id));
 
   if (!error) return NextResponse.json<Result>({ status: "ok", ...info, at: ins.checked_in_at });
 

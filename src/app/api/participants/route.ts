@@ -28,7 +28,9 @@ export async function GET(req: Request) {
   if (filter === "form" || filter === "walkin") query = query.eq("source", filter);
   if (slot) query = query.eq("extra->>slotKey", slot);
 
-  const { data, error } = await query;
+  // รายการรอบเวลา (ทุกคน) ดึงพร้อมกับรายชื่อ ไม่รอกัน
+  const slotsQuery = wantSlots ? sb.from("participants").select("extra").limit(20000) : null;
+  const [{ data, error }, slotsRes] = await Promise.all([query, slotsQuery ?? Promise.resolve({ data: null })]);
   if (error) return NextResponse.json({ error: "query failed" }, { status: 500 });
 
   let rows = (data ?? []).map((r) => {
@@ -44,7 +46,7 @@ export async function GET(req: Request) {
 
   let slots: { key: string; label: string; count: number }[] | undefined;
   if (wantSlots) {
-    const { data: all } = await sb.from("participants").select("extra").limit(20000);
+    const all = slotsRes.data;
     const m = new Map<string, { label: string; count: number }>();
     for (const p of all ?? []) {
       const x = (p.extra ?? {}) as Extra;

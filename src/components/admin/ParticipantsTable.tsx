@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { slotDisplay } from "@/lib/slot";
 import ParticipantEditor, { EMPTY_EDITOR, type EditorData } from "@/components/admin/ParticipantEditor";
@@ -31,16 +31,17 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const slotsLoaded = useRef(false);
   const [editor, setEditor] = useState<EditorData | null>(null);
   const [sheet, setSheet] = useState<Row | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const r = await fetch(`/api/participants?q=${encodeURIComponent(q)}&filter=${filter}&slot=${encodeURIComponent(slot)}&slots=1&limit=1000`);
+    const r = await fetch(`/api/participants?q=${encodeURIComponent(q)}&filter=${filter}&slot=${encodeURIComponent(slot)}${slotsLoaded.current ? "" : "&slots=1"}&limit=1000`);
     if (r.status === 401) { router.replace(`/login?next=${loginNext}`); return; }
     const j = await r.json();
     setRows(j.rows ?? []);
-    setSlots(j.slots ?? []);
+    if (j.slots) { setSlots(j.slots); slotsLoaded.current = true; }
     setLoading(false);
   }, [q, filter, slot, router, loginNext]);
 

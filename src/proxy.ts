@@ -18,7 +18,8 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
-  await supabase.auth.getUser();
+  // getClaims ตรวจ JWT ในเครื่อง (ไม่เรียกเครือข่ายทุกหน้า) และต่ออายุเซสชันเองเมื่อใกล้หมดอายุ
+  await supabase.auth.getClaims();
   return response;
 }
 
