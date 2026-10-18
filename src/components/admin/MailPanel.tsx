@@ -17,14 +17,16 @@ export default function MailPanel() {
   const [showList, setShowList] = useState(false);
   const [filter, setFilter] = useState<"all" | "sent" | "pending" | "failed">("all");
   const [more, setMore] = useState(50);
+  const [walkin, setWalkin] = useState(false);
   const [preview, setPreview] = useState<{ subject: string; html: string; to: string; forName: string; real: boolean } | null>(null);
 
   const load = useCallback(async () => {
-    const r = await fetch("/api/admin/mail");
+    const w = walkin ? "&walkin=1" : "";
+    const r = await fetch(`/api/admin/mail?x=1${w}`);
     if (r.ok) setSt(await r.json());
-    const l = await fetch("/api/admin/mail?list=1");
+    const l = await fetch(`/api/admin/mail?list=1${w}`);
     if (l.ok) setList((await l.json()).items);
-  }, []);
+  }, [walkin]);
   useEffect(() => { // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
@@ -65,7 +67,7 @@ export default function MailPanel() {
     let sent = 0, failed = 0, after = "";
     const failures: { name: string; reason: string }[] = [];
     for (let guard = 0; guard < 200; guard++) {
-      const j = await post({ mode, after: after || undefined });
+      const j = await post({ mode, after: after || undefined, walkin });
       if (j.error) { notify("error", "ส่งไม่สำเร็จ", j.error); break; }
       sent += j.sent; failed += j.failed; failures.push(...(j.failures ?? []));
       setProgress(Math.min(n, sent + failed));
@@ -86,7 +88,7 @@ export default function MailPanel() {
         <button onClick={openPreview} className="shrink-0 rounded-[10px] border border-line bg-white px-3 py-1.5 text-[0.8125rem] font-bold hover:bg-slate-50">ดูตัวอย่างอีเมล</button>
       </div>
       <p className="mt-1 text-[0.8125rem] leading-snug text-muted md:text-[0.875rem]">
-        อีเมลบอกว่าตั๋วพร้อมแล้ว พร้อมภาพ QR ตั๋วของแต่ละคน (แนบเป็นไฟล์ .png ด้วย) ลิงก์เว็บ และวิธีเข้าสู่ระบบด้วย Google (ไม่ส่งให้ Walk-in)
+        อีเมลบอกว่าตั๋วพร้อมแล้ว พร้อมภาพ QR ตั๋วของแต่ละคน (แนบเป็นไฟล์ .png ด้วย) ลิงก์เว็บ และวิธีเข้าสู่ระบบด้วย Google (ค่าเริ่มต้นไม่รวม Walk-in)
       </p>
 
       {!st.configured ? (
@@ -116,6 +118,11 @@ export default function MailPanel() {
               <p className="mt-1 text-center text-[0.75rem] text-muted">กำลังส่ง {progress.toLocaleString("th-TH")} / {st.pending.toLocaleString("th-TH")}</p>
             </div>
           )}
+
+          <label className="mt-3 flex cursor-pointer items-center gap-2 text-[0.875rem]">
+            <input type="checkbox" checked={walkin} onChange={(e) => setWalkin(e.target.checked)} className="h-4 w-4 accent-[#f15a24]" />
+            <span>รวมผู้ที่ลงทะเบียนหน้างาน (Walk-in) ในการส่งกลุ่ม</span>
+          </label>
 
           <div className="mt-3 flex flex-wrap gap-2">
             <button onClick={() => sendBulk("pending")} disabled={busy} className="btn !min-h-11 flex-1 !px-4 !text-[0.875rem]">

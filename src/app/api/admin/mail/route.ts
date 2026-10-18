@@ -10,12 +10,16 @@ export const maxDuration = 60;
 type Extra = { slot?: string; slotKey?: string; mail?: { sentAt: string; count: number }; mailError?: { at: string; reason: string } } & Record<string, unknown>;
 const BATCH = 12; // ส่งทีละชุดต่อคำขอ (ไม่เกินเวลาของฟังก์ชัน)
 
-/** สถานะระบบอีเมล + จำนวนผู้รับ (ไม่ส่งให้ Walk-in เพราะลงทะเบียนหน้างานเอง) */
+/** สถานะระบบอีเมล + จำนวนผู้รับ (ค่าเริ่มต้นไม่รวม Walk-in ใส่ ?walkin=1 เพื่อรวม) */
 export async function GET(req: Request) {
   if (!(await requireRole("admin"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   // ?list=1 → รายชื่อผู้รับพร้อมสถานะการส่งรายคน (ส่งแล้ว/ยังไม่ส่ง/ล้มเหลว)
-  if (new URL(req.url).searchParams.get("list") === "1") {
-    const { data: all } = await db().from("participants").select("id, name, email, source, extra").not("email", "is", null).neq("source", "walkin").order("name", { ascending: true }).limit(20000);
+  const sp = new URL(req.url).searchParams;
+  const withWalkin = sp.get("walkin") === "1";
+  if (sp.get("list") === "1") {
+    let lq = db().from("participants").select("id, name, email, source, extra").not("email", "is", null);
+    if (!withWalkin) lq = lq.neq("source", "walkin");
+    const { data: all } = await lq.order("name", { ascending: true }).limit(20000);
     const items = (all ?? []).map((p) => {
       const x = (p.extra ?? {}) as Extra;
       return { id: p.id as string, name: p.name as string, email: p.email as string, status: x.mail?.sentAt ? "sent" : x.mailError ? "failed" : "pending", sentAt: x.mail?.sentAt ?? null, count: x.mail?.count ?? 0, error: x.mailError?.reason ?? null };
@@ -25,7 +29,7 @@ export async function GET(req: Request) {
   const { data } = await db().from("participants").select("email, source, extra").limit(20000);
   let withEmail = 0, sent = 0, pending = 0;
   for (const p of data ?? []) {
-    if (!p.email || p.source === "walkin") continue;
+    if (!p.email || (p.source === "walkin" && !withWalkin)) continue;
     withEmail++;
     if ((p.extra as Extra | null)?.mail?.sentAt) sent++; else pending++;
   }
@@ -37,6 +41,7 @@ const body = z.object({
   id: z.string().optional(),
   to: z.string().trim().email().optional(),
   after: z.string().optional(), // ใช้ต่อชุด: id ล่าสุดที่ส่งแล้วในรอบนี้ (mode all)
+  walkin: z.boolean().optional(), // รวมผู้ที่ลงทะเบียนหน้างาน (Walk-in) ในการส่งกลุ่ม
 });
 
 /** ส่งอีเมลแจ้งผู้สมัคร (แอดมิน) pending = เฉพาะที่ยังไม่เคยส่ง / all = ทุกคน (ต่อชุด) / one = รายคน / test = ส่งทดสอบถึงอีเมลที่ระบุ */
@@ -45,7 +50,7 @@ export async function POST(req: Request) {
   if (!mailConfigured()) return NextResponse.json({ error: "ยังไม่ได้ตั้งค่าอีเมลผู้ส่ง (MAIL_USER / MAIL_PASSWORD)" }, { status: 503 });
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
-  const { mode, id, to, after } = parsed.data;
+  const { mode, id, to, after, walkin } = parsed.data;
 
   if (mode === "test") {
     if (!to) return NextResponse.json({ error: "กรุณาระบุอีเมลที่จะส่งทดสอบ" }, { status: 400 });
@@ -66,7 +71,7 @@ export async function POST(req: Request) {
     if (!id) return NextResponse.json({ error: "ไม่พบผู้รับ" }, { status: 400 });
     q = q.eq("id", id);
   } else {
-    q = q.neq("source", "walkin");
+    if (!walkin) q = q.neq("source", "walkin");
     if (mode === "pending") q = q.is("extra->mail", null);
     if (after) q = q.gt("id", after);
   }
