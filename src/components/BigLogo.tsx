@@ -12,7 +12,7 @@ export default function BigLogo({ size = "lg", onLight = false }: { size?: "lg" 
     return <img src={`/logo.${ext}`} alt="CAMT Nextopia" className={`${h} w-auto max-w-full object-contain ${onLight ? "" : "drop-shadow-lg"}`} />;
   }
   return (
-    <div className={`grid ${h} ${size === "lg" ? "w-40 rounded-[2rem] text-2xl" : size === "md" ? "w-24 rounded-3xl text-base" : "w-12 rounded-xl text-[0.75rem]"} place-items-center border-2 border-dashed font-extrabold tracking-widest ${onLight ? "border-brand/60 text-brand" : "border-white/70 text-white/90"}`}>
+    <div className={`grid ${h} ${size === "lg" ? "w-40 rounded-[2rem] text-2xl" : size === "md" ? "w-24 rounded-3xl text-base" : "w-12 rounded-xl text-[0.8125rem]"} place-items-center border-2 border-dashed font-extrabold tracking-widest ${onLight ? "border-brand/60 text-brand" : "border-white/70 text-white/90"}`}>
       LOGO
     </div>
   );

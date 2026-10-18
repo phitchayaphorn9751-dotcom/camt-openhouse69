@@ -246,9 +246,9 @@ export default function CheckInStation() {
         <div className="absolute right-4 top-4 rounded-xl bg-white px-4 py-2 text-right shadow-sm">
           <div>
             <span className="text-xl font-extrabold md:text-2xl">{total.toLocaleString("th-TH")}</span>
-            <span className="ml-1.5 text-[0.75rem] font-semibold text-muted md:ml-2 md:text-[0.8125rem]">คนวันนี้</span>
+            <span className="ml-1.5 text-[0.8125rem] font-semibold text-muted md:ml-2 md:text-[0.8125rem]">คนวันนี้</span>
           </div>
-          <div className="text-[0.75rem] font-semibold text-muted md:text-[0.75rem]">เช้า {split.morning} · บ่าย {split.afternoon}</div>
+          <div className="text-[0.8125rem] font-semibold text-muted md:text-[0.8125rem]">เช้า {split.morning} · บ่าย {split.afternoon}</div>
         </div>
 
         {last && sc ? (
@@ -260,7 +260,7 @@ export default function CheckInStation() {
             {last.note && <p className="mt-1.5 text-[0.8125rem] font-semibold text-slate-600 md:text-[0.9375rem]">{last.note}</p>}
             {(last.chips.length > 0 || last.warn) && (
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                {last.chips.map((c) => <span key={c} className="rounded-full bg-white px-3 py-1 text-[0.75rem] font-bold text-brand shadow-sm md:text-[0.8125rem]">{c}</span>)}
+                {last.chips.map((c) => <span key={c} className="rounded-full bg-white px-3 py-1 text-[0.8125rem] font-bold text-brand shadow-sm md:text-[0.8125rem]">{c}</span>)}
                 {last.warn && <span className="rounded-full bg-amber-100 px-3 py-1 text-[0.8125rem] font-bold text-amber-800">{last.warn}</span>}
               </div>
             )}
@@ -295,7 +295,7 @@ export default function CheckInStation() {
       <section>
         <div className="mb-2 flex items-center gap-3 px-1">
           <h2 className="text-base font-extrabold md:text-lg">ประวัติการเช็คอินวันนี้</h2>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[0.75rem] font-bold text-emerald-700">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[0.8125rem] font-bold text-emerald-700">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> Live
           </span>
           <span className="ml-auto text-[0.8125rem] text-muted">ทั้งหมด {total.toLocaleString("th-TH")} คน</span>
@@ -311,10 +311,10 @@ export default function CheckInStation() {
                   <li key={i} className="flex items-center gap-3 px-4 py-3 md:px-5">
                     <span className="shrink-0 rounded-md bg-emerald-100 px-2.5 py-1 text-[0.8125rem] font-bold text-emerald-700">{time(h.checked_in_at)}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[0.875rem] font-semibold md:text-base">{p?.name ?? "-"} <span className="ml-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[0.75rem] font-bold text-sky-700">{dayPeriod(h.checked_in_at)}</span></div>
+                      <div className="truncate text-[0.875rem] font-semibold md:text-base">{p?.name ?? "-"} <span className="ml-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[0.8125rem] font-bold text-sky-700">{dayPeriod(h.checked_in_at)}</span></div>
                       <div className="truncate text-[0.8125rem] text-muted">{p?.school ?? "-"}</div>
                     </div>
-                    <div className="shrink-0 text-right text-[0.75rem] text-muted">
+                    <div className="shrink-0 text-right text-[0.8125rem] text-muted">
                       <div>{p?.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}</div>
                       <div>{h.method === "manual" ? "แมนนวล" : "QR"}</div>
                     </div>

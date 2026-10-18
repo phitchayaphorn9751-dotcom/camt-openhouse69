@@ -41,10 +41,10 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
           {logo}
           <div className="leading-tight">
             <div className="text-[0.9375rem] font-extrabold tracking-wide text-brand">{panel}</div>
-            <div className="text-[0.75rem] text-muted">CAMT Nextopia</div>
+            <div className="text-[0.8125rem] text-muted">CAMT Nextopia</div>
           </div>
         </div>
-        <div className="px-5 pb-2 pt-5 text-[0.75rem] font-semibold tracking-wider text-muted">เมนูหลัก</div>
+        <div className="px-5 pb-2 pt-5 text-[0.8125rem] font-semibold tracking-wider text-muted">เมนูหลัก</div>
         <nav className="flex flex-1 flex-col gap-1 px-3">
           {items.map((i) => (
             <Link
@@ -70,7 +70,7 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
         {logo}
         <div className="min-w-0 flex-1 leading-tight">
           <div className="text-[0.8125rem] font-extrabold tracking-wide text-brand">{panel}</div>
-          <div className="text-[0.75rem] text-muted">CAMT Nextopia</div>
+          <div className="text-[0.8125rem] text-muted">CAMT Nextopia</div>
         </div>
         <div ref={menuBox} className="relative">
           <button

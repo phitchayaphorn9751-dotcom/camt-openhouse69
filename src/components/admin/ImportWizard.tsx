@@ -193,7 +193,7 @@ export default function ImportWizard() {
                     {headers.map((h, c) => (
                       <th key={c} className={th}>
                         {h || `(คอลัมน์ ${c + 1})`}
-                        {colLabel[c] && <div className="mt-0.5 text-[0.75rem] font-bold text-brand">→ {colLabel[c]}</div>}
+                        {colLabel[c] && <div className="mt-0.5 text-[0.8125rem] font-bold text-brand">→ {colLabel[c]}</div>}
                       </th>
                     ))}
                   </tr>
@@ -297,8 +297,8 @@ export default function ImportWizard() {
                   <tr key={r.i} className="border-t border-line align-top">
                     <td className={`${td} text-muted`}>{r.i}</td>
                     <td className={td}>
-                      <span className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[0.75rem] font-bold ${STATUS[status].cls}`}>{STATUS[status].label}</span>
-                      {reason && <div className="mt-1 text-[0.75rem] text-red-600">{reason}</div>}
+                      <span className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[0.8125rem] font-bold ${STATUS[status].cls}`}>{STATUS[status].label}</span>
+                      {reason && <div className="mt-1 text-[0.8125rem] text-red-600">{reason}</div>}
                     </td>
                     <td className={`${td} font-semibold`}>{r.name || "-"}</td>
                     <td className={`${td} whitespace-nowrap`}>{r.email || "-"}</td>

@@ -52,7 +52,7 @@ export default function ParticipantEditor({ initial, provinces, onClose, onSaved
               readOnly={editing} tabIndex={editing ? -1 : 0}
               style={editing ? { background: "#eef1f6", color: "#64708a", cursor: "not-allowed" } : undefined}
             />
-            {editing && <p className="mt-1 text-[0.75rem] text-muted">ใช้จับคู่กับบัญชี Google ที่ผู้เข้าร่วมล็อกอิน จึงแก้ไขไม่ได้</p>}
+            {editing && <p className="mt-1 text-[0.8125rem] text-muted">ใช้จับคู่กับบัญชี Google ที่ผู้เข้าร่วมล็อกอิน จึงแก้ไขไม่ได้</p>}
           </div>
           <div>
             <label className="lbl">เบอร์โทรศัพท์</label>

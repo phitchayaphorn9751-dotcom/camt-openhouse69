@@ -12,7 +12,7 @@ export default function FeedbackDigest({ texts, max = 5 }: { texts: string[]; ma
 
   return (
     <div className="space-y-2.5">
-      <p className="text-[0.75rem] text-muted">
+      <p className="text-[0.8125rem] text-muted">
         ความเห็นที่มีสาระ <b className="text-ink">{f.useful}</b> จาก {f.total}
         {f.generic > 0 && <> · คำชมทั่วไป {f.generic} รายการ (ไม่แสดง)</>}
       </p>
@@ -25,7 +25,7 @@ export default function FeedbackDigest({ texts, max = 5 }: { texts: string[]; ma
             <li key={t.key}>
               <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-[0.875rem] font-semibold">{t.label}</span>
-                <span className="flex shrink-0 items-center gap-1.5 text-[0.75rem]">
+                <span className="flex shrink-0 items-center gap-1.5 text-[0.8125rem]">
                   {t.improve > 0 ? (
                     <span className="rounded-full bg-orange-50 px-2 py-0.5 font-bold text-orange-600">ควรปรับปรุง {t.improve}</span>
                   ) : (
@@ -45,7 +45,7 @@ export default function FeedbackDigest({ texts, max = 5 }: { texts: string[]; ma
 
       {f.other.length > 0 && (
         <div className="space-y-1.5 border-t border-line pt-2.5">
-          <p className="text-[0.75rem] font-semibold text-muted">ข้อเสนอแนะอื่น ๆ</p>
+          <p className="text-[0.8125rem] font-semibold text-muted">ข้อเสนอแนะอื่น ๆ</p>
           {f.other.slice(0, 2).map((t, i) => <p key={i} className="line-clamp-2 rounded-lg bg-[#f6f7fb] px-3 py-1.5 text-[0.8125rem] text-slate-600">“{t}”</p>)}
         </div>
       )}

@@ -30,7 +30,7 @@ export default function InfoView({ email, p }: { email: string; p: P }) {
           </p>
         </section>
         <section className="space-y-2">
-          <p className="px-1 text-[0.75rem] font-bold uppercase tracking-[.25em] text-white/80">5 สาขา</p>
+          <p className="px-1 text-[0.8125rem] font-bold uppercase tracking-[.25em] text-white/80">5 สาขา</p>
           {MAJORS.map((m) => (
             <div key={m.name} className="card flex items-center gap-3 p-3.5">
               <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-orange-50 text-2xl">{m.icon}</span>

@@ -127,7 +127,7 @@ export default function MailPanel() {
       {preview && (
         <div className="mt-3 overflow-hidden rounded-xl border border-line">
           <div className="border-b border-line bg-[#f8fafc] px-3.5 py-2.5">
-            <p className="truncate text-[0.75rem] text-muted">ถึง: {preview.to}</p>
+            <p className="truncate text-[0.8125rem] text-muted">ถึง: {preview.to}</p>
             <p className="text-[0.875rem] font-bold leading-snug">{preview.subject}</p>
           </div>
           <iframe
@@ -146,7 +146,7 @@ export default function MailPanel() {
           </button>
           {editing && (
             <div className="mt-3 space-y-3">
-              <p className="text-[0.75rem] leading-snug text-muted">ตัวอย่างด้านบนเปลี่ยนตามที่พิมพ์ ใส่ <b className="text-ink">{"{ชื่อ}"}</b> <b className="text-ink">{"{อีเมล}"}</b> <b className="text-ink">{"{รหัส}"}</b> <b className="text-ink">{"{รอบ}"}</b> ในข้อความเพื่อแทนด้วยข้อมูลของแต่ละคน เว้นว่างไว้ = ใช้ข้อความเริ่มต้น</p>
+              <p className="text-[0.8125rem] leading-snug text-muted">ตัวอย่างด้านบนเปลี่ยนตามที่พิมพ์ ใส่ <b className="text-ink">{"{ชื่อ}"}</b> <b className="text-ink">{"{อีเมล}"}</b> <b className="text-ink">{"{รหัส}"}</b> <b className="text-ink">{"{รอบ}"}</b> ในข้อความเพื่อแทนด้วยข้อมูลของแต่ละคน เว้นว่างไว้ = ใช้ข้อความเริ่มต้น</p>
               {FIELDS.map(([k, label, rows]) => (
                 <div key={k}>
                   <label className="lbl">{label}</label>
@@ -180,7 +180,7 @@ export default function MailPanel() {
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
             {[["มีอีเมล", st.withEmail], ["ส่งแล้ว", st.sent], ["ยังไม่ส่ง", st.pending]].map(([k, v]) => (
               <div key={k as string} className="rounded-xl bg-[#f6f7fb] p-2.5">
-                <p className="text-[0.75rem] font-semibold text-muted">{k}</p>
+                <p className="text-[0.8125rem] font-semibold text-muted">{k}</p>
                 <p className="text-xl font-extrabold">{(v as number).toLocaleString("th-TH")}</p>
               </div>
             ))}
@@ -189,7 +189,7 @@ export default function MailPanel() {
           {busy && st.pending > 0 && progress > 0 && (
             <div className="mt-3">
               <div className="h-2 overflow-hidden rounded-full bg-[#eef1f6]"><div className="h-full rounded-full bg-brand transition-all" style={{ width: `${Math.min(100, (progress / Math.max(1, st.pending)) * 100)}%` }} /></div>
-              <p className="mt-1 text-center text-[0.75rem] text-muted">กำลังส่ง {progress.toLocaleString("th-TH")} / {st.pending.toLocaleString("th-TH")}</p>
+              <p className="mt-1 text-center text-[0.8125rem] text-muted">กำลังส่ง {progress.toLocaleString("th-TH")} / {st.pending.toLocaleString("th-TH")}</p>
             </div>
           )}
 
@@ -239,14 +239,14 @@ export default function MailPanel() {
                         <li key={x.id} className="flex items-start justify-between gap-3 px-3 py-2.5">
                           <div className="min-w-0">
                             <p className="truncate text-[0.875rem] font-semibold">{x.name}</p>
-                            <p className="truncate text-[0.75rem] text-muted">{x.email}</p>
-                            {x.status === "failed" && x.error && <p className="mt-0.5 text-[0.75rem] text-red-600">{x.error}</p>}
+                            <p className="truncate text-[0.8125rem] text-muted">{x.email}</p>
+                            {x.status === "failed" && x.error && <p className="mt-0.5 text-[0.8125rem] text-red-600">{x.error}</p>}
                           </div>
                           <div className="shrink-0 text-right">
-                            <span className={`inline-block rounded-md px-2 py-0.5 text-[0.75rem] font-bold ${x.status === "sent" ? "bg-emerald-50 text-emerald-700" : x.status === "failed" ? "bg-red-50 text-red-600" : "bg-slate-100 text-slate-500"}`}>
+                            <span className={`inline-block rounded-md px-2 py-0.5 text-[0.8125rem] font-bold ${x.status === "sent" ? "bg-emerald-50 text-emerald-700" : x.status === "failed" ? "bg-red-50 text-red-600" : "bg-slate-100 text-slate-500"}`}>
                               {x.status === "sent" ? "ส่งแล้ว" : x.status === "failed" ? "ล้มเหลว" : "ยังไม่ส่ง"}
                             </span>
-                            {x.sentAt && <p className="mt-0.5 text-[0.75rem] text-muted">{fmt(x.sentAt)}{x.count > 1 ? ` · ${x.count} ครั้ง` : ""}</p>}
+                            {x.sentAt && <p className="mt-0.5 text-[0.8125rem] text-muted">{fmt(x.sentAt)}{x.count > 1 ? ` · ${x.count} ครั้ง` : ""}</p>}
                           </div>
                         </li>
                       ))}
@@ -255,7 +255,7 @@ export default function MailPanel() {
                   </>
                 );
               })()}
-              <p className="mt-2 text-[0.75rem] leading-snug text-muted">อีเมลที่ส่งออกไปดูได้ที่โฟลเดอร์ “จดหมายที่ส่งแล้ว (Sent)” ของ Gmail ผู้ส่งด้วย เด็กที่ไม่ได้รับ ให้เช็คโฟลเดอร์สแปมก่อน</p>
+              <p className="mt-2 text-[0.8125rem] leading-snug text-muted">อีเมลที่ส่งออกไปดูได้ที่โฟลเดอร์ “จดหมายที่ส่งแล้ว (Sent)” ของ Gmail ผู้ส่งด้วย เด็กที่ไม่ได้รับ ให้เช็คโฟลเดอร์สแปมก่อน</p>
             </div>
           )}
         </div>

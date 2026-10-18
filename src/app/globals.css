@@ -132,8 +132,8 @@ select.field:invalid { color: #94a3b8; }
 /* ตัดลวดลายพื้นหลังที่ล้นขอบจอ โดยไม่ทำให้เป็นกล่องที่เลื่อนได้ (กันหน้าเลื่อนไปด้านข้าง) */
 .hero { overflow: clip; }
 html, body { overflow-x: clip; }
-/* ขนาดฟอนต์พื้นฐานปรับตามความกว้างจอ: มือถือเล็กลงเล็กน้อย (14–16px) ทุกขนาดที่เป็น rem จะย่อ/ขยายตามกัน */
-html { font-size: clamp(14px, 3.6vw, 16px); }
+/* ขนาดฟอนต์พื้นฐานปรับตามความกว้างจอ: มือถือเล็กลงเล็กน้อย (15–16px) ทุกขนาดที่เป็น rem จะย่อ/ขยายตามกัน */
+html { font-size: clamp(15px, 3.8vw, 16px); }
 
 /* ช่อง PIN: ซ่อนตัวอักษรเป็นจุดโดยไม่ใช้ type=password (กัน Safari ขึ้นตัวช่วยกรอกรหัสผ่านมารบกวน) */
 .pin-field { -webkit-text-security: disc; text-security: disc; }
@@ -243,4 +243,9 @@ html { font-size: clamp(14px, 3.6vw, 16px); }
   55% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(.9); }
   75% { transform: translate(-50%, -50%) rotate(-12deg) scale(1.07); }
   100% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
+}
+
+/* ช่องกรอกบนมือถือใช้ 16px กัน iOS ซูมหน้าจออัตโนมัติเมื่อแตะช่อง */
+@media (max-width: 767px) {
+  .field, select.field, textarea.field { font-size: 16px; }
 }

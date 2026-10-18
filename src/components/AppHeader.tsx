@@ -27,7 +27,7 @@ export default function AppHeader({ email }: { email: string }) {
   return (
     <header className="relative z-30 flex items-center justify-between px-4 py-3 text-white" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
       <Link href="/my" className="leading-tight">
-        <div className="text-[0.75rem] opacity-90">College of Arts, Media and Technology</div>
+        <div className="text-[0.8125rem] opacity-90">College of Arts, Media and Technology</div>
         <div className="text-[1.1875rem] font-extrabold">CAMT Nextopia</div>
       </Link>
       <div ref={box} className="relative">

@@ -20,7 +20,7 @@ function QuestionDigest({ q, i, answers }: { q: Question; i: number; answers: An
   const head = (
     <div className="flex items-baseline justify-between gap-3">
       <p className="min-w-0 text-[0.875rem] font-semibold leading-snug">{i + 1}. {q.label}</p>
-      <span className="shrink-0 text-[0.75rem] text-muted">{vals.length} คำตอบ</span>
+      <span className="shrink-0 text-[0.8125rem] text-muted">{vals.length} คำตอบ</span>
     </div>
   );
   if (vals.length === 0) return <li className="space-y-1">{head}<p className="text-[0.8125rem] text-muted">ยังไม่มีคำตอบข้อนี้</p></li>;
@@ -33,7 +33,7 @@ function QuestionDigest({ q, i, answers }: { q: Question; i: number; answers: An
         {head}
         <div className="flex items-center gap-3">
           <Bar value={(avg / 5) * 100} />
-          <span className="shrink-0 text-[0.9375rem] font-extrabold text-brand">{n1(avg)}<span className="text-[0.75rem] font-semibold text-muted"> / 5</span></span>
+          <span className="shrink-0 text-[0.9375rem] font-extrabold text-brand">{n1(avg)}<span className="text-[0.8125rem] font-semibold text-muted"> / 5</span></span>
         </div>
       </li>
     );
@@ -78,7 +78,7 @@ export default function SurveyDigest({ survey, answers, checkedIn }: { survey: S
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="font-bold">สรุปแบบประเมิน</h2>
-          <span className={`rounded-full px-2 py-0.5 text-[0.75rem] font-bold ${survey.enabled ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{survey.enabled ? "เปิดอยู่" : "ปิดอยู่"}</span>
+          <span className={`rounded-full px-2 py-0.5 text-[0.8125rem] font-bold ${survey.enabled ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{survey.enabled ? "เปิดอยู่" : "ปิดอยู่"}</span>
         </div>
         <Link href="/admin/survey" className="text-[0.8125rem] font-bold text-brand hover:underline">{qs.length === 0 ? "สร้างคำถาม →" : "ดูทั้งหมด →"}</Link>
       </div>
@@ -93,14 +93,14 @@ export default function SurveyDigest({ survey, answers, checkedIn }: { survey: S
         <>
           <div className="mt-3 grid grid-cols-2 gap-2.5">
             <div className="rounded-xl bg-[#f6f7fb] p-3">
-              <p className="text-[0.75rem] font-semibold text-muted">ตอบแล้ว</p>
+              <p className="text-[0.8125rem] font-semibold text-muted">ตอบแล้ว</p>
               <p className="mt-0.5 text-2xl font-extrabold leading-none">{done.toLocaleString("th-TH")}<span className="ml-1 text-[0.8125rem] font-semibold text-muted">คน</span></p>
-              <p className="mt-1 text-[0.75rem] text-muted">{checkedIn ? `${pct(done, checkedIn)}% ของผู้เช็คอิน` : "ยังไม่มีผู้เช็คอิน"}</p>
+              <p className="mt-1 text-[0.8125rem] text-muted">{checkedIn ? `${pct(done, checkedIn)}% ของผู้เช็คอิน` : "ยังไม่มีผู้เช็คอิน"}</p>
             </div>
             <div className="rounded-xl bg-[#f6f7fb] p-3">
-              <p className="text-[0.75rem] font-semibold text-muted">คะแนนเฉลี่ย</p>
+              <p className="text-[0.8125rem] font-semibold text-muted">คะแนนเฉลี่ย</p>
               <p className="mt-0.5 text-2xl font-extrabold leading-none text-brand">{avg == null ? "–" : n1(avg)}<span className="ml-1 text-[0.8125rem] font-semibold text-muted">{avg == null ? "" : "/ 5"}</span></p>
-              <p className="mt-1 text-[0.75rem] text-muted">{avg == null ? "ยังไม่มีข้อให้คะแนน/คำตอบ" : `จาก ${qs.filter((q) => q.type === "rating").length} ข้อให้คะแนน`}</p>
+              <p className="mt-1 text-[0.8125rem] text-muted">{avg == null ? "ยังไม่มีข้อให้คะแนน/คำตอบ" : `จาก ${qs.filter((q) => q.type === "rating").length} ข้อให้คะแนน`}</p>
             </div>
           </div>
           <ul className="mt-4 space-y-4 border-t border-line pt-4">

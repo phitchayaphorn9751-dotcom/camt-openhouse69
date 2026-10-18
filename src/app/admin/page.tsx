@@ -59,12 +59,12 @@ export default async function AdminPage() {
       <div className="grid grid-cols-3 gap-2 sm:gap-3 md:gap-4">
         {stats.map((x) => (
           <div key={x.label} className={`relative min-w-0 overflow-hidden rounded-[14px] border p-3 sm:p-4 md:p-5 ${x.box}`}>
-            <div className={`text-[0.75rem] font-bold leading-tight sm:text-[0.875rem] ${x.text}`}>{x.label}</div>
+            <div className={`text-[0.8125rem] font-bold leading-tight sm:text-[0.875rem] ${x.text}`}>{x.label}</div>
             <div className={`mt-1 flex items-baseline gap-1 sm:gap-1.5 ${x.text}`}>
               <span className="text-2xl font-extrabold sm:text-3xl md:text-4xl">{n(x.value)}</span>
-              <span className="text-[0.75rem] font-semibold opacity-70 sm:text-[0.8125rem]">{x.unit}</span>
+              <span className="text-[0.8125rem] font-semibold opacity-70 sm:text-[0.8125rem]">{x.unit}</span>
             </div>
-            <div className={`mt-1 text-[0.75rem] leading-snug opacity-70 sm:text-[0.75rem] ${x.text}`}>{x.hint}</div>
+            <div className={`mt-1 text-[0.8125rem] leading-snug opacity-70 sm:text-[0.8125rem] ${x.text}`}>{x.hint}</div>
             <Icon name={x.icon} size={64} className={`absolute -bottom-2 right-3 hidden opacity-[.12] sm:block ${x.text}`} />
           </div>
         ))}
@@ -89,7 +89,7 @@ export default async function AdminPage() {
                     </div>
                     <div className="shrink-0 text-right">
                       <div className="text-[0.875rem] font-semibold">{timeOf(r.checked_in_at)} น.</div>
-                      <div className="text-[0.75rem] text-muted">{p?.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}{r.method === "manual" ? " · แมนนวล" : ""}</div>
+                      <div className="text-[0.8125rem] text-muted">{p?.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}{r.method === "manual" ? " · แมนนวล" : ""}</div>
                     </div>
                   </li>
                 );

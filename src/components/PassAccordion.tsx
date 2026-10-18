@@ -73,7 +73,7 @@ export default function PassAccordion({
         <div className="px-5 pb-5 pt-1 text-center">
           <p className="text-[1.1875rem] font-extrabold leading-tight text-[#1b2a4a]">{name}</p>
           {school && <p className="mt-0.5 text-[0.8125rem] text-muted">{school}</p>}
-          {slot && <p className="mt-2 inline-block rounded-lg bg-orange-50 px-3 py-1 text-[0.75rem] font-semibold text-orange-600">รอบเยี่ยมชม {slot}</p>}
+          {slot && <p className="mt-2 inline-block rounded-lg bg-orange-50 px-3 py-1 text-[0.8125rem] font-semibold text-orange-600">รอบเยี่ยมชม {slot}</p>}
           <div className="relative mx-auto mt-3 w-full max-w-60 p-2.5">
             <span style={{ ...BRACKET, top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 8 }} />
             <span style={{ ...BRACKET, top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 8 }} />

@@ -50,7 +50,7 @@ export default function RewardTicket({ claimedAt }: { claimedAt: string | null }
 
         <div style={{ position: "relative", width: "100%" }}>
           <span className={`mx-auto grid h-14 w-14 place-items-center rounded-full text-[1.875rem] ${isClaimed ? "bg-white/50" : "bg-white/25"}`}>🎁</span>
-          <p className={`mt-2 text-[0.75rem] font-bold uppercase tracking-[.25em] ${isClaimed ? "text-orange-900/70" : "text-white/90"}`}>Ticket for reward</p>
+          <p className={`mt-2 text-[0.8125rem] font-bold uppercase tracking-[.25em] ${isClaimed ? "text-orange-900/70" : "text-white/90"}`}>Ticket for reward</p>
           <p className="mt-0.5 text-[1.25rem] font-extrabold leading-tight">ตั๋วแลกของที่ระลึก</p>
         </div>
 

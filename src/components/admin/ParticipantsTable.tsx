@@ -193,7 +193,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
           <div className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="border-b border-line px-5 py-4 text-center">
               <p className="break-words text-[1.0625rem] font-extrabold leading-snug">{sheet.name}</p>
-              <p className="mt-0.5 font-mono text-[0.75rem] tracking-widest text-muted">{sheet.code}</p>
+              <p className="mt-0.5 font-mono text-[0.8125rem] tracking-widest text-muted">{sheet.code}</p>
             </div>
             <dl className="space-y-2 px-5 py-4 text-[0.875rem]">
               {([

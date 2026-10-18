@@ -210,7 +210,7 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
               <div className="mt-2">
                 <AutoTextarea className="gf-input" value={s.description} maxLength={500} placeholder="คำอธิบายแบบประเมิน (แสดงด้านบนของแบบประเมิน)" onChange={(v) => setS({ ...s, description: v })} />
               </div>
-              <p className="mt-3 text-[0.75rem] text-muted">
+              <p className="mt-3 text-[0.8125rem] text-muted">
                 {s.enabled ? "เปิดอยู่: ผู้ที่เช็คอินแล้วต้องทำแบบประเมินก่อนจึงจะได้ตั๋วแลกของรางวัล" : "ปิดอยู่: ผู้ที่เช็คอินแล้วจะได้ตั๋วแลกของรางวัลทันที โดยไม่ต้องทำแบบประเมิน"}
               </p>
             </section>
@@ -308,7 +308,7 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
       {preview && (
         <div className="fixed inset-0 z-50 overflow-y-auto pp text-white">
           <div className="px-4 py-3 text-white">
-            <div className="text-[0.75rem] opacity-90">College of Arts, Media and Technology</div>
+            <div className="text-[0.8125rem] opacity-90">College of Arts, Media and Technology</div>
             <div className="text-[1.125rem] font-extrabold">CAMT Nextopia</div>
           </div>
           <div className="mx-auto w-full max-w-md px-4 pb-16 pt-5">

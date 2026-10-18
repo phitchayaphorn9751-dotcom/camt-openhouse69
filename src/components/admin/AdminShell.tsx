@@ -31,7 +31,7 @@ export default function AdminShell({
               </div>
               <div>
                 <h1 className="text-xl font-extrabold leading-tight text-brand md:text-2xl">{title}</h1>
-                {subtitle && <p className="text-[0.75rem] text-muted md:text-[0.875rem]">{subtitle}</p>}
+                {subtitle && <p className="text-[0.8125rem] text-muted md:text-[0.875rem]">{subtitle}</p>}
               </div>
             </div>
             {actions}
