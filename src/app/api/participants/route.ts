@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { generateCode } from "@/lib/code";
 import { adminParticipantSchema, toRow } from "@/lib/participant-admin";
 
-type Extra = { level?: string; grade?: string; province?: string; slot?: string; slotKey?: string; survey?: unknown; reward?: { at?: string } };
+type Extra = { level?: string; grade?: string; province?: string; slot?: string; slotKey?: string; survey?: unknown; reward?: { at?: string }; mail?: { sentAt?: string } };
 
 /** ค้นหาผู้สมัคร (ชื่อ/เบอร์/อีเมล/รหัส/โรงเรียน) พร้อมสถานะเช็คอิน กรองตามรอบเวลาได้ และส่งรายการรอบเวลาทั้งหมดกลับไปด้วย */
 export async function GET(req: Request) {
@@ -37,7 +37,7 @@ export async function GET(req: Request) {
     const rest: Record<string, unknown> = { ...r };
     delete rest.checkins;
     delete rest.extra;
-    return { ...rest, province: x.province ?? null, level: x.level ?? null, grade: x.grade ?? null, slot: x.slot ?? null, slotKey: x.slotKey ?? null, surveyDone: !!x.survey, rewardClaimedAt: x.reward?.at ?? null, checkedInAt: c?.checked_in_at ?? null };
+    return { ...rest, province: x.province ?? null, level: x.level ?? null, grade: x.grade ?? null, slot: x.slot ?? null, slotKey: x.slotKey ?? null, surveyDone: !!x.survey, rewardClaimedAt: x.reward?.at ?? null, mailSentAt: x.mail?.sentAt ?? null, checkedInAt: c?.checked_in_at ?? null };
   });
   if (filter === "in") rows = rows.filter((r) => r.checkedInAt);
   if (filter === "out") rows = rows.filter((r) => !r.checkedInAt);

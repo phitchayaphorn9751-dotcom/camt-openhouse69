@@ -8,7 +8,7 @@ import { confirmDialog, notify } from "@/lib/toast";
 type Row = {
   id: string; code: string; name: string; email: string | null; phone: string | null;
   school: string | null; source: string; created_at: string; checkedInAt: string | null;
-  province: string | null; level: string | null; grade: string | null; slot: string | null; slotKey: string | null; surveyDone: boolean; rewardClaimedAt: string | null;
+  province: string | null; level: string | null; grade: string | null; slot: string | null; slotKey: string | null; surveyDone: boolean; rewardClaimedAt: string | null; mailSentAt: string | null;
 };
 type Slot = { key: string; label: string; count: number };
 const FILTERS = [
@@ -206,6 +206,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
                 ["เช็คอิน", sheet.checkedInAt ? `${time(sheet.checkedInAt)} น.` : "ยังไม่มา"],
                 ["แบบประเมิน", sheet.surveyDone ? "ทำแล้ว" : "ยังไม่ทำ"],
                 ["รับของที่ระลึก", sheet.rewardClaimedAt ? `รับแล้ว ${time(sheet.rewardClaimedAt)} น.` : "ยังไม่รับ"],
+                ["อีเมลตั๋ว", sheet.email && sheet.source !== "walkin" ? (sheet.mailSentAt ? `ส่งแล้ว ${new Date(sheet.mailSentAt).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" })}` : "ยังไม่ส่ง") : ""],
               ] as const).filter(([, v]) => v).map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4">
                   <dt className="shrink-0 text-muted">{k}</dt>

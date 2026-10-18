@@ -7,12 +7,21 @@ import { slotDisplay } from "@/lib/slot";
 
 export const maxDuration = 60;
 
-type Extra = { slot?: string; slotKey?: string; mail?: { sentAt: string; count: number } } & Record<string, unknown>;
+type Extra = { slot?: string; slotKey?: string; mail?: { sentAt: string; count: number }; mailError?: { at: string; reason: string } } & Record<string, unknown>;
 const BATCH = 12; // ส่งทีละชุดต่อคำขอ (ไม่เกินเวลาของฟังก์ชัน)
 
 /** สถานะระบบอีเมล + จำนวนผู้รับ (ไม่ส่งให้ Walk-in เพราะลงทะเบียนหน้างานเอง) */
-export async function GET() {
+export async function GET(req: Request) {
   if (!(await requireRole("admin"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  // ?list=1 → รายชื่อผู้รับพร้อมสถานะการส่งรายคน (ส่งแล้ว/ยังไม่ส่ง/ล้มเหลว)
+  if (new URL(req.url).searchParams.get("list") === "1") {
+    const { data: all } = await db().from("participants").select("id, name, email, source, extra").not("email", "is", null).neq("source", "walkin").order("name", { ascending: true }).limit(20000);
+    const items = (all ?? []).map((p) => {
+      const x = (p.extra ?? {}) as Extra;
+      return { id: p.id as string, name: p.name as string, email: p.email as string, status: x.mail?.sentAt ? "sent" : x.mailError ? "failed" : "pending", sentAt: x.mail?.sentAt ?? null, count: x.mail?.count ?? 0, error: x.mailError?.reason ?? null };
+    });
+    return NextResponse.json({ items });
+  }
   const { data } = await db().from("participants").select("email, source, extra").limit(20000);
   let withEmail = 0, sent = 0, pending = 0;
   for (const p of data ?? []) {
@@ -76,10 +85,15 @@ export async function POST(req: Request) {
         ...ticketEmail({ name: p.name, email: p.email!, code: p.code, slot: extra.slot ? slotDisplay(extra.slot, extra.slotKey) : null }),
         attachments: [{ filename: `ticket-${p.code}.png`, content: await ticketQrPng(p.code), cid: QR_CID, contentType: "image/png" }],
       });
-      await sb.from("participants").update({ extra: { ...extra, mail: { sentAt: new Date().toISOString(), count: (extra.mail?.count ?? 0) + 1 } } }).eq("id", p.id);
+      const next = { ...extra, mail: { sentAt: new Date().toISOString(), count: (extra.mail?.count ?? 0) + 1 } } as Extra;
+      delete next.mailError;
+      await sb.from("participants").update({ extra: next }).eq("id", p.id);
       sent++;
     } catch (e) {
-      failed.push({ name: p.name, reason: e instanceof Error ? e.message.slice(0, 120) : "ส่งไม่สำเร็จ" });
+      const reason = e instanceof Error ? e.message.slice(0, 120) : "ส่งไม่สำเร็จ";
+      failed.push({ name: p.name, reason });
+      // จดสาเหตุไว้ให้ดูในรายการ (ยังนับเป็นยังไม่ส่ง จึงส่งซ้ำได้)
+      await sb.from("participants").update({ extra: { ...extra, mailError: { at: new Date().toISOString(), reason } } }).eq("id", p.id);
     }
   }
   const done = mode === "one" || (data ?? []).length < BATCH;
