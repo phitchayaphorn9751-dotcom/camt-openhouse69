@@ -19,15 +19,15 @@ export default function LoginForm() {
       router.replace(nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : fallback);
       router.refresh();
     }
-    else { setErr("PIN ไม่ถูกต้อง"); setBusy(false); }
+    else { setErr("รหัสไม่ถูกต้อง"); setBusy(false); }
   }
 
   return (
     <form onSubmit={submit} className="card space-y-4 p-5">
-      <label className="lbl">PIN เจ้าหน้าที่</label>
+      <label className="lbl">รหัสเจ้าหน้าที่</label>
       <input
         className="field pin-field !h-14 text-center !text-2xl tracking-[.5em]"
-        type="tel" inputMode="numeric" autoComplete="off" autoCorrect="off" spellCheck={false}
+        type="text" inputMode="text" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="go"
         name="staff-pin" value={pin} onChange={(e) => setPin(e.target.value.trim())} autoFocus
       />
       {err && <p className="text-sm font-bold text-red-600">{err}</p>}
