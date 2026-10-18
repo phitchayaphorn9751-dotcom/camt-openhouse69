@@ -18,6 +18,7 @@ export default function MailPanel() {
   const [filter, setFilter] = useState<"all" | "sent" | "pending" | "failed">("all");
   const [more, setMore] = useState(50);
   const [walkin, setWalkin] = useState(false);
+  const [frameH, setFrameH] = useState(640);
   const [preview, setPreview] = useState<{ subject: string; html: string; to: string; forName: string; real: boolean } | null>(null);
 
   const load = useCallback(async () => {
@@ -26,6 +27,8 @@ export default function MailPanel() {
     if (r.ok) setSt(await r.json());
     const l = await fetch(`/api/admin/mail?list=1${w}`);
     if (l.ok) setList((await l.json()).items);
+    const pv = await fetch("/api/admin/mail/preview");
+    if (pv.ok) setPreview(await pv.json());
   }, [walkin]);
   useEffect(() => { // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
@@ -36,12 +39,6 @@ export default function MailPanel() {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return { sent: 0, failed: 0, done: true, error: j.error || "ส่งไม่สำเร็จ" };
     return j;
-  }
-
-  async function openPreview() {
-    const r = await fetch("/api/admin/mail/preview");
-    if (r.ok) setPreview(await r.json());
-    else notify("error", "เปิดตัวอย่างไม่สำเร็จ", "กรุณาลองใหม่");
   }
 
   async function sendTest() {
@@ -84,13 +81,22 @@ export default function MailPanel() {
   if (!st) return null;
   return (
     <section className="card p-4 md:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="text-[1rem] font-extrabold text-brand md:text-lg">ส่งอีเมลแจ้งผู้สมัคร</h2>
-        <button onClick={openPreview} className="shrink-0 rounded-[10px] border border-line bg-white px-3 py-1.5 text-[0.8125rem] font-bold hover:bg-slate-50">ดูตัวอย่างอีเมล</button>
-      </div>
-      <p className="mt-1 text-[0.8125rem] leading-snug text-muted md:text-[0.875rem]">
-        อีเมลบอกว่าตั๋วพร้อมแล้ว พร้อมภาพ QR ตั๋วของแต่ละคน (แนบเป็นไฟล์ .png ด้วย) ลิงก์เว็บ และวิธีเข้าสู่ระบบด้วย Google (ค่าเริ่มต้นไม่รวม Walk-in)
-      </p>
+      <h2 className="text-[1rem] font-extrabold text-brand md:text-lg">ส่งอีเมลแจ้งผู้สมัคร</h2>
+
+      {/* ตัวอย่างอีเมลที่จะส่ง แสดงเลยไม่ต้องกดปุ่ม */}
+      {preview && (
+        <div className="mt-3 overflow-hidden rounded-xl border border-line">
+          <div className="border-b border-line bg-[#f8fafc] px-3.5 py-2.5">
+            <p className="truncate text-[0.75rem] text-muted">ถึง: {preview.to}</p>
+            <p className="text-[0.875rem] font-bold leading-snug">{preview.subject}</p>
+          </div>
+          <iframe
+            title="ตัวอย่างอีเมล" srcDoc={preview.html} sandbox="allow-same-origin" scrolling="no"
+            className="block w-full border-0 bg-[#f3f4f8]" style={{ height: frameH }}
+            onLoad={(e) => { const d = e.currentTarget.contentDocument; if (d) setFrameH(Math.max(420, d.documentElement.scrollHeight)); }}
+          />
+        </div>
+      )}
 
       {!st.configured ? (
         <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-[0.8125rem] leading-relaxed text-amber-900 md:text-[0.875rem]">
@@ -103,7 +109,6 @@ export default function MailPanel() {
         </div>
       ) : (
         <>
-          <p className="mt-2 text-[0.75rem] text-muted">ผู้ส่ง: {st.sender} · ลิงก์เว็บในอีเมล: {st.includeLink ? st.site : "ไม่ใส่ (กันตกสแปม)"}</p>
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
             {[["มีอีเมล", st.withEmail], ["ส่งแล้ว", st.sent], ["ยังไม่ส่ง", st.pending]].map(([k, v]) => (
               <div key={k as string} className="rounded-xl bg-[#f6f7fb] p-2.5">
@@ -188,21 +193,6 @@ export default function MailPanel() {
         </div>
       )}
 
-      {preview && (
-        <div className="fixed inset-0 z-[90] grid place-items-center bg-slate-900/55 p-3 backdrop-blur-sm" onClick={() => setPreview(null)}>
-          <div className="flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="border-b border-line px-4 py-3">
-              <p className="text-[0.75rem] font-semibold text-muted">ตัวอย่างอีเมล {preview.real ? `(ข้อมูลของ ${preview.forName})` : "(ข้อมูลสมมติ)"}</p>
-              <p className="mt-0.5 text-[0.875rem]"><span className="text-muted">ถึง:</span> {preview.to}</p>
-              <p className="text-[0.9375rem] font-bold leading-snug">{preview.subject}</p>
-            </div>
-            <iframe title="ตัวอย่างอีเมล" srcDoc={preview.html} sandbox="" className="min-h-0 w-full flex-1 border-0 bg-[#f3f4f8]" style={{ height: "70dvh" }} />
-            <div className="border-t border-line bg-[#f8fafc] p-2.5">
-              <button onClick={() => setPreview(null)} className="btn btn-ghost w-full">ปิด</button>
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
