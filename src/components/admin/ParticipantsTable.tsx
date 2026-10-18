@@ -85,6 +85,13 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
     setEditor({ id: r.id, name: r.name, email: r.email ?? "", phone: r.phone ?? "", school: r.school ?? "", province: r.province ?? "", level: r.level ?? "", grade: r.grade ?? "", slot: r.slot ?? "" });
   }
 
+  async function sendMailTo(r: Row) {
+    const res = await fetch("/api/admin/mail", { method: "POST", body: JSON.stringify({ mode: "one", id: r.id }) });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.sent > 0) notify("success", "ส่งอีเมลแล้ว", `${r.name} (${r.email})`);
+    else notify("error", "ส่งอีเมลไม่สำเร็จ", j.error || j.failures?.[0]?.reason || r.name);
+  }
+
   async function remove(r: Row) {
     setSheet(null);
     if (busyId || !(await confirmDialog("ลบผู้เข้าร่วมคนนี้?", "ข้อมูลเช็คอินและแบบประเมินของคนนี้จะถูกลบด้วย ย้อนกลับไม่ได้", { okLabel: "ลบ", danger: true, highlight: r.name }))) return;
@@ -210,6 +217,9 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
               {canManage && (
                 <>
                   <button onClick={() => openEdit(sheet)} className="block w-full rounded-xl px-4 py-3 text-left text-[0.9375rem] font-semibold hover:bg-slate-50">แก้ไขข้อมูล</button>
+                  {sheet.email && (
+                    <button onClick={() => { const r = sheet; setSheet(null); sendMailTo(r); }} className="block w-full rounded-xl px-4 py-3 text-left text-[0.9375rem] font-semibold hover:bg-slate-50">ส่งอีเมลตั๋วให้คนนี้</button>
+                  )}
                   {sheet.rewardClaimedAt && (
                     <button onClick={() => { const r = sheet; setSheet(null); unclaim(r); }} className="block w-full rounded-xl px-4 py-3 text-left text-[0.9375rem] font-semibold text-amber-700 hover:bg-amber-50">ยกเลิกสถานะรับของ</button>
                   )}
