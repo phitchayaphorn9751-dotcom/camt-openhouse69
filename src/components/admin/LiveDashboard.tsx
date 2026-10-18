@@ -8,7 +8,6 @@ const POLL_MS = 5000; // ดึงตัวเลขใหม่ทุก 5 ว�
 const DIGEST_MS = 30000; // สรุปแบบประเมินด้านล่างรีเฟรชทุก 30 วินาที
 const n = (v: number) => v.toLocaleString("th-TH");
 const pct = (a: number, b: number) => (b ? Math.min(100, Math.round((a / b) * 100)) : 0);
-const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Bangkok" });
 
 type Card = { key: keyof Pick<DashboardStats, "registered" | "checkedIn" | "surveyDone" | "rewardClaimed">; label: string; icon: IconName; grad: string; bar: string; hint: string; pct: number };
@@ -89,31 +88,6 @@ export default function LiveDashboard({ initial, refreshDigest }: { initial: Das
           </div>
         ))}
       </div>
-
-      <section className="card p-5 md:p-6">
-        <h2 className="font-bold">เช็คอินล่าสุด</h2>
-        {s.recent.length === 0 ? (
-          <p className="py-8 text-center text-muted">ยังไม่มีผู้เช็คอิน</p>
-        ) : (
-          <ul className="mt-2 divide-y divide-line">
-            {s.recent.map((r, i) => {
-              const p = Array.isArray(r.participants) ? r.participants[0] : r.participants;
-              return (
-                <li key={`${r.checked_in_at}-${i}`} className="flex items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <div className="truncate font-semibold">{p?.name ?? "-"}</div>
-                    <div className="truncate text-[0.8125rem] text-muted">{p?.school ?? "-"}{r.station ? ` · ${r.station}` : ""}</div>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <div className="text-[0.875rem] font-semibold">{timeOf(r.checked_in_at)} น.</div>
-                    <div className="text-[0.8125rem] text-muted">{p?.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}{r.method === "manual" ? " · แมนนวล" : ""}</div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
     </>
   );
 }
