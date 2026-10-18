@@ -44,6 +44,7 @@ const body = z.object({
   to: z.string().trim().email().optional(),
   after: z.string().optional(), // ใช้ต่อชุด: id ล่าสุดที่ส่งแล้วในรอบนี้ (mode all)
   walkin: z.boolean().optional(), // รวมผู้ที่ลงทะเบียนหน้างาน (Walk-in) ในการส่งกลุ่ม
+  variant: z.enum(["full", "nolink", "plain"]).optional(), // ใช้กับ mode test: เลือกรูปแบบอีเมลเพื่อหาสาเหตุสแปม
 });
 
 /** ส่งอีเมลแจ้งผู้สมัคร (แอดมิน) pending = เฉพาะที่ยังไม่เคยส่ง / all = ทุกคน (ต่อชุด) / one = รายคน / test = ส่งทดสอบถึงอีเมลที่ระบุ */
@@ -52,14 +53,16 @@ export async function POST(req: Request) {
   if (!mailConfigured()) return NextResponse.json({ error: "ยังไม่ได้ตั้งค่าอีเมลผู้ส่ง (MAIL_USER / MAIL_PASSWORD)" }, { status: 503 });
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
-  const { mode, id, to, after, walkin } = parsed.data;
+  const { mode, id, to, after, walkin, variant = "full" } = parsed.data;
 
   if (mode === "test") {
     if (!to) return NextResponse.json({ error: "กรุณาระบุอีเมลที่จะส่งทดสอบ" }, { status: 400 });
     try {
+      const mail = ticketEmail({ name: "ผู้ทดสอบระบบ", email: to, code: "NXT-TEST00", slot: "12 พ.ย. 2569 · 11:00 น." }, undefined, variant);
       await sendMail({
-        to, ...ticketEmail({ name: "ผู้ทดสอบระบบ", email: to, code: "NXT-TEST00", slot: "12 พ.ย. 2569 · 11:00 น." }),
-        attachments: [{ filename: "ticket-NXT-TEST00.png", content: await ticketQrPng("NXT-TEST00"), cid: QR_CID, contentType: "image/png", contentDisposition: "inline" }],
+        to, ...mail,
+        subject: variant === "full" ? mail.subject : `${mail.subject} [ทดสอบ: ${variant === "nolink" ? "ไม่มีลิงก์" : "ข้อความล้วน"}]`,
+        attachments: variant === "plain" ? [] : [{ filename: "ticket-NXT-TEST00.png", content: await ticketQrPng("NXT-TEST00"), cid: QR_CID, contentType: "image/png", contentDisposition: "inline" }],
       });
       return NextResponse.json({ ok: true, sent: 1, failed: 0, done: true });
     } catch (e) {

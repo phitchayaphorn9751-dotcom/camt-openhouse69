@@ -18,6 +18,7 @@ export default function MailPanel() {
   const [filter, setFilter] = useState<"all" | "sent" | "pending" | "failed">("all");
   const [more, setMore] = useState(50);
   const [walkin, setWalkin] = useState(false);
+  const [variant, setVariant] = useState<"full" | "nolink" | "plain">("full");
   const [preview, setPreview] = useState<{ subject: string; html: string; to: string; forName: string; real: boolean } | null>(null);
 
   const load = useCallback(async () => {
@@ -47,7 +48,7 @@ export default function MailPanel() {
   async function sendTest() {
     if (!testTo.trim()) return;
     setBusy(true);
-    const j = await post({ mode: "test", to: testTo.trim() });
+    const j = await post({ mode: "test", to: testTo.trim(), variant });
     setBusy(false);
     if (j.error) notify("error", "ส่งอีเมลทดสอบไม่สำเร็จ", j.error);
     else notify("success", "ส่งอีเมลทดสอบแล้ว", `ตรวจกล่องจดหมาย (และสแปม) ของ ${testTo.trim()}`);
@@ -142,7 +143,12 @@ export default function MailPanel() {
             <button onClick={() => sendBulk("all")} disabled={busy} className="btn btn-ghost !min-h-11 !px-4 !text-[0.875rem]">ส่งซ้ำทุกคน</button>
           </div>
 
-          <div className="mt-3 flex gap-2">
+          <select className="field mt-3" value={variant} onChange={(e) => setVariant(e.target.value as typeof variant)} aria-label="รูปแบบอีเมลทดสอบ">
+            <option value="full">ทดสอบแบบเต็ม (ลิงก์ + ภาพ QR) — เหมือนที่ส่งจริง</option>
+            <option value="nolink">ทดสอบไม่มีลิงก์เว็บ (มีภาพ QR) — หาว่าลิงก์ทำให้เป็นสแปมไหม</option>
+            <option value="plain">ทดสอบข้อความล้วน (ไม่มีลิงก์/ภาพ) — ใช้เทียบเป็นฐาน</option>
+          </select>
+          <div className="mt-2 flex gap-2">
             <input className="field min-w-0 flex-1" type="email" placeholder="ส่งอีเมลทดสอบถึง (เช่น อีเมลของคุณ)" value={testTo} onChange={(e) => setTestTo(e.target.value)} autoCapitalize="none" />
             <button onClick={sendTest} disabled={busy || !testTo.trim()} className="btn btn-ghost !min-h-12 shrink-0 !px-4 !text-[0.875rem]">ส่งทดสอบ</button>
           </div>

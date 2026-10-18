@@ -30,17 +30,21 @@ export const ticketQrPng = (code: string) => QRCode.toBuffer(qrPayload(code), { 
 export const ticketQrDataUrl = (code: string) => QRCode.toDataURL(qrPayload(code), { width: 560, margin: 2, errorCorrectionLevel: "M" });
 export const QR_CID = "ticket-qr@nextopia";
 
+/** รูปแบบอีเมลสำหรับทดสอบหาสาเหตุสแปม: full = ครบ / nolink = ไม่มีลิงก์เว็บ / plain = ข้อความล้วน (ไม่มี HTML ไม่มีภาพ ไม่มีลิงก์) */
+export type MailVariant = "full" | "nolink" | "plain";
+
 export type MailAttachment = { filename: string; content: Buffer; cid?: string; contentType?: string; contentDisposition?: "inline" | "attachment" };
 
 export async function sendMail(opts: { to: string; subject: string; html: string; text: string; attachments?: MailAttachment[] }) {
   const name = process.env.MAIL_FROM_NAME || "CAMT Nextopia";
-  return transport().sendMail({ from: `"${name}" <${mailSender()}>`, replyTo: mailSender(), ...opts });
+  const { html, ...rest } = opts;
+  return transport().sendMail({ from: `"${name}" <${mailSender()}>`, replyTo: mailSender(), ...rest, ...(html ? { html } : {}) });
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** อีเมลแจ้งผู้สมัคร: ตั๋วเข้างานพร้อมแล้ว ให้ล็อกอิน Google ด้วยอีเมลนี้เพื่อรับ QR */
-export function ticketEmail(p: { name: string; email: string; code: string; slot?: string | null }, qrSrc: string = `cid:${QR_CID}`) {
+export function ticketEmail(p: { name: string; email: string; code: string; slot?: string | null }, qrSrc: string = `cid:${QR_CID}`, variant: MailVariant = "full") {
   const url = siteUrl();
   const subject = "ตั๋วเข้างาน CAMT Nextopia ของคุณพร้อมแล้ว";
   const slotLine = p.slot ? `รอบเยี่ยมชมที่ลงทะเบียน: ${p.slot}` : "";
@@ -52,12 +56,14 @@ export function ticketEmail(p: { name: string; email: string; code: string; slot
     slotLine,
     "",
     "วิธีรับตั๋วเข้างาน",
-    `1) เปิดลิงก์ ${url}`,
+    variant === "full" ? `1) เปิดลิงก์ ${url}` : "1) เปิดเว็บ CAMT Nextopia",
     `2) กด "เข้าสู่ระบบด้วย Google" โดยใช้อีเมล ${p.email} (ต้องเป็นอีเมลเดียวกับที่ลงทะเบียนไว้)`,
     "3) จะเห็นตั๋ว QR ของคุณ นำไปแสดงให้เจ้าหน้าที่สแกนที่จุดลงทะเบียนในวันงาน",
     "",
-    `อีเมลนี้แนบภาพ QR ตั๋วของคุณมาด้วย (ไฟล์ ticket-${p.code}.png) บันทึกไว้แสดงให้เจ้าหน้าที่สแกนได้เช่นกัน`,
-    "หากอีเมลนี้เข้าไปอยู่ในโฟลเดอร์สแปม กรุณากด “ไม่ใช่จดหมายขยะ” เพื่อให้เห็นภาพ QR ได้ครบ",
+    ...(variant === "plain" ? [] : [
+      `อีเมลนี้แนบภาพ QR ตั๋วของคุณมาด้วย (ไฟล์ ticket-${p.code}.png) บันทึกไว้แสดงให้เจ้าหน้าที่สแกนได้เช่นกัน`,
+      "หากอีเมลนี้เข้าไปอยู่ในโฟลเดอร์สแปม กรุณากด “ไม่ใช่จดหมายขยะ” เพื่อให้เห็นภาพ QR ได้ครบ",
+    ]),
     "",
     `รหัสตั๋วของคุณ: ${p.code}`,
     "",
@@ -79,12 +85,12 @@ export function ticketEmail(p: { name: string; email: string; code: string; slot
 <div style="display:inline-block;border:2px solid #f1d9cc;border-radius:16px;padding:10px;background:#fff">
 <img src="${qrSrc}" width="240" height="240" alt="QR ตั๋วเข้างาน" style="display:block;width:240px;height:240px"></div>
 <p style="margin:8px 0 0;font-size:13px;color:#64708a">แสดง QR นี้ให้เจ้าหน้าที่สแกนที่จุดลงทะเบียนในวันงาน</p>
-<p style="margin:6px 0 0;font-size:12px;line-height:1.5;color:#94a3b8">ไม่เห็นภาพ QR? กด “แสดงรูปภาพ” ที่ด้านบนของอีเมล หรือเปิดไฟล์แนบ ticket-${esc(p.code)}.png หรือใช้ลิงก์ด้านล่าง</p></div>
+<p style="margin:6px 0 0;font-size:12px;line-height:1.5;color:#94a3b8">ไม่เห็นภาพ QR? กด “แสดงรูปภาพ” ที่ด้านบนของอีเมล หรือเปิดไฟล์แนบ ticket-${esc(p.code)}.png${variant === "full" ? " หรือใช้ลิงก์ด้านล่าง" : ""}</p></div>
 <p style="margin:0 0 6px;font-size:14px;line-height:1.6;color:#475569">หรือเข้าเว็บแล้วเข้าสู่ระบบด้วย Google โดยใช้อีเมล <b>${esc(p.email)}</b> (ต้องเป็นอีเมลเดียวกับที่ลงทะเบียนไว้) จะเห็นตั๋วใบเดียวกันนี้</p>
-<p style="text-align:center;margin:12px 0 16px"><a href="${esc(url)}" style="display:inline-block;background:#f15a24;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:12px">เปิดตั๋วของฉัน</a></p>
+${variant === "full" ? `<p style="text-align:center;margin:12px 0 16px"><a href="${esc(url)}" style="display:inline-block;background:#f15a24;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:12px">เปิดตั๋วของฉัน</a></p>` : ""}
 <p style="margin:0;text-align:center;font-size:13px;color:#64708a">รหัสตั๋ว <b style="font-family:monospace;letter-spacing:.2em;color:#1e2a44">${esc(p.code)}</b></p>
 </td></tr>
 <tr><td style="padding:14px 24px;background:#f8fafc;text-align:center;font-size:12px;color:#94a3b8">วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่</td></tr>
 </table></td></tr></table></body></html>`;
-  return { subject, html, text };
+  return { subject, html: variant === "plain" ? "" : html, text };
 }
