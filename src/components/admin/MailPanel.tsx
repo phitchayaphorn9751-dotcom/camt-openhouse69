@@ -119,6 +119,17 @@ export default function MailPanel() {
             </div>
           )}
 
+          <details className="mt-3 rounded-xl border border-line bg-[#f8fafc] p-3 text-[0.8125rem] leading-relaxed text-slate-600">
+            <summary className="cursor-pointer font-bold text-ink">อีเมลเข้าสแปม / ไม่เห็นภาพ QR ทำอย่างไร</summary>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              <li>Gmail จะซ่อนรูปในอีเมลที่อยู่ในสแปม กด “ไม่ใช่จดหมายขยะ” แล้วภาพ QR จะแสดง หรือเปิดไฟล์ .png ที่แนบมาแทน</li>
+              <li>บัญชีผู้ส่งใหม่ ส่งไปหลายคน หรือมีลิงก์โดเมน vercel.app มักถูกมองเป็นสแปมในช่วงแรก ควรให้ทีมงานหลายคนตอบ “ไม่ใช่จดหมายขยะ” และบันทึกผู้ส่งเป็นรายชื่อติดต่อ</li>
+              <li>ทางแก้ระยะยาว: ใช้บัญชีองค์กร (เช่น Google Workspace ของ มช./CAMT) เป็นผู้ส่ง และใช้โดเมนของคณะแทน vercel.app (ตั้งค่า SITE_URL)</li>
+              <li>ระบบเว้นช่วงระหว่างการส่งแต่ละฉบับเพื่อไม่ให้ดูเหมือนส่งรัว แนะนำส่งเป็นรอบ ไม่ต้องส่งทั้งหมดในครั้งเดียว</li>
+              <li>แจ้งผู้สมัครไว้ด้วยว่า ถ้าไม่เห็นอีเมลให้เช็คโฟลเดอร์สแปม ผู้สมัครรับตั๋วจากเว็บด้วยการล็อกอิน Google ได้เสมอ</li>
+            </ul>
+          </details>
+
           <label className="mt-3 flex cursor-pointer items-center gap-2 text-[0.875rem]">
             <input type="checkbox" checked={walkin} onChange={(e) => setWalkin(e.target.checked)} className="h-4 w-4 accent-[#f15a24]" />
             <span>รวมผู้ที่ลงทะเบียนหน้างาน (Walk-in) ในการส่งกลุ่ม</span>

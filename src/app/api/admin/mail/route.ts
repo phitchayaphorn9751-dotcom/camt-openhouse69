@@ -9,6 +9,8 @@ export const maxDuration = 60;
 
 type Extra = { slot?: string; slotKey?: string; mail?: { sentAt: string; count: number }; mailError?: { at: string; reason: string } } & Record<string, unknown>;
 const BATCH = 12; // ส่งทีละชุดต่อคำขอ (ไม่เกินเวลาของฟังก์ชัน)
+const GAP_MS = 1500; // เว้นช่วงระหว่างฉบับ ไม่ยิงรัว (ลดโอกาสถูกมองเป็นสแปม)
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** สถานะระบบอีเมล + จำนวนผู้รับ (ค่าเริ่มต้นไม่รวม Walk-in ใส่ ?walkin=1 เพื่อรวม) */
 export async function GET(req: Request) {
@@ -57,7 +59,7 @@ export async function POST(req: Request) {
     try {
       await sendMail({
         to, ...ticketEmail({ name: "ผู้ทดสอบระบบ", email: to, code: "NXT-TEST00", slot: "12 พ.ย. 2569 · 11:00 น." }),
-        attachments: [{ filename: "ticket-NXT-TEST00.png", content: await ticketQrPng("NXT-TEST00"), cid: QR_CID, contentType: "image/png" }],
+        attachments: [{ filename: "ticket-NXT-TEST00.png", content: await ticketQrPng("NXT-TEST00"), cid: QR_CID, contentType: "image/png", contentDisposition: "inline" }],
       });
       return NextResponse.json({ ok: true, sent: 1, failed: 0, done: true });
     } catch (e) {
@@ -81,14 +83,17 @@ export async function POST(req: Request) {
   let sent = 0;
   const failed: { name: string; reason: string }[] = [];
   let last = after ?? "";
+  let first = true;
   for (const p of data ?? []) {
     last = p.id;
+    if (!first && mode !== "one") await sleep(GAP_MS);
+    first = false;
     const extra = (p.extra ?? {}) as Extra;
     try {
       await sendMail({
         to: p.email!,
         ...ticketEmail({ name: p.name, email: p.email!, code: p.code, slot: extra.slot ? slotDisplay(extra.slot, extra.slotKey) : null }),
-        attachments: [{ filename: `ticket-${p.code}.png`, content: await ticketQrPng(p.code), cid: QR_CID, contentType: "image/png" }],
+        attachments: [{ filename: `ticket-${p.code}.png`, content: await ticketQrPng(p.code), cid: QR_CID, contentType: "image/png", contentDisposition: "inline" }],
       });
       const next = { ...extra, mail: { sentAt: new Date().toISOString(), count: (extra.mail?.count ?? 0) + 1 } } as Extra;
       delete next.mailError;
