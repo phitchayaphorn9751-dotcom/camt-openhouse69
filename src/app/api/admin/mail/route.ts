@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { mailConfigured, mailSender, sendMail, siteUrl, ticketEmail } from "@/lib/mail";
+import { mailConfigured, mailSender, QR_CID, sendMail, siteUrl, ticketEmail, ticketQrPng } from "@/lib/mail";
 import { slotDisplay } from "@/lib/slot";
 
 export const maxDuration = 60;
@@ -41,7 +41,10 @@ export async function POST(req: Request) {
   if (mode === "test") {
     if (!to) return NextResponse.json({ error: "กรุณาระบุอีเมลที่จะส่งทดสอบ" }, { status: 400 });
     try {
-      await sendMail({ to, ...ticketEmail({ name: "ผู้ทดสอบระบบ", email: to, code: "NXT-TEST00", slot: "12 พ.ย. 2569 · 11:00 น." }) });
+      await sendMail({
+        to, ...ticketEmail({ name: "ผู้ทดสอบระบบ", email: to, code: "NXT-TEST00", slot: "12 พ.ย. 2569 · 11:00 น." }),
+        attachments: [{ filename: "ticket-NXT-TEST00.png", content: await ticketQrPng("NXT-TEST00"), cid: QR_CID, contentType: "image/png" }],
+      });
       return NextResponse.json({ ok: true, sent: 1, failed: 0, done: true });
     } catch (e) {
       return NextResponse.json({ error: `ส่งไม่สำเร็จ: ${e instanceof Error ? e.message : "ไม่ทราบสาเหตุ"}` }, { status: 502 });
@@ -68,7 +71,11 @@ export async function POST(req: Request) {
     last = p.id;
     const extra = (p.extra ?? {}) as Extra;
     try {
-      await sendMail({ to: p.email!, ...ticketEmail({ name: p.name, email: p.email!, code: p.code, slot: extra.slot ? slotDisplay(extra.slot, extra.slotKey) : null }) });
+      await sendMail({
+        to: p.email!,
+        ...ticketEmail({ name: p.name, email: p.email!, code: p.code, slot: extra.slot ? slotDisplay(extra.slot, extra.slotKey) : null }),
+        attachments: [{ filename: `ticket-${p.code}.png`, content: await ticketQrPng(p.code), cid: QR_CID, contentType: "image/png" }],
+      });
       await sb.from("participants").update({ extra: { ...extra, mail: { sentAt: new Date().toISOString(), count: (extra.mail?.count ?? 0) + 1 } } }).eq("id", p.id);
       sent++;
     } catch (e) {

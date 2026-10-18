@@ -1,4 +1,6 @@
 import nodemailer from "nodemailer";
+import QRCode from "qrcode";
+import { qrPayload } from "@/lib/code";
 
 /**
  * ส่งอีเมลผ่าน SMTP (ค่าเริ่มต้น Gmail + App Password) ตั้งค่าด้วย env:
@@ -23,7 +25,14 @@ function transport() {
   });
 }
 
-export async function sendMail(opts: { to: string; subject: string; html: string; text: string }) {
+/** ภาพ QR ตั๋ว (PNG) ของรหัสนั้น ใช้แนบอีเมลและแสดงในตัวอีเมล */
+export const ticketQrPng = (code: string) => QRCode.toBuffer(qrPayload(code), { width: 560, margin: 2, errorCorrectionLevel: "M", type: "png" });
+export const ticketQrDataUrl = (code: string) => QRCode.toDataURL(qrPayload(code), { width: 560, margin: 2, errorCorrectionLevel: "M" });
+export const QR_CID = "ticket-qr@nextopia";
+
+export type MailAttachment = { filename: string; content: Buffer; cid?: string; contentType?: string };
+
+export async function sendMail(opts: { to: string; subject: string; html: string; text: string; attachments?: MailAttachment[] }) {
   const name = process.env.MAIL_FROM_NAME || "CAMT Nextopia";
   return transport().sendMail({ from: `"${name}" <${mailSender()}>`, ...opts });
 }
@@ -31,7 +40,7 @@ export async function sendMail(opts: { to: string; subject: string; html: string
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** อีเมลแจ้งผู้สมัคร: ตั๋วเข้างานพร้อมแล้ว ให้ล็อกอิน Google ด้วยอีเมลนี้เพื่อรับ QR */
-export function ticketEmail(p: { name: string; email: string; code: string; slot?: string | null }) {
+export function ticketEmail(p: { name: string; email: string; code: string; slot?: string | null }, qrSrc: string = `cid:${QR_CID}`) {
   const url = siteUrl();
   const subject = "ตั๋วเข้างาน CAMT Nextopia ของคุณพร้อมแล้ว";
   const slotLine = p.slot ? `รอบเยี่ยมชมที่ลงทะเบียน: ${p.slot}` : "";
@@ -46,6 +55,8 @@ export function ticketEmail(p: { name: string; email: string; code: string; slot
     `1) เปิดลิงก์ ${url}`,
     `2) กด "เข้าสู่ระบบด้วย Google" โดยใช้อีเมล ${p.email} (ต้องเป็นอีเมลเดียวกับที่ลงทะเบียนไว้)`,
     "3) จะเห็นตั๋ว QR ของคุณ นำไปแสดงให้เจ้าหน้าที่สแกนที่จุดลงทะเบียนในวันงาน",
+    "",
+    "อีเมลนี้แนบภาพ QR ตั๋วของคุณมาด้วย (ไฟล์ .png) บันทึกไว้แสดงให้เจ้าหน้าที่สแกนได้เช่นกัน",
     "",
     `รหัสตั๋วของคุณ: ${p.code}`,
     "",
@@ -62,11 +73,12 @@ export function ticketEmail(p: { name: string; email: string; code: string; slot
 <tr><td style="padding:24px">
 <p style="margin:0 0 12px;font-size:16px">สวัสดีคุณ <b>${esc(p.name)}</b></p>
 <p style="margin:0 0 12px;font-size:15px;line-height:1.6">ตั๋วเข้างานของคุณพร้อมแล้ว ${p.slot ? `รอบเยี่ยมชมที่ลงทะเบียน: <b>${esc(p.slot)}</b>` : ""}</p>
-<ol style="margin:0 0 18px;padding-left:20px;font-size:15px;line-height:1.7">
-<li>กดปุ่มด้านล่างเพื่อเปิดเว็บ</li>
-<li>เข้าสู่ระบบด้วย Google โดยใช้อีเมล <b>${esc(p.email)}</b> (ต้องเป็นอีเมลเดียวกับที่ลงทะเบียนไว้)</li>
-<li>แสดง <b>QR ตั๋ว</b> ให้เจ้าหน้าที่สแกนที่จุดลงทะเบียนในวันงาน</li></ol>
-<p style="text-align:center;margin:0 0 18px"><a href="${esc(url)}" style="display:inline-block;background:#f15a24;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:12px">เปิดตั๋วของฉัน</a></p>
+<div style="text-align:center;margin:0 0 16px">
+<div style="display:inline-block;border:2px solid #f1d9cc;border-radius:16px;padding:10px;background:#fff">
+<img src="${qrSrc}" width="240" height="240" alt="QR ตั๋วเข้างาน" style="display:block;width:240px;height:240px"></div>
+<p style="margin:8px 0 0;font-size:13px;color:#64708a">แสดง QR นี้ให้เจ้าหน้าที่สแกนที่จุดลงทะเบียนในวันงาน</p></div>
+<p style="margin:0 0 6px;font-size:14px;line-height:1.6;color:#475569">หรือเข้าเว็บแล้วเข้าสู่ระบบด้วย Google โดยใช้อีเมล <b>${esc(p.email)}</b> (ต้องเป็นอีเมลเดียวกับที่ลงทะเบียนไว้) จะเห็นตั๋วใบเดียวกันนี้</p>
+<p style="text-align:center;margin:12px 0 16px"><a href="${esc(url)}" style="display:inline-block;background:#f15a24;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:12px">เปิดตั๋วของฉัน</a></p>
 <p style="margin:0;text-align:center;font-size:13px;color:#64708a">รหัสตั๋ว <b style="font-family:monospace;letter-spacing:.2em;color:#1e2a44">${esc(p.code)}</b></p>
 </td></tr>
 <tr><td style="padding:14px 24px;background:#f8fafc;text-align:center;font-size:12px;color:#94a3b8">วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่</td></tr>
