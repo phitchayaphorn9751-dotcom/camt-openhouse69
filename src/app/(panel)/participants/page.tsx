@@ -4,6 +4,7 @@ import Icon from "@/components/admin/Icon";
 import ParticipantsTable from "@/components/admin/ParticipantsTable";
 import { getRole } from "@/lib/auth";
 import { PROVINCES } from "@/lib/provinces";
+import { queryParticipants } from "@/lib/participants-query";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ export default async function ParticipantsPage() {
   const role = await getRole();
   if (!role) redirect("/login?next=/participants");
   if (role !== "admin") redirect("/scan");
+  const initial = await queryParticipants({ limit: 1000, wantSlots: true }).catch(() => undefined);
   return (
     <>
       <PageHeader
@@ -25,7 +27,7 @@ export default async function ParticipantsPage() {
         ) : undefined
       }
       />
-      <ParticipantsTable loginNext="/participants" canUndo={role === "admin"} canManage={role === "admin"} provinces={PROVINCES} />
+      <ParticipantsTable loginNext="/participants" canUndo={role === "admin"} canManage={role === "admin"} provinces={PROVINCES} initial={initial} />
     </>
   );
 }

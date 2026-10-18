@@ -51,7 +51,7 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
         <nav className="flex flex-1 flex-col gap-1 px-3">
           {items.map((i) => (
             <Link
-              key={i.href} href={i.href} onClick={() => setTap({ href: i.href, from: pathname })}
+              key={i.href} href={i.href} prefetch onClick={() => setTap({ href: i.href, from: pathname })}
               className={`flex items-center gap-3 rounded-xl px-4 py-3 text-[0.9375rem] font-semibold transition-colors ${
                 isActive(i.href) ? "bg-brand text-white shadow-md shadow-orange-500/25" : "text-[#475569] hover:bg-orange-50 hover:text-brand"}`}
             >
@@ -109,7 +109,7 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
               const on = isActive(i.href);
               return (
                 <Link
-                  key={i.href} href={i.href} aria-current={on ? "page" : undefined} onClick={() => setTap({ href: i.href, from: pathname })}
+                  key={i.href} href={i.href} prefetch aria-current={on ? "page" : undefined} onClick={() => setTap({ href: i.href, from: pathname })}
                   style={{
                     flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "9px 2px 8px",
                     borderRadius: 26, color: on ? "#f15a24" : "#5b6785", background: on ? "#fde8df" : "transparent",

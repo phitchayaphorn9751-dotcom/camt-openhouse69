@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
+import { todayHistory } from "@/lib/checkin-history";
 import { codeCandidates, verifyPayload } from "@/lib/code";
 
 type Result =
@@ -65,20 +66,9 @@ export async function DELETE(req: Request) {
 /** ประวัติการเช็คอินของวันนี้ (เวลาไทย) เรียงล่าสุดก่อน */
 export async function GET(req: Request) {
   if (!(await requireRole("staff"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  const limit = Math.min(Number(new URL(req.url).searchParams.get("limit") ?? 20), 100);
-  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date()); // YYYY-MM-DD
-  const since = new Date(`${day}T00:00:00+07:00`).toISOString();
-  const noon = new Date(`${day}T12:00:00+07:00`).toISOString();
-  const sb = db();
-  const [{ data, count, error }, { count: morning }] = await Promise.all([
-    sb.from("checkins")
-      .select("checked_in_at, method, station, participants(name, school, source)", { count: "exact" })
-      .gte("checked_in_at", since)
-      .order("checked_in_at", { ascending: false })
-      .limit(limit),
-    sb.from("checkins").select("id", { count: "exact", head: true }).gte("checked_in_at", since).lt("checked_in_at", noon),
-  ]);
-  if (error) return NextResponse.json({ error: "query failed" }, { status: 500 });
-  const total = count ?? 0;
-  return NextResponse.json({ rows: data ?? [], total, morning: morning ?? 0, afternoon: Math.max(total - (morning ?? 0), 0) });
+  try {
+    return NextResponse.json(await todayHistory(Number(new URL(req.url).searchParams.get("limit") ?? 20)));
+  } catch {
+    return NextResponse.json({ error: "query failed" }, { status: 500 });
+  }
 }

@@ -2,12 +2,14 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/admin/AdminShell";
 import CheckInStation from "@/components/CheckInStation";
 import { getRole } from "@/lib/auth";
+import { todayHistory } from "@/lib/checkin-history";
 
 export const dynamic = "force-dynamic";
 
 export default async function ScanPage() {
   const role = await getRole();
   if (!role) redirect("/login?next=/scan");
+  const initial = await todayHistory(20).catch(() => undefined);
   return (
     <>
       <PageHeader
@@ -18,7 +20,7 @@ export default async function ScanPage() {
         </span>
       }
       />
-      <CheckInStation />
+      <CheckInStation initial={initial} />
     </>
   );
 }

@@ -33,7 +33,7 @@ function playSound(type: "success" | "error" | "warning") {
 const REGION_ID = "qr-reader-region";
 
 /** จุดเช็คอิน: ค้นหาด้วยชื่อ / กรอกหรือยิงรหัส / สแกนด้วยกล้อง + ประวัติเช็คอินวันนี้ (อัปเดตอัตโนมัติ) */
-export default function CheckInStation() {
+export default function CheckInStation({ initial }: { initial?: { rows: Hist[]; total: number; morning: number; afternoon: number } }) {
   const router = useRouter();
   const [last, setLast] = useState<Last | null>(null);
   const [popup, setPopup] = useState(false);
@@ -44,9 +44,10 @@ export default function CheckInStation() {
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Person[]>([]);
   const [doneFor, setDoneFor] = useState("");
-  const [hist, setHist] = useState<Hist[]>([]);
-  const [total, setTotal] = useState(0);
-  const [split, setSplit] = useState({ morning: 0, afternoon: 0 });
+  const [hist, setHist] = useState<Hist[]>(initial?.rows ?? []);
+  const [total, setTotal] = useState(initial?.total ?? 0);
+  const [split, setSplit] = useState({ morning: initial?.morning ?? 0, afternoon: initial?.afternoon ?? 0 });
+  const hadInitial = useRef(!!initial);
   const busy = useRef(false);
   const scannerRef = useRef<{ stop: () => Promise<void>; clear: () => void } | null>(null);
   const codeInput = useRef<HTMLInputElement>(null);
@@ -61,8 +62,7 @@ export default function CheckInStation() {
   }, [router]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadHist();
+    if (!hadInitial.current) loadHist();
     const t = setInterval(loadHist, 8000);
     return () => clearInterval(t);
   }, [loadHist]);

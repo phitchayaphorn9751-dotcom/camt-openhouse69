@@ -21,17 +21,18 @@ const GRID = "md:grid-cols-[48px_minmax(0,1.2fr)_minmax(0,1fr)_96px_96px_200px]"
  * รายชื่อผู้เข้าร่วมแบบเช็คชื่อ: ค้นหา/กรอง + ปุ่ม "มา" (เช็คอินแมนนวล) และ "ขาด" (ยกเลิกเช็คอิน เฉพาะแอดมิน)
  * ใช้ร่วมกันทั้งสตาฟและแอดมิน
  */
-export default function ParticipantsTable({ loginNext, canUndo, canManage = false, provinces = [] }: { loginNext: string; canUndo: boolean; canManage?: boolean; provinces?: string[] }) {
+export default function ParticipantsTable({ loginNext, canUndo, canManage = false, provinces = [], initial }: { loginNext: string; canUndo: boolean; canManage?: boolean; provinces?: string[]; initial?: { rows: unknown[]; slots?: Slot[] } }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<string>("all");
   const [slot, setSlot] = useState("");
-  const [slots, setSlots] = useState<Slot[]>([]);
-  const [rows, setRows] = useState<Row[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [slots, setSlots] = useState<Slot[]>(initial?.slots ?? []);
+  const [rows, setRows] = useState<Row[]>((initial?.rows ?? []) as Row[]);
+  const [loading, setLoading] = useState(!initial);
   const [msg, setMsg] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
-  const slotsLoaded = useRef(false);
+  const slotsLoaded = useRef(!!initial?.slots);
+  const skipFirst = useRef(!!initial);
   const [editor, setEditor] = useState<EditorData | null>(null);
   const [sheet, setSheet] = useState<Row | null>(null);
 
@@ -45,7 +46,12 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
     setLoading(false);
   }, [q, filter, slot, router, loginNext]);
 
-  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
+  // หน้าเรนเดอร์ข้อมูลเริ่มต้นมาจากเซิร์ฟเวอร์แล้ว จึงข้ามการดึงซ้ำครั้งแรก
+  useEffect(() => {
+    if (skipFirst.current) { skipFirst.current = false; return; }
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
 
   async function checkIn(r: Row) {
     if (busyId) return;
