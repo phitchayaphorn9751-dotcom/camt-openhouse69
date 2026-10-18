@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { confirmDialog, notify } from "@/lib/toast";
 
-type Status = { configured: boolean; sender: string; site: string; withEmail: number; sent: number; pending: number };
+type Status = { configured: boolean; sender: string; site: string; includeLink: boolean; withEmail: number; sent: number; pending: number };
 type Item = { id: string; name: string; email: string; status: "sent" | "pending" | "failed"; sentAt: string | null; count: number; error: string | null };
 const fmt = (iso: string) => new Date(iso).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 type Res = { ok?: boolean; sent: number; failed: number; failures?: { name: string; reason: string }[]; done: boolean; last?: string; error?: string };
@@ -18,7 +18,7 @@ export default function MailPanel() {
   const [filter, setFilter] = useState<"all" | "sent" | "pending" | "failed">("all");
   const [more, setMore] = useState(50);
   const [walkin, setWalkin] = useState(false);
-  const [variant, setVariant] = useState<"full" | "nolink" | "plain">("full");
+  const [variant, setVariant] = useState<"auto" | "full" | "nolink" | "plain">("auto");
   const [preview, setPreview] = useState<{ subject: string; html: string; to: string; forName: string; real: boolean } | null>(null);
 
   const load = useCallback(async () => {
@@ -103,7 +103,7 @@ export default function MailPanel() {
         </div>
       ) : (
         <>
-          <p className="mt-2 text-[0.75rem] text-muted">ผู้ส่ง: {st.sender} · ลิงก์ในอีเมล: {st.site}</p>
+          <p className="mt-2 text-[0.75rem] text-muted">ผู้ส่ง: {st.sender} · ลิงก์เว็บในอีเมล: {st.includeLink ? st.site : "ไม่ใส่ (กันตกสแปม)"}</p>
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
             {[["มีอีเมล", st.withEmail], ["ส่งแล้ว", st.sent], ["ยังไม่ส่ง", st.pending]].map(([k, v]) => (
               <div key={k as string} className="rounded-xl bg-[#f6f7fb] p-2.5">
@@ -124,8 +124,8 @@ export default function MailPanel() {
             <summary className="cursor-pointer font-bold text-ink">อีเมลเข้าสแปม / ไม่เห็นภาพ QR ทำอย่างไร</summary>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>Gmail จะซ่อนรูปในอีเมลที่อยู่ในสแปม กด “ไม่ใช่จดหมายขยะ” แล้วภาพ QR จะแสดง หรือเปิดไฟล์ .png ที่แนบมาแทน</li>
-              <li>บัญชีผู้ส่งใหม่ ส่งไปหลายคน หรือมีลิงก์โดเมน vercel.app มักถูกมองเป็นสแปมในช่วงแรก ควรให้ทีมงานหลายคนตอบ “ไม่ใช่จดหมายขยะ” และบันทึกผู้ส่งเป็นรายชื่อติดต่อ</li>
-              <li>ทางแก้ระยะยาว: ใช้บัญชีองค์กร (เช่น Google Workspace ของ มช./CAMT) เป็นผู้ส่ง และใช้โดเมนของคณะแทน vercel.app (ตั้งค่า SITE_URL)</li>
+              <li>ทดสอบแล้วพบว่าลิงก์โดเมน vercel.app ทำให้ตกสแปม อีเมลจริงจึงไม่ใส่ลิงก์เว็บ (มีแต่ภาพ QR และไฟล์แนบ) ถ้ามีโดเมนของคณะแล้ว ตั้ง SITE_URL และ MAIL_INCLUDE_LINK=1 บน Vercel เพื่อใส่ลิงก์กลับมา</li>
+              <li>ทางแก้ระยะยาว: ใช้บัญชีองค์กร (เช่น Google Workspace ของ มช./CAMT) เป็นผู้ส่ง และใช้โดเมนของคณะแทน vercel.app</li>
               <li>ระบบเว้นช่วงระหว่างการส่งแต่ละฉบับเพื่อไม่ให้ดูเหมือนส่งรัว แนะนำส่งเป็นรอบ ไม่ต้องส่งทั้งหมดในครั้งเดียว</li>
               <li>แจ้งผู้สมัครไว้ด้วยว่า ถ้าไม่เห็นอีเมลให้เช็คโฟลเดอร์สแปม ผู้สมัครรับตั๋วจากเว็บด้วยการล็อกอิน Google ได้เสมอ</li>
             </ul>
@@ -144,9 +144,9 @@ export default function MailPanel() {
           </div>
 
           <select className="field mt-3" value={variant} onChange={(e) => setVariant(e.target.value as typeof variant)} aria-label="รูปแบบอีเมลทดสอบ">
-            <option value="full">ทดสอบแบบเต็ม (ลิงก์ + ภาพ QR) — เหมือนที่ส่งจริง</option>
-            <option value="nolink">ทดสอบไม่มีลิงก์เว็บ (มีภาพ QR) — หาว่าลิงก์ทำให้เป็นสแปมไหม</option>
-            <option value="plain">ทดสอบข้อความล้วน (ไม่มีลิงก์/ภาพ) — ใช้เทียบเป็นฐาน</option>
+            <option value="auto">ทดสอบแบบที่ส่งจริง (ภาพ QR ไม่มีลิงก์เว็บ)</option>
+            <option value="full">ทดสอบแบบมีลิงก์เว็บ + ภาพ QR (เทียบสแปม)</option>
+            <option value="plain">ทดสอบข้อความล้วน (ไม่มีลิงก์/ภาพ)</option>
           </select>
           <div className="mt-2 flex gap-2">
             <input className="field min-w-0 flex-1" type="email" placeholder="ส่งอีเมลทดสอบถึง (เช่น อีเมลของคุณ)" value={testTo} onChange={(e) => setTestTo(e.target.value)} autoCapitalize="none" />

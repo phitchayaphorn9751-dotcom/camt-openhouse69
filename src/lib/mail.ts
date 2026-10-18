@@ -11,6 +11,8 @@ import { qrPayload } from "@/lib/code";
  *   SITE_URL         ลิงก์เว็บที่ใส่ในอีเมล (ไม่บังคับ ค่าเริ่มต้นเป็นโดเมนบน Vercel)
  *   MAIL_DRY_RUN=1   ทดลองโดยไม่ส่งจริง
  */
+/** อีเมลจริงใส่ลิงก์เว็บหรือไม่ (ค่าเริ่มต้นไม่ใส่ เพราะทดสอบแล้วลิงก์ vercel.app ทำให้ตกสแปม) ถ้ามีโดเมนของคณะแล้วตั้ง MAIL_INCLUDE_LINK=1 */
+export const defaultVariant = (): MailVariant => (process.env.MAIL_INCLUDE_LINK === "1" ? "full" : "nolink");
 export const mailConfigured = () => !!process.env.MAIL_USER && (!!process.env.MAIL_PASSWORD || process.env.MAIL_DRY_RUN === "1");
 export const mailSender = () => process.env.MAIL_USER ?? "";
 export const siteUrl = () => (process.env.SITE_URL || "https://camt-nextopia.vercel.app").replace(/\/$/, "");
@@ -44,7 +46,7 @@ export async function sendMail(opts: { to: string; subject: string; html: string
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** อีเมลแจ้งผู้สมัคร: ตั๋วเข้างานพร้อมแล้ว ให้ล็อกอิน Google ด้วยอีเมลนี้เพื่อรับ QR */
-export function ticketEmail(p: { name: string; email: string; code: string; slot?: string | null }, qrSrc: string = `cid:${QR_CID}`, variant: MailVariant = "full") {
+export function ticketEmail(p: { name: string; email: string; code: string; slot?: string | null }, qrSrc: string = `cid:${QR_CID}`, variant: MailVariant = defaultVariant()) {
   const url = siteUrl();
   const subject = "ตั๋วเข้างาน CAMT Nextopia ของคุณพร้อมแล้ว";
   const slotLine = p.slot ? `รอบเยี่ยมชมที่ลงทะเบียน: ${p.slot}` : "";
@@ -56,7 +58,7 @@ export function ticketEmail(p: { name: string; email: string; code: string; slot
     slotLine,
     "",
     "วิธีรับตั๋วเข้างาน",
-    variant === "full" ? `1) เปิดลิงก์ ${url}` : "1) เปิดเว็บ CAMT Nextopia",
+    variant === "full" ? `1) เปิดลิงก์ ${url}` : "1) เปิดเว็บ CAMT Nextopia (ตามลิงก์ที่ประกาศในช่องทางของงาน)",
     `2) กด "เข้าสู่ระบบด้วย Google" โดยใช้อีเมล ${p.email} (ต้องเป็นอีเมลเดียวกับที่ลงทะเบียนไว้)`,
     "3) จะเห็นตั๋ว QR ของคุณ นำไปแสดงให้เจ้าหน้าที่สแกนที่จุดลงทะเบียนในวันงาน",
     "",
@@ -86,7 +88,7 @@ export function ticketEmail(p: { name: string; email: string; code: string; slot
 <img src="${qrSrc}" width="240" height="240" alt="QR ตั๋วเข้างาน" style="display:block;width:240px;height:240px"></div>
 <p style="margin:8px 0 0;font-size:13px;color:#64708a">แสดง QR นี้ให้เจ้าหน้าที่สแกนที่จุดลงทะเบียนในวันงาน</p>
 <p style="margin:6px 0 0;font-size:12px;line-height:1.5;color:#94a3b8">ไม่เห็นภาพ QR? กด “แสดงรูปภาพ” ที่ด้านบนของอีเมล หรือเปิดไฟล์แนบ ticket-${esc(p.code)}.png${variant === "full" ? " หรือใช้ลิงก์ด้านล่าง" : ""}</p></div>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.6;color:#475569">หรือเข้าเว็บแล้วเข้าสู่ระบบด้วย Google โดยใช้อีเมล <b>${esc(p.email)}</b> (ต้องเป็นอีเมลเดียวกับที่ลงทะเบียนไว้) จะเห็นตั๋วใบเดียวกันนี้</p>
+<p style="margin:0 0 6px;font-size:14px;line-height:1.6;color:#475569">หรือเข้าเว็บ CAMT Nextopia${variant === "full" ? "" : " (ตามลิงก์ที่ประกาศในช่องทางของงาน)"} แล้วเข้าสู่ระบบด้วย Google โดยใช้อีเมล <b>${esc(p.email)}</b> (ต้องเป็นอีเมลเดียวกับที่ลงทะเบียนไว้) จะเห็นตั๋วใบเดียวกันนี้</p>
 ${variant === "full" ? `<p style="text-align:center;margin:12px 0 16px"><a href="${esc(url)}" style="display:inline-block;background:#f15a24;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:12px">เปิดตั๋วของฉัน</a></p>` : ""}
 <p style="margin:0;text-align:center;font-size:13px;color:#64708a">รหัสตั๋ว <b style="font-family:monospace;letter-spacing:.2em;color:#1e2a44">${esc(p.code)}</b></p>
 </td></tr>
