@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import SchoolAutocomplete from "@/components/SchoolAutocomplete";
 import { GRADES } from "@/lib/grades";
 import { SLOT_OPTIONS, slotDisplay } from "@/lib/slot";
 import { notify } from "@/lib/toast";
@@ -10,7 +11,7 @@ export type EditorData = {
 export const EMPTY_EDITOR: EditorData = { name: "", email: "", phone: "", school: "", province: "", level: "", grade: "", slot: "" };
 
 /** ฟอร์มแก้ไข/เพิ่มผู้เข้าร่วม (แอดมิน) เปิดเป็นหน้าต่างกลางจอ */
-export default function ParticipantEditor({ initial, onClose, onSaved }: { initial: EditorData; onClose: () => void; onSaved: () => void }) {
+export default function ParticipantEditor({ initial, provinces, onClose, onSaved }: { initial: EditorData; provinces: string[]; onClose: () => void; onSaved: () => void }) {
   const editing = !!initial.id;
   const [d, setD] = useState<EditorData>(initial);
   const [busy, setBusy] = useState(false);
@@ -44,26 +45,28 @@ export default function ParticipantEditor({ initial, onClose, onSaved }: { initi
             <label className="lbl">ชื่อ-นามสกุล *</label>
             <input className="field" value={d.name} onChange={set("name")} required minLength={2} autoFocus />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="lbl">อีเมล</label>
-              <input className="field" type="email" value={d.email} onChange={set("email")} autoCapitalize="none" placeholder="name@gmail.com" />
-            </div>
-            <div>
-              <label className="lbl">เบอร์โทรศัพท์</label>
-              <input className="field" value={d.phone} onChange={set("phone")} inputMode="tel" placeholder="08x-xxx-xxxx" />
-            </div>
+          <div>
+            <label className="lbl">{editing ? "อีเมล (Gmail) — แก้ไขไม่ได้" : "อีเมล"}</label>
+            <input
+              className="field" type="email" value={d.email} onChange={set("email")} autoCapitalize="none" placeholder="name@gmail.com"
+              readOnly={editing} tabIndex={editing ? -1 : 0}
+              style={editing ? { background: "#eef1f6", color: "#64708a", cursor: "not-allowed" } : undefined}
+            />
+            {editing && <p className="mt-1 text-[0.75rem] text-muted">ใช้จับคู่กับบัญชี Google ที่ผู้เข้าร่วมล็อกอิน จึงแก้ไขไม่ได้</p>}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="lbl">โรงเรียน</label>
-              <input className="field" value={d.school} onChange={set("school")} />
-            </div>
-            <div>
-              <label className="lbl">จังหวัด</label>
-              <input className="field" value={d.province} onChange={set("province")} />
-            </div>
+          <div>
+            <label className="lbl">เบอร์โทรศัพท์</label>
+            <input className="field" value={d.phone} onChange={set("phone")} inputMode="tel" placeholder="08x-xxx-xxxx" />
           </div>
+          <div>
+            <label className="lbl">จังหวัดของโรงเรียน</label>
+            <select className="field" value={d.province} onChange={set("province")}>
+              <option value="">ไม่ระบุ</option>
+              {d.province && !provinces.includes(d.province) && <option value={d.province}>{d.province}</option>}
+              {provinces.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </div>
+          <SchoolAutocomplete name="school" province={d.province} initial={initial.school} required={false} onChange={(v) => setD((cur) => ({ ...cur, school: v }))} />
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="lbl">ระดับชั้น</label>

@@ -21,7 +21,7 @@ const GRID = "md:grid-cols-[48px_minmax(0,1.2fr)_minmax(0,1fr)_96px_96px_200px]"
  * รายชื่อผู้เข้าร่วมแบบเช็คชื่อ: ค้นหา/กรอง + ปุ่ม "มา" (เช็คอินแมนนวล) และ "ขาด" (ยกเลิกเช็คอิน เฉพาะแอดมิน)
  * ใช้ร่วมกันทั้งสตาฟและแอดมิน
  */
-export default function ParticipantsTable({ loginNext, canUndo, canManage = false }: { loginNext: string; canUndo: boolean; canManage?: boolean }) {
+export default function ParticipantsTable({ loginNext, canUndo, canManage = false, provinces = [] }: { loginNext: string; canUndo: boolean; canManage?: boolean; provinces?: string[] }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<string>("all");
@@ -221,7 +221,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
           </div>
         </div>
       )}
-      {editor && <ParticipantEditor initial={editor} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); load(); }} />}
+      {editor && <ParticipantEditor initial={editor} provinces={provinces} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); load(); }} />}
     </div>
   );
 }

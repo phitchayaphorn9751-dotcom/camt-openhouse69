@@ -3,7 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { adminParticipantSchema, toRow } from "@/lib/participant-admin";
 
-/** แอดมินแก้ไขข้อมูลผู้เข้าร่วม */
+/** แอดมินแก้ไขข้อมูลผู้เข้าร่วม (ยกเว้นอีเมล) */
 export async function PATCH(req: Request, ctx: RouteContext<"/api/participants/[id]">) {
   if (!(await requireRole("admin"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { id } = await ctx.params;
@@ -14,13 +14,12 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/participants/[
   const { data: cur } = await sb.from("participants").select("id, extra").eq("id", id).maybeSingle();
   if (!cur) return NextResponse.json({ error: "ไม่พบผู้เข้าร่วม" }, { status: 404 });
 
-  const row = toRow(parsed.data, (cur.extra ?? {}) as Record<string, unknown>);
-  if (row.email_key) {
-    const { data: dup } = await sb.from("participants").select("id").eq("email_key", row.email_key).neq("id", id).limit(1);
-    if (dup && dup.length > 0) return NextResponse.json({ error: "อีเมลนี้ถูกใช้โดยผู้เข้าร่วมคนอื่นแล้ว" }, { status: 409 });
-  }
-  const { error } = await sb.from("participants").update(row).eq("id", id);
-  if (error) return NextResponse.json({ error: error.code === "23505" ? "อีเมลนี้ถูกใช้แล้ว" : "บันทึกไม่สำเร็จ" }, { status: error.code === "23505" ? 409 : 500 });
+  // อีเมลแก้ไขไม่ได้ (ใช้จับคู่กับบัญชี Google ที่ล็อกอิน) จึงไม่เขียนทับ แม้ client จะส่งมา
+  const patch: Record<string, unknown> = { ...toRow(parsed.data, (cur.extra ?? {}) as Record<string, unknown>) };
+  delete patch.email;
+  delete patch.email_key;
+  const { error } = await sb.from("participants").update(patch).eq("id", id);
+  if (error) return NextResponse.json({ error: "บันทึกไม่สำเร็จ" }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
 

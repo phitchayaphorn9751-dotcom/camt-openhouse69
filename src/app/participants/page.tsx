@@ -3,6 +3,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import Icon from "@/components/admin/Icon";
 import ParticipantsTable from "@/components/admin/ParticipantsTable";
 import { getRole } from "@/lib/auth";
+import { PROVINCES } from "@/lib/provinces";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function ParticipantsPage() {
         ) : undefined
       }
     >
-      <ParticipantsTable loginNext="/participants" canUndo={role === "admin"} canManage={role === "admin"} />
+      <ParticipantsTable loginNext="/participants" canUndo={role === "admin"} canManage={role === "admin"} provinces={PROVINCES} />
     </AdminShell>
   );
 }

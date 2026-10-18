@@ -8,9 +8,9 @@ const HINT = "กรุณาเลือกโรงเรียนจากร
  * ช่องกรอกโรงเรียน: พิมพ์แล้วเลือกจากรายการ (บังคับเลือกจากรายการ)
  * ถ้าไม่พบ กด "ไม่พบโรงเรียนของฉัน" เพื่อพิมพ์ชื่อเองได้
  */
-export default function SchoolAutocomplete({ name, province = "" }: { name: string; province?: string }) {
-  const [text, setText] = useState("");
-  const [picked, setPicked] = useState(false);
+export default function SchoolAutocomplete({ name, province = "", initial = "", onChange, required = true }: { name: string; province?: string; initial?: string; onChange?: (v: string) => void; required?: boolean }) {
+  const [text, setText] = useState(initial);
+  const [picked, setPicked] = useState(!!initial);
   const [manual, setManual] = useState(false);
   const [results, setResults] = useState<School[]>([]);
   const [open, setOpen] = useState(false);
@@ -28,11 +28,11 @@ export default function SchoolAutocomplete({ name, province = "" }: { name: stri
 
   // บังคับให้เลือกจากรายการ ยกเว้นโหมดพิมพ์เอง
   useEffect(() => {
-    input.current?.setCustomValidity(manual || picked ? "" : HINT);
-  }, [manual, picked, text]);
+    input.current?.setCustomValidity(manual || picked || !required || !text.trim() ? "" : HINT);
+  }, [manual, picked, text, required]);
 
   function change(next: string) {
-    setText(next); setHi(-1); setPicked(false);
+    setText(next); setHi(-1); setPicked(false); onChange?.(next);
     if (manual) return;
     if (timer.current) clearTimeout(timer.current);
     const q = next.trim();
@@ -48,10 +48,10 @@ export default function SchoolAutocomplete({ name, province = "" }: { name: stri
     }, 200);
   }
 
-  function pick(s: School) { setText(s.name); setPicked(true); setResults([]); setOpen(false); setHi(-1); }
+  function pick(s: School) { setText(s.name); onChange?.(s.name); setPicked(true); setResults([]); setOpen(false); setHi(-1); }
 
   function toggleManual() {
-    setManual((m) => !m); setOpen(false); setResults([]); setPicked(false); setText("");
+    setManual((m) => !m); setOpen(false); setResults([]); setPicked(false); setText(""); onChange?.("");
     input.current?.focus();
   }
 
@@ -66,13 +66,13 @@ export default function SchoolAutocomplete({ name, province = "" }: { name: stri
   return (
     <div ref={box} className="relative">
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <label className="lbl !mb-0">โรงเรียน / School *</label>
+        <label className="lbl !mb-0">{required ? "โรงเรียน / School *" : "โรงเรียน"}</label>
         <button type="button" onClick={toggleManual} className="text-[0.8125rem] font-semibold text-brand underline">
           {manual ? "กลับไปค้นหาจากรายการ" : "ไม่พบโรงเรียนของฉัน"}
         </button>
       </div>
       <input
-        ref={input} className="field" type="text" required autoComplete="off" role="combobox"
+        ref={input} className="field" type="text" required={required} autoComplete="off" role="combobox"
         aria-controls="school-listbox" aria-expanded={open} aria-autocomplete="list"
         value={text} onChange={(e) => change(e.target.value)} onKeyDown={onKey}
         onFocus={() => text.trim() && !picked && !manual && setOpen(true)}
