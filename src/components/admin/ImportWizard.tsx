@@ -28,7 +28,6 @@ export default function ImportWizard() {
   const [text, setText] = useState("");
   const [fileName, setFileName] = useState("");
   const [map, setMap] = useState<Record<FieldKey, number> | null>(null);
-  const [keepExtra, setKeepExtra] = useState(true);
   const [updateExisting, setUpdateExisting] = useState(true);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -51,12 +50,11 @@ export default function ImportWizard() {
     const mapped: Mapped[] = body.map((r, idx) => {
       const g = (k: FieldKey) => (m[k] >= 0 ? (r[m[k]] ?? "").trim() : "");
       const form: Record<string, string> = {};
-      if (keepExtra) {
-        headers.forEach((h, c) => {
-          const v = (r[c] ?? "").trim();
-          if (!mappedCols.has(c) && v && h.trim()) form[h.trim().slice(0, 100)] = v.slice(0, 300);
-        });
-      }
+      // คอลัมน์ที่ไม่ได้จับคู่เก็บไว้เป็นข้อมูลเสริมเสมอ
+      headers.forEach((h, c) => {
+        const v = (r[c] ?? "").trim();
+        if (!mappedCols.has(c) && v && h.trim()) form[h.trim().slice(0, 100)] = v.slice(0, 300);
+      });
       const name = [g("name"), g("lastName")].filter(Boolean).join(" ").trim();
       const email = g("email").toLowerCase();
       let error: string | undefined;
@@ -74,7 +72,7 @@ export default function ImportWizard() {
       ok.set(k, r); // อีเมลซ้ำในไฟล์: แถวหลังชนะ
     }
     return { rows: [...ok.values()], invalid: mapped.filter((r) => r.error), dups: d };
-  }, [body, headers, m, keepExtra]);
+  }, [body, headers, m]);
 
   // คอลัมน์ในไฟล์ → ชื่อฟิลด์ที่จับคู่ (ใช้ไฮไลต์หัวตาราง)
   const colLabel = useMemo(() => {
@@ -254,10 +252,6 @@ export default function ImportWizard() {
               <label className="flex items-start gap-3">
                 <input type="checkbox" className="mt-1 h-5 w-5 accent-[#f15a24]" checked={updateExisting} onChange={(e) => setUpdateExisting(e.target.checked)} />
                 <span>อัปเดตข้อมูลของคนที่มีอยู่แล้ว (อีเมลเดียวกัน) <span className="text-muted">— รหัส QR เดิมไม่เปลี่ยน ปิดไว้ถ้าต้องการข้ามคนที่มีอยู่</span></span>
-              </label>
-              <label className="flex items-start gap-3">
-                <input type="checkbox" className="mt-1 h-5 w-5 accent-[#f15a24]" checked={keepExtra} onChange={(e) => setKeepExtra(e.target.checked)} />
-                <span>เก็บคอลัมน์อื่นๆ ในฟอร์มไว้เป็นข้อมูลเสริม <span className="text-muted">— เช่น คำตอบข้ออื่น ใช้ดูหรือส่งออกภายหลัง</span></span>
               </label>
             </div>
             <button onClick={run} disabled={running || rows.length === 0} className="btn mt-5 w-full md:w-auto md:min-w-64">

@@ -18,7 +18,6 @@ export default function MailPanel() {
   const [filter, setFilter] = useState<"all" | "sent" | "pending" | "failed">("all");
   const [more, setMore] = useState(50);
   const [walkin, setWalkin] = useState(false);
-  const [variant, setVariant] = useState<"auto" | "full" | "nolink" | "plain">("auto");
   const [preview, setPreview] = useState<{ subject: string; html: string; to: string; forName: string; real: boolean } | null>(null);
 
   const load = useCallback(async () => {
@@ -48,20 +47,21 @@ export default function MailPanel() {
   async function sendTest() {
     if (!testTo.trim()) return;
     setBusy(true);
-    const j = await post({ mode: "test", to: testTo.trim(), variant });
+    const j = await post({ mode: "test", to: testTo.trim() });
     setBusy(false);
     if (j.error) notify("error", "ส่งอีเมลทดสอบไม่สำเร็จ", j.error);
     else notify("success", "ส่งอีเมลทดสอบแล้ว", `ตรวจกล่องจดหมาย (และสแปม) ของ ${testTo.trim()}`);
   }
 
-  async function sendBulk(mode: "pending" | "all") {
+  async function sendBulk() {
+    const mode = "pending" as const;
     if (!st) return;
-    const n = mode === "pending" ? st.pending : st.withEmail;
-    if (n === 0) { notify("info", "ไม่มีผู้รับ", mode === "pending" ? "ทุกคนได้รับอีเมลแล้ว" : "ยังไม่มีผู้สมัครที่มีอีเมล"); return; }
+    const n = st.pending;
+    if (n === 0) { notify("info", "ไม่มีผู้รับ", "ทุกคนได้รับอีเมลแล้ว"); return; }
     const ok = await confirmDialog(
-      mode === "pending" ? "ส่งอีเมลให้ผู้ที่ยังไม่ได้รับ?" : "ส่งอีเมลซ้ำให้ทุกคน?",
+      "ส่งอีเมลให้ผู้ที่ยังไม่ได้รับ?",
       `จะส่งถึง ${n.toLocaleString("th-TH")} คน${n > 450 ? " (เกินโควตา Gmail ต่อวัน อาจส่งไม่ครบ)" : ""}`,
-      { okLabel: "ส่งอีเมล", danger: mode === "all", highlight: `${n.toLocaleString("th-TH")} คน` },
+      { okLabel: "ส่งอีเมล", highlight: `${n.toLocaleString("th-TH")} คน` },
     );
     if (!ok) return;
     setBusy(true); setProgress(0);
@@ -120,16 +120,6 @@ export default function MailPanel() {
             </div>
           )}
 
-          <details className="mt-3 rounded-xl border border-line bg-[#f8fafc] p-3 text-[0.8125rem] leading-relaxed text-slate-600">
-            <summary className="cursor-pointer font-bold text-ink">อีเมลเข้าสแปม / ไม่เห็นภาพ QR ทำอย่างไร</summary>
-            <ul className="mt-2 list-disc space-y-1 pl-5">
-              <li>Gmail จะซ่อนรูปในอีเมลที่อยู่ในสแปม กด “ไม่ใช่จดหมายขยะ” แล้วภาพ QR จะแสดง หรือเปิดไฟล์ .png ที่แนบมาแทน</li>
-              <li>ทดสอบแล้วพบว่าลิงก์โดเมน vercel.app ทำให้ตกสแปม อีเมลจริงจึงไม่ใส่ลิงก์เว็บ (มีแต่ภาพ QR และไฟล์แนบ) ถ้ามีโดเมนของคณะแล้ว ตั้ง SITE_URL และ MAIL_INCLUDE_LINK=1 บน Vercel เพื่อใส่ลิงก์กลับมา</li>
-              <li>ทางแก้ระยะยาว: ใช้บัญชีองค์กร (เช่น Google Workspace ของ มช./CAMT) เป็นผู้ส่ง และใช้โดเมนของคณะแทน vercel.app</li>
-              <li>ระบบเว้นช่วงระหว่างการส่งแต่ละฉบับเพื่อไม่ให้ดูเหมือนส่งรัว แนะนำส่งเป็นรอบ ไม่ต้องส่งทั้งหมดในครั้งเดียว</li>
-              <li>แจ้งผู้สมัครไว้ด้วยว่า ถ้าไม่เห็นอีเมลให้เช็คโฟลเดอร์สแปม ผู้สมัครรับตั๋วจากเว็บด้วยการล็อกอิน Google ได้เสมอ</li>
-            </ul>
-          </details>
 
           <label className="mt-3 flex cursor-pointer items-center gap-2 text-[0.875rem]">
             <input type="checkbox" checked={walkin} onChange={(e) => setWalkin(e.target.checked)} className="h-4 w-4 accent-[#f15a24]" />
@@ -137,18 +127,12 @@ export default function MailPanel() {
           </label>
 
           <div className="mt-3 flex flex-wrap gap-2">
-            <button onClick={() => sendBulk("pending")} disabled={busy} className="btn !min-h-11 flex-1 !px-4 !text-[0.875rem]">
+            <button onClick={sendBulk} disabled={busy} className="btn !min-h-11 flex-1 !px-4 !text-[0.875rem]">
               {busy ? "กำลังส่ง..." : `ส่งให้ผู้ที่ยังไม่ได้รับ (${st.pending.toLocaleString("th-TH")})`}
             </button>
-            <button onClick={() => sendBulk("all")} disabled={busy} className="btn btn-ghost !min-h-11 !px-4 !text-[0.875rem]">ส่งซ้ำทุกคน</button>
           </div>
 
-          <select className="field mt-3" value={variant} onChange={(e) => setVariant(e.target.value as typeof variant)} aria-label="รูปแบบอีเมลทดสอบ">
-            <option value="auto">ทดสอบแบบที่ส่งจริง (ภาพ QR ไม่มีลิงก์เว็บ)</option>
-            <option value="full">ทดสอบแบบมีลิงก์เว็บ + ภาพ QR (เทียบสแปม)</option>
-            <option value="plain">ทดสอบข้อความล้วน (ไม่มีลิงก์/ภาพ)</option>
-          </select>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-3 flex gap-2">
             <input className="field min-w-0 flex-1" type="email" placeholder="ส่งอีเมลทดสอบถึง (เช่น อีเมลของคุณ)" value={testTo} onChange={(e) => setTestTo(e.target.value)} autoCapitalize="none" />
             <button onClick={sendTest} disabled={busy || !testTo.trim()} className="btn btn-ghost !min-h-12 shrink-0 !px-4 !text-[0.875rem]">ส่งทดสอบ</button>
           </div>
