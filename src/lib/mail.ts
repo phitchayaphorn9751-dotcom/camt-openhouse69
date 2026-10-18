@@ -34,7 +34,7 @@ export type MailAttachment = { filename: string; content: Buffer; cid?: string; 
 
 export async function sendMail(opts: { to: string; subject: string; html: string; text: string; attachments?: MailAttachment[] }) {
   const name = process.env.MAIL_FROM_NAME || "CAMT Nextopia";
-  return transport().sendMail({ from: `"${name}" <${mailSender()}>`, ...opts });
+  return transport().sendMail({ from: `"${name}" <${mailSender()}>`, replyTo: mailSender(), ...opts });
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -64,10 +64,11 @@ export function ticketEmail(p: { name: string; email: string; code: string; slot
     "CAMT Nextopia",
   ].filter((l) => l !== undefined).join("\n");
 
-  const html = `<!doctype html><html><body style="margin:0;background:#f3f4f8;font-family:Sarabun,'Segoe UI',Arial,sans-serif;color:#1e2a44">
+  const html = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ตั๋วเข้างาน CAMT Nextopia</title></head><body style="margin:0;background:#f3f4f8;font-family:Sarabun,'Segoe UI',Arial,sans-serif;color:#1e2a44">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">ตั๋วเข้างานของคุณพร้อมแล้ว พร้อมภาพ QR สำหรับสแกนที่จุดลงทะเบียน</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border-radius:16px;overflow:hidden">
-<tr><td style="background:linear-gradient(135deg,#ea580c,#f59e0b);padding:24px;text-align:center;color:#fff">
+<tr><td bgcolor="#ea580c" style="background-color:#ea580c;background-image:linear-gradient(135deg,#ea580c,#f59e0b);padding:24px;text-align:center;color:#fff">
 <div style="font-size:12px;letter-spacing:.2em;opacity:.9">CAMT CMU OPEN HOUSE 2026</div>
 <div style="font-size:26px;font-weight:800;margin-top:4px">CAMT Nextopia</div>
 <div style="font-size:13px;margin-top:2px;opacity:.95">Design Your Future · 12–13 พ.ย. 2569</div></td></tr>
