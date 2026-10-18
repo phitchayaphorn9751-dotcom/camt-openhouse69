@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import AdminShell from "@/components/admin/AdminShell";
+import { PageHeader } from "@/components/admin/AdminShell";
 import Icon, { type IconName } from "@/components/admin/Icon";
 import { db } from "@/lib/db";
 import SurveyDigest from "@/components/admin/SurveyDigest";
@@ -46,8 +46,9 @@ export default async function AdminPage() {
   ];
 
   return (
-    <AdminShell
-      role={role} title="Dashboard" icon="chart"
+    <>
+      <PageHeader
+      title="Dashboard" icon="chart"
       actions={
         role === "admin" ? (
           <a href="/api/export" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-4 text-[0.875rem] font-semibold shadow-sm hover:bg-page">
@@ -55,7 +56,7 @@ export default async function AdminPage() {
           </a>
         ) : undefined
       }
-    >
+      />
       <div className="grid grid-cols-3 gap-2 sm:gap-3 md:gap-4">
         {stats.map((x) => (
           <div key={x.label} className={`relative min-w-0 overflow-hidden rounded-[14px] border p-3 sm:p-4 md:p-5 ${x.box}`}>
@@ -98,6 +99,6 @@ export default async function AdminPage() {
           )}
         </section>
       </div>
-    </AdminShell>
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import AdminShell from "@/components/admin/AdminShell";
+import { PageHeader } from "@/components/admin/AdminShell";
 import Icon from "@/components/admin/Icon";
 import SurveyQrCard from "@/components/admin/SurveyQrCard";
 import SurveyStudio from "@/components/admin/SurveyStudio";
@@ -26,19 +26,20 @@ export default async function AdminSurveyPage() {
     .sort((a, b) => a.at.localeCompare(b.at));
 
   return (
-    <AdminShell
+    <>
+      <PageHeader
       title="แบบประเมิน" icon="clipboard"
       actions={
         <a href="/api/admin/survey/export" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-4 text-[0.875rem] font-semibold shadow-sm hover:bg-page">
           <Icon name="download" size={18} /> Export ผลประเมิน
         </a>
       }
-    >
+      />
       <SurveyQrCard />
       <SurveyStudio
         initial={survey} responses={rows.length}
         results={<SurveyResponses survey={survey} rows={rows} />}
       />
-    </AdminShell>
+    </>
   );
 }

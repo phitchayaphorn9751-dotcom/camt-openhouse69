@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import AdminShell from "@/components/admin/AdminShell";
+import { PageHeader } from "@/components/admin/AdminShell";
 import Icon from "@/components/admin/Icon";
 import ParticipantsTable from "@/components/admin/ParticipantsTable";
 import { getRole } from "@/lib/auth";
@@ -13,8 +13,8 @@ export default async function ParticipantsPage() {
   if (!role) redirect("/login?next=/participants");
   if (role !== "admin") redirect("/scan");
   return (
-    <AdminShell
-      role={role}
+    <>
+      <PageHeader
       title="รายชื่อ / เช็คอิน"
       icon="users"
       actions={
@@ -24,8 +24,8 @@ export default async function ParticipantsPage() {
           </a>
         ) : undefined
       }
-    >
+      />
       <ParticipantsTable loginNext="/participants" canUndo={role === "admin"} canManage={role === "admin"} provinces={PROVINCES} />
-    </AdminShell>
+    </>
   );
 }
