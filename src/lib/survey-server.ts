@@ -1,12 +1,15 @@
 import { db } from "@/lib/db";
 import { emailKey } from "@/lib/email";
+import { cached } from "@/lib/memo";
 import { DEFAULT_SURVEY, surveySchema, validateAnswers, type Survey } from "@/lib/survey";
 
 /** อ่านแบบประเมินที่ใช้อยู่ (ไม่มี/อ่านไม่ได้ = แบบเริ่มต้นที่ปิดใช้งาน) */
-export async function getSurvey(): Promise<Survey> {
-  const { data } = await db().from("settings").select("value").eq("key", "survey").maybeSingle();
-  const parsed = surveySchema.safeParse(data?.value);
-  return parsed.success ? parsed.data : DEFAULT_SURVEY;
+export function getSurvey(): Promise<Survey> {
+  return cached("settings:survey", 10_000, async () => {
+    const { data } = await db().from("settings").select("value").eq("key", "survey").maybeSingle();
+    const parsed = surveySchema.safeParse(data?.value);
+    return parsed.success ? parsed.data : DEFAULT_SURVEY;
+  });
 }
 
 export type ParticipantExtra = {

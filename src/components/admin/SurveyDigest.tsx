@@ -9,7 +9,7 @@ const n1 = (v: number) => v.toLocaleString("th-TH", { maximumFractionDigits: 1, 
 
 function Bar({ value, color = "#f15a24" }: { value: number; color?: string }) {
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-[#eef1f6]">
+    <div className="h-2 w-full overflow-hidden rounded-full bg-line">
       <div className="h-full rounded-full" style={{ width: `${Math.max(2, Math.min(100, value))}%`, background: color }} />
     </div>
   );
@@ -85,19 +85,19 @@ export default function SurveyDigest({ survey, answers, checkedIn }: { survey: S
 
       {qs.length === 0 ? (
         <div className="py-7 text-center">
-          <p className="font-semibold text-[#475569]">ยังไม่ได้ตั้งคำถามแบบประเมิน</p>
+          <p className="font-semibold text-body">ยังไม่ได้ตั้งคำถามแบบประเมิน</p>
           <p className="mt-1 text-[0.8125rem] text-muted">เมื่อสร้างคำถามและมีคนตอบ สรุปจะแสดงที่นี่อัตโนมัติ</p>
           <Link href="/admin/survey" className="btn mt-4 !min-h-10 !px-5 !text-[0.875rem]">ไปสร้างแบบประเมิน</Link>
         </div>
       ) : (
         <>
           <div className="mt-3 grid grid-cols-2 gap-2.5">
-            <div className="rounded-xl bg-[#f6f7fb] p-3">
+            <div className="rounded-xl bg-surface-2 p-3">
               <p className="text-[0.8125rem] font-semibold text-muted">ตอบแล้ว</p>
               <p className="mt-0.5 text-2xl font-extrabold leading-none">{done.toLocaleString("th-TH")}<span className="ml-1 text-[0.8125rem] font-semibold text-muted">คน</span></p>
               <p className="mt-1 text-[0.8125rem] text-muted">{checkedIn ? `${pct(done, checkedIn)}% ของผู้เช็คอิน` : "ยังไม่มีผู้เช็คอิน"}</p>
             </div>
-            <div className="rounded-xl bg-[#f6f7fb] p-3">
+            <div className="rounded-xl bg-surface-2 p-3">
               <p className="text-[0.8125rem] font-semibold text-muted">คะแนนเฉลี่ย</p>
               <p className="mt-0.5 text-2xl font-extrabold leading-none text-brand">{avg == null ? "–" : n1(avg)}<span className="ml-1 text-[0.8125rem] font-semibold text-muted">{avg == null ? "" : "/ 5"}</span></p>
               <p className="mt-1 text-[0.8125rem] text-muted">{avg == null ? "ยังไม่มีข้อให้คะแนน/คำตอบ" : `จาก ${qs.filter((q) => q.type === "rating").length} ข้อให้คะแนน`}</p>

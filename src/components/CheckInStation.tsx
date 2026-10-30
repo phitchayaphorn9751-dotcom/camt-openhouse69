@@ -242,8 +242,8 @@ export default function CheckInStation({ initial }: { initial?: { rows: Hist[]; 
       </section>
 
       {/* พื้นที่สแกน / กรอกรหัส (การ์ดเปลี่ยนสีตามผลสแกนล่าสุด) */}
-      <section className={`relative rounded-[20px] border-4 px-4 pb-6 pt-14 text-center transition-colors md:px-8 md:pb-8 md:pt-10 ${sc ? sc.card : "border-[#d0d9e5] bg-[#f9fafc]"}`}>
-        <div className="absolute right-4 top-4 rounded-xl bg-white px-4 py-2 text-right shadow-sm">
+      <section className={`relative rounded-[20px] border-4 px-4 pb-6 pt-14 text-center transition-colors md:px-8 md:pb-8 md:pt-10 ${sc ? sc.card : "border-line bg-surface-2"}`}>
+        <div className="absolute right-4 top-4 rounded-xl bg-surface px-4 py-2 text-right shadow-sm">
           <div>
             <span className="text-xl font-extrabold md:text-2xl">{total.toLocaleString("th-TH")}</span>
             <span className="ml-1.5 text-[0.8125rem] font-semibold text-muted md:ml-2 md:text-[0.8125rem]">คนวันนี้</span>
@@ -260,7 +260,7 @@ export default function CheckInStation({ initial }: { initial?: { rows: Hist[]; 
             {last.note && <p className="mt-1.5 text-[0.8125rem] font-semibold text-slate-600 md:text-[0.9375rem]">{last.note}</p>}
             {(last.chips.length > 0 || last.warn) && (
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                {last.chips.map((c) => <span key={c} className="rounded-full bg-white px-3 py-1 text-[0.8125rem] font-bold text-brand shadow-sm md:text-[0.8125rem]">{c}</span>)}
+                {last.chips.map((c) => <span key={c} className="rounded-full bg-surface px-3 py-1 text-[0.8125rem] font-bold text-brand shadow-sm md:text-[0.8125rem]">{c}</span>)}
                 {last.warn && <span className="rounded-full bg-amber-100 px-3 py-1 text-[0.8125rem] font-bold text-amber-800">{last.warn}</span>}
               </div>
             )}
@@ -268,10 +268,10 @@ export default function CheckInStation({ initial }: { initial?: { rows: Hist[]; 
           </div>
         ) : (
           <div>
-            <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-line bg-[#f1f4f9] text-[#64708a] md:h-20 md:w-20">
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-line bg-surface-2 text-muted md:h-20 md:w-20">
               <Icon name="camera" size={32} />
             </div>
-            <h2 className="mt-4 text-2xl font-extrabold text-[#475569] md:mt-5 md:text-3xl">พร้อมสแกน</h2>
+            <h2 className="mt-4 text-2xl font-extrabold text-body md:mt-5 md:text-3xl">พร้อมสแกน</h2>
             <p className="mt-1 text-[0.8125rem] text-muted md:text-[0.9375rem]">สแกน QR หรือยิงบาร์โค้ดเพื่อเช็คอิน</p>
           </div>
         )}

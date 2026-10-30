@@ -1,65 +1,194 @@
 @import "tailwindcss";
 
+/* โหมดมืดสลับด้วย data-theme="dark" บน <html> (ดู ThemeToggle + สคริปต์ใน layout) */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * ธีมตามโปสเตอร์ CAMT Nextopia: กรมท่า/ดำ + แสงนีออน ม่วง · ฟ้า · ส้ม · เขียว · ทอง
+ * ทุกสีในเว็บอ้างจาก token ด้านล่าง จึงสลับสว่าง/มืดได้ทั้งเว็บ (หน้าน้อง หน้าแอดมิน และส่วนคิว)
+ */
 :root {
+  --brand: #f26b1d;
   --brand-from: #f15a24;
   --brand-to: #f59e0b;
-  --brand: #f15a24;
-  --ink: #1e2a44;
-  --muted: #64708a;
+  --brand-soft: #fff0e6;
+  --violet: #6a45e8;
+  --violet-soft: #efeafe;
+  --blue: #2b8cff;
+  --ink: #141a33;
+  --body: #475569;
+  --muted: #68728f;
   --surface: #ffffff;
-  --page: #f6f7fb;
-  --line: #e3e7ef;
+  --surface-2: #f4f6fc;
+  --field: #f4f6fb;
+  --page: #f5f6fc;
+  --line: #e2e6f3;
+  --shadow: 0 8px 30px rgb(30 42 90 / .08);
+  --glow-a: rgb(106 69 232 / .10);
+  --glow-b: rgb(242 107 29 / .10);
+  --glow-c: rgb(43 140 255 / .08);
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  --brand: #ff7a2f;
+  --brand-soft: rgb(255 122 47 / .16);
+  --violet: #9a7bff;
+  --violet-soft: rgb(154 123 255 / .16);
+  --blue: #4aa8ff;
+  --ink: #eef1ff;
+  --body: #b6bedd;
+  --muted: #8e99c0;
+  --surface: #111836;
+  --surface-2: #0d1230;
+  --field: #0b1029;
+  --page: #070b1d;
+  --page-top: #0e1240;
+  --line: #232c57;
+  --shadow: 0 10px 34px rgb(0 0 0 / .45);
+  --glow-a: rgb(124 77 255 / .45);
+  --glow-b: rgb(43 140 255 / .30);
+  --glow-c: rgb(255 122 47 / .34);
+  color-scheme: dark;
+
+  /* ปรับพาเลตของ Tailwind ให้เหมาะกับพื้นมืด: เฉดอ่อน = พื้นโปร่งเข้ม เฉดเข้ม = ตัวอักษรสว่าง */
+  --color-slate-50: #131a3a; --color-slate-100: #1a2247; --color-slate-200: #2a3561; --color-slate-300: #3c4a7e;
+  --color-slate-400: #7d89b3; --color-slate-500: #98a3c9; --color-slate-600: #aeb7d9; --color-slate-700: #c5cce8; --color-slate-800: #dde1f4; --color-slate-900: #eef1ff;
+  --color-gray-50: #131a3a; --color-gray-100: #1a2247; --color-gray-200: #2a3561; --color-gray-300: #3c4a7e; --color-gray-500: #98a3c9; --color-gray-600: #aeb7d9; --color-gray-700: #c5cce8;
+  --color-orange-50: rgb(255 122 47 / .14); --color-orange-100: rgb(255 122 47 / .22); --color-orange-200: rgb(255 122 47 / .34);
+  --color-orange-600: #ff9150; --color-orange-700: #ffa772;
+  --color-emerald-50: rgb(52 211 153 / .13); --color-emerald-100: rgb(52 211 153 / .2); --color-emerald-200: rgb(52 211 153 / .32);
+  --color-emerald-500: #34d399; --color-emerald-600: #4ade9f; --color-emerald-700: #6ee7b7; --color-emerald-800: #a7f3d0;
+  --color-green-50: rgb(52 211 153 / .13); --color-green-100: rgb(52 211 153 / .2); --color-green-600: #4ade9f; --color-green-700: #6ee7b7;
+  --color-red-50: rgb(248 113 113 / .13); --color-red-100: rgb(248 113 113 / .2); --color-red-200: rgb(248 113 113 / .32);
+  --color-red-500: #f87171; --color-red-600: #fb8a8a; --color-red-700: #fca5a5;
+  --color-amber-50: rgb(251 191 36 / .12); --color-amber-100: rgb(251 191 36 / .2); --color-amber-200: rgb(251 191 36 / .32);
+  --color-amber-600: #fbbf24; --color-amber-700: #fcd34d; --color-amber-800: #fde68a;
+  --color-rose-50: rgb(251 113 133 / .13); --color-rose-100: rgb(251 113 133 / .2); --color-rose-600: #fb7185; --color-rose-700: #fda4af;
+  --color-blue-50: rgb(74 168 255 / .13); --color-blue-100: rgb(74 168 255 / .2); --color-blue-600: #6ab8ff; --color-blue-700: #93cdff;
+  --color-purple-50: rgb(154 123 255 / .14); --color-purple-100: rgb(154 123 255 / .22); --color-purple-700: #c0adff;
+  --color-violet-50: rgb(154 123 255 / .14); --color-violet-100: rgb(154 123 255 / .22); --color-violet-700: #c0adff;
 }
 
 @theme inline {
   --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-violet-brand: var(--violet);
   --color-ink: var(--ink);
+  --color-body: var(--body);
   --color-muted: var(--muted);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-page: var(--page);
   --color-line: var(--line);
   --font-sans: var(--font-inter), var(--font-sarabun), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* ฟอนต์เดียวกันทั้งเว็บ: ปุ่ม/ช่องกรอกสืบทอดฟอนต์จากหน้า ไม่ใช้ค่าเริ่มต้นของเบราว์เซอร์ */
+button, input, select, textarea { font-family: inherit; }
+html { transition: background-color .25s; }
 body {
-  background: var(--page);
+  background-color: var(--page);
+  background-image:
+    radial-gradient(64rem 36rem at 10% -10%, var(--glow-a), transparent 70%),
+    radial-gradient(54rem 32rem at 100% 2%, var(--glow-b), transparent 70%),
+    radial-gradient(70rem 30rem at 50% 112%, var(--glow-c), transparent 70%),
+    linear-gradient(180deg, var(--page-top, var(--page)) 0%, var(--page) 100%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-inter), var(--font-sarabun), ui-sans-serif, system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
-.bg-brand-gradient {
-  background: linear-gradient(135deg, var(--brand-from) 0%, #f47a20 55%, var(--brand-to) 100%);
+/* ฉากหลัง (BackgroundFX): ลูกบาศก์แก้วลอย ดาว เส้นขอบฟ้า */
+.fx { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.fx-stars {
+  position: absolute; inset: 0; opacity: .0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 28% 8%, #cfd8ff, transparent),
+    radial-gradient(1.5px 1.5px at 44% 22%, #fff, transparent), radial-gradient(1px 1px at 63% 12%, #ffe9c4, transparent),
+    radial-gradient(1.5px 1.5px at 78% 26%, #fff, transparent), radial-gradient(1px 1px at 92% 6%, #cfd8ff, transparent),
+    radial-gradient(1px 1px at 7% 44%, #fff, transparent), radial-gradient(1.5px 1.5px at 35% 52%, #cfd8ff, transparent),
+    radial-gradient(1px 1px at 58% 40%, #fff, transparent), radial-gradient(1.5px 1.5px at 90% 58%, #ffe9c4, transparent),
+    radial-gradient(1px 1px at 20% 72%, #fff, transparent), radial-gradient(1px 1px at 72% 82%, #cfd8ff, transparent);
+  animation: fx-twinkle 5s ease-in-out infinite alternate;
+}
+html[data-theme="dark"] .fx-stars { opacity: .9; }
+.fx-cube {
+  position: absolute; border-radius: 22%; opacity: .0; transform: rotate(var(--r));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 55%, transparent), color-mix(in srgb, var(--c) 8%, transparent));
+  border: 1px solid color-mix(in srgb, var(--c) 70%, #fff 30%);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--c) 55%, transparent), inset 0 0 18px color-mix(in srgb, var(--c) 35%, transparent);
+  backdrop-filter: blur(2px);
+  animation: fx-float 16s ease-in-out infinite alternate;
+}
+html[data-theme="dark"] .fx-cube { opacity: .5; }
+html:not([data-theme="dark"]) .fx-cube { opacity: .16; box-shadow: none; }
+.fx-horizon {
+  position: absolute; left: -10%; right: -10%; bottom: 0; height: 34vh; opacity: .0;
+  background:
+    radial-gradient(60% 100% at 50% 100%, rgb(255 122 47 / .42), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(255 160 90 / .13) 0 1px, transparent 1px 64px),
+    repeating-linear-gradient(0deg, rgb(255 160 90 / .13) 0 1px, transparent 1px 38px);
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent); mask-image: linear-gradient(to top, #000 10%, transparent);
+  transform: perspective(500px) rotateX(48deg); transform-origin: 50% 100%;
+}
+html[data-theme="dark"] .fx-horizon { opacity: .75; }
+@keyframes fx-float { from { transform: translate3d(0, 0, 0) rotate(var(--r)); } to { transform: translate3d(14px, -26px, 0) rotate(calc(var(--r) + 14deg)); } }
+@keyframes fx-twinkle { from { filter: brightness(.7); } to { filter: brightness(1.25); } }
+@media (prefers-reduced-motion: reduce) { .fx-cube, .fx-stars { animation: none; } }
+
+/* โหมดมืด: ตารางเส้นแสงจาง ๆ แบบฉากเมืองนีออนในโปสเตอร์ */
+html[data-theme="dark"] body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(rgb(120 140 255 / .06) 1px, transparent 1px), linear-gradient(90deg, rgb(120 140 255 / .06) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 10%, transparent 75%); mask-image: radial-gradient(ellipse at 50% 0%, #000 10%, transparent 75%);
+}
+html[data-theme="dark"] .card { border-color: rgb(120 140 255 / .22); box-shadow: 0 10px 34px rgb(0 0 0 / .45), 0 0 0 1px rgb(154 123 255 / .06) inset; }
+.bg-brand-gradient { background: linear-gradient(135deg, var(--brand-from) 0%, #f47a20 55%, var(--brand-to) 100%); }
+/* ตัวอักษรไล่สีแบบหัวข้อ "Hey ...!" */
+/* ชื่อ "CAMT Nextopia" สีโครเมียมเงินเหมือนตัวอักษรบนโปสเตอร์ (ขาว-เงิน-เทาเข้มเป็นแนวนอนเหมือนโลหะ) */
+.text-chrome {
+  background: linear-gradient(180deg, #ffffff 0%, #dfe5f3 42%, #8d99b6 52%, #e9eefa 78%, #ffffff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 0 rgb(40 50 90 / .55)) drop-shadow(0 0 10px rgb(154 123 255 / .35));
+}
+html:not([data-theme="dark"]) .text-chrome {
+  background: linear-gradient(180deg, #2a3358 0%, #4a557f 45%, #1b2240 55%, #566190 100%);
+  -webkit-background-clip: text; background-clip: text; filter: none;
 }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  min-height: 3rem; padding: 0 1.5rem; border-radius: 10px; font-size: 0.9375rem; font-weight: 600;
-  background: var(--brand); color: #fff; box-shadow: 0 6px 16px rgb(241 90 36 / .3);
-  transition: transform .1s, opacity .2s;
+  min-height: 3rem; padding: 0 1.5rem; border-radius: 12px; font-size: 0.9375rem; font-weight: 700;
+  background: linear-gradient(135deg, var(--brand-from), #f47a20 60%, var(--brand-to)); color: #fff; box-shadow: 0 6px 18px rgb(242 107 29 / .32);
+  transition: transform .1s, opacity .2s, filter .2s; cursor: pointer;
 }
+.btn:hover:not(:disabled) { filter: brightness(1.05); }
 .btn:active { transform: scale(.98); }
-.btn:disabled { opacity: .5; }
-.btn-ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+.btn-ghost:hover:not(:disabled) { background: var(--surface-2); filter: none; }
 
 .field {
-  display: block; width: 100%; height: 48px; padding: 12px 16px; border-radius: 10px;
-  border: 1px solid rgba(15, 23, 42, .09); background-color: #f7f8fa; color: #0f172a;
+  display: block; width: 100%; height: 48px; padding: 12px 16px; border-radius: 12px;
+  border: 1px solid var(--line); background-color: var(--field); color: var(--ink);
   font: inherit; font-size: 14px; line-height: 1.6; outline: none;
   appearance: none; -webkit-appearance: none;
 }
 select.field {
   padding-right: 40px; cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364708a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a0c0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 16px center;
 }
 select.field:invalid { color: #94a3b8; }
 .field::placeholder { color: #94a3b8; }
-.field:read-only:not(select) { color: #475569; }
+.field:read-only:not(select) { color: var(--body); }
 .field:disabled { opacity: 1; color: #94a3b8; cursor: not-allowed; }
-.field:focus { border-color: #f97316; box-shadow: 0 0 0 3px rgba(249, 115, 22, .15); background-color: #fff; }
+.field:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgb(242 107 29 / .18); background-color: var(--surface); }
 
-.card { color: var(--ink); background: var(--surface); border-radius: 14px; box-shadow: 0 8px 30px rgb(30 42 68 / .08); }
+.card { color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
 
 /* ---------- พื้นหลังตกแต่งหน้าแรก ---------- */
 .hero-grid {
@@ -91,12 +220,12 @@ select.field:invalid { color: #94a3b8; }
 
 /* ป้ายกำกับฟอร์มแบบสองภาษา เช่น "ชื่อ / NAME *" */
 .lbl {
-  display: block; margin-bottom: 6px; font-size: 0.8125rem; font-weight: 500; line-height: 1.6; color: #475569;
+  display: block; margin-bottom: 6px; font-size: 0.8125rem; font-weight: 500; line-height: 1.6; color: var(--body);
 }
 
 /* ---------- บัตรรูปตั๋ว 3 ส่วน (หัวตั๋ว / QR / บาร์โค้ด) ---------- */
 .ticket { color: var(--ink); filter: drop-shadow(0 12px 24px rgb(80 30 0 / .28)); }
-.ticket-top, .ticket-mid, .ticket-bottom { position: relative; background: #fff; }
+.ticket-top, .ticket-mid, .ticket-bottom { position: relative; background: var(--surface); }
 .ticket-mid, .ticket-bottom { margin-top: -1px; } /* ซ้อน 1px กันเส้นรอยต่อ */
 .ticket-top { border-radius: 16px 16px 0 0; }
 .ticket-bottom { border-radius: 0 0 16px 16px; }
@@ -126,7 +255,7 @@ select.field:invalid { color: #94a3b8; }
 /* เส้นปะรอยฉีก */
 .ticket-top::after, .ticket-mid::after {
   content: ""; position: absolute; left: 26px; right: 26px; bottom: 0;
-  border-top: 2px dashed #d8dde8;
+  border-top: 2px dashed var(--line);
 }
 
 /* ตัดลวดลายพื้นหลังที่ล้นขอบจอ โดยไม่ทำให้เป็นกล่องที่เลื่อนได้ (กันหน้าเลื่อนไปด้านข้าง) */
@@ -144,24 +273,24 @@ html { font-size: clamp(15px, 3.8vw, 16px); }
 
 /* ช่องกรอกรหัสในกรอบสแกน: ขอบส้มพร้อมแสงเรือง */
 .scan-input {
-  border: 2px solid var(--brand) !important; background-color: #fff !important;
+  border: 2px solid var(--brand) !important; background-color: var(--surface) !important;
   box-shadow: 0 0 0 6px rgba(249, 115, 22, .15);
   height: 56px !important; font-size: 16px !important; text-align: center;
 }
 
 /* ช่องกรอกแบบ Google Form: เส้นใต้ เปลี่ยนเป็นสีส้มเมื่อโฟกัส */
 .gf-input {
-  display: block; width: 100%; border: 0; border-bottom: 1px solid #dadce0; background: transparent;
+  display: block; width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent;
   padding: 8px 0; font: inherit; font-size: 15px; color: var(--ink); outline: none; border-radius: 0;
 }
 .gf-input:hover { border-bottom-color: #9aa3b5; }
 .gf-input:focus { border-bottom: 2px solid var(--brand); padding-bottom: 7px; }
 .gf-input::placeholder { color: #9aa3b5; }
 .gf-q {
-  display: block; width: 100%; border: 0; border-bottom: 2px solid #d5dbe6; background: #f4f6fa;
+  display: block; width: 100%; border: 0; border-bottom: 2px solid var(--line); background: var(--field);
   padding: 14px 14px 12px; font: inherit; font-size: 16px; color: var(--ink); outline: none; border-radius: 6px 6px 0 0;
 }
-.gf-q:focus { border-bottom-color: var(--brand); background: #eff2f8; }
+.gf-q:focus { border-bottom-color: var(--brand); background: var(--surface-2); }
 .gf-q::placeholder { color: #8e98ad; }
 .gf-title { font-size: 28px; font-weight: 700; line-height: 1.3; padding: 6px 0; }
 
@@ -181,15 +310,6 @@ html { font-size: clamp(15px, 3.8vw, 16px); }
 @keyframes pop-in { from { opacity: 0; transform: translateY(16px) scale(.9); } to { opacity: 1; transform: none; } }
 @keyframes pop-draw { to { stroke-dashoffset: 0; } }
 @keyframes pop-bar { from { width: 100%; } to { width: 0; } }
-
-/* ---------- แอปผู้เข้าร่วม: พื้นหลังไล่สีส้มอบอุ่นของ CAMT ---------- */
-.pp { background: linear-gradient(160deg, #ea580c 0%, #f97316 52%, #f59e0b 100%); color: #fff; }
-/* ลายภาพธีมงานจาง ๆ ด้านบนหน้า (ใช้ public/banner.jpg ถ้ามี) */
-.pp-texture { position: absolute; left: 0; right: 0; top: 0; height: 380px; pointer-events: none; background: url("/banner.jpg") center top / cover no-repeat; opacity: .08; filter: blur(4px); mix-blend-mode: soft-light; -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent); mask-image: linear-gradient(to bottom, #000 30%, transparent); }
-.pp-decor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.pp-decor::before, .pp-decor::after { content: ""; position: absolute; border-radius: 9999px; border: 28px solid rgb(255 255 255 / .07); }
-.pp-decor::before { width: 340px; height: 340px; right: -150px; top: -90px; }
-.pp-decor::after { width: 280px; height: 280px; left: -140px; bottom: 80px; }
 
 /* ---------- หน้าจอกล้องสแกนจุดเช็คอิน ---------- */
 .scan-region video { width: 100% !important; height: 100% !important; object-fit: cover; }

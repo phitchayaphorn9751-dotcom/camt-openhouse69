@@ -123,7 +123,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
           {FILTERS.map(([k, label]) => (
             <button key={k} onClick={() => setFilter(k)}
               className={`shrink-0 rounded-[10px] border px-4 py-2 text-[0.875rem] font-semibold ${
-                filter === k ? "border-brand bg-brand text-white" : "border-line bg-white text-ink"}`}>
+                filter === k ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink"}`}>
               {label}
             </button>
           ))}
@@ -142,7 +142,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
       </p>
 
       <div className="card overflow-hidden">
-        <div className={`hidden items-center gap-3 border-b border-line bg-[#f8fafc] px-5 py-3 text-[0.8125rem] font-bold text-muted md:grid ${GRID}`}>
+        <div className={`hidden items-center gap-3 border-b border-line bg-surface-2 px-5 py-3 text-[0.8125rem] font-bold text-muted md:grid ${GRID}`}>
           <span>#</span><span>ชื่อ-สกุล</span><span>โรงเรียน</span><span className="text-center">เช็คอิน</span><span className="text-center">ประเมิน</span><span className="text-center">เช็คชื่อ</span>
         </div>
 
@@ -180,12 +180,12 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
                 {canUndo && (
                   <button
                     onClick={() => undo(r)} disabled={!here || busy}
-                    className="h-9 min-w-14 rounded-[10px] border border-line bg-white px-3 text-[0.8125rem] font-bold text-muted enabled:text-red-600 enabled:hover:bg-red-50 disabled:opacity-50 md:h-10 md:min-w-16 md:px-4 md:text-[0.875rem]"
+                    className="h-9 min-w-14 rounded-[10px] border border-line bg-surface px-3 text-[0.8125rem] font-bold text-muted enabled:text-red-600 enabled:hover:bg-red-50 disabled:opacity-50 md:h-10 md:min-w-16 md:px-4 md:text-[0.875rem]"
                   >
                     ขาด
                   </button>
                 )}
-                <button onClick={() => setSheet(r)} aria-label={`รายละเอียด ${r.name}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-line bg-white text-muted hover:bg-slate-50 md:h-10 md:w-10">
+                <button onClick={() => setSheet(r)} aria-label={`รายละเอียด ${r.name}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-line bg-surface text-muted hover:bg-slate-50 md:h-10 md:w-10">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>
                 </button>
               </div>
@@ -197,7 +197,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
 
       {sheet && (
         <div className="fixed inset-0 z-[90] grid place-items-center bg-slate-900/55 p-4 backdrop-blur-sm" onClick={() => setSheet(null)}>
-          <div className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-surface shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="border-b border-line px-5 py-4 text-center">
               <p className="break-words text-[1.0625rem] font-extrabold leading-snug">{sheet.name}</p>
               <p className="mt-0.5 font-mono text-[0.8125rem] tracking-widest text-muted">{sheet.code}</p>

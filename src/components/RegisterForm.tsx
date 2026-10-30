@@ -116,7 +116,7 @@ export default function RegisterForm({ email, provinces, googleName = "" }: { em
               <div className="flex flex-wrap gap-2">
                 {Object.keys(GradeS).map((l) => (
                   <button key={l} type="button" aria-pressed={d.level === l} onClick={() => { set("level", l); set("grade", ""); }}
-                    className={`rounded-full border px-3.5 py-2 text-[0.875rem] font-bold ${d.level === l ? "border-brand bg-orange-50 text-brand" : "border-line bg-white text-[#475569]"}`}>{l}</button>
+                    className={`rounded-full border px-3.5 py-2 text-[0.875rem] font-bold ${d.level === l ? "border-brand bg-orange-50 text-brand" : "border-line bg-surface text-body"}`}>{l}</button>
                 ))}
               </div>
               {tried && !d.level && <p className="mt-1 text-[0.8125rem] text-red-600">กรุณาเลือกระดับชั้น</p>}
@@ -127,7 +127,7 @@ export default function RegisterForm({ email, provinces, googleName = "" }: { em
                 <div className="grid grid-cols-3 gap-2">
                   {grades.map((g) => (
                     <button key={g} type="button" aria-pressed={d.grade === g} onClick={() => set("grade", g)}
-                      className={`min-h-12 rounded-xl border-2 text-[1rem] font-extrabold ${d.grade === g ? "border-brand bg-orange-50 text-brand" : "border-line bg-white text-[#475569]"}`}>{g}</button>
+                      className={`min-h-12 rounded-xl border-2 text-[1rem] font-extrabold ${d.grade === g ? "border-brand bg-orange-50 text-brand" : "border-line bg-surface text-body"}`}>{g}</button>
                   ))}
                 </div>
               </div>
@@ -148,7 +148,7 @@ export default function RegisterForm({ email, provinces, googleName = "" }: { em
                       className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left"
                       style={{ border: `2px solid ${on ? b.color : "#e9e4ef"}`, background: on ? b.soft : "#fff" }}>
                       <span className="w-14 text-center text-[1.0625rem] font-extrabold" style={{ color: b.ink }}>{b.id}</span>
-                      <span className="min-w-0 flex-1 text-[0.8125rem] leading-snug text-[#475569]">{b.name}</span>
+                      <span className="min-w-0 flex-1 text-[0.8125rem] leading-snug text-body">{b.name}</span>
                       <span className="grid h-6 w-6 flex-none place-items-center rounded-full text-[0.8125rem] font-bold" style={{ background: on ? b.color : "#f1edf5", color: on ? "#fff" : "#9b89ac" }}>{on ? "✓" : "+"}</span>
                     </button>
                   );
@@ -160,7 +160,7 @@ export default function RegisterForm({ email, provinces, googleName = "" }: { em
               <div className="space-y-2">
                 {SLOT_OPTIONS.map((o) => (
                   <button key={o} type="button" aria-pressed={d.slot === o} onClick={() => set("slot", o)}
-                    className={`flex w-full items-center gap-3 rounded-xl border-2 px-3 py-3 text-left text-[0.9375rem] font-bold ${d.slot === o ? "border-brand bg-orange-50 text-brand" : "border-line bg-white text-[#475569]"}`}>
+                    className={`flex w-full items-center gap-3 rounded-xl border-2 px-3 py-3 text-left text-[0.9375rem] font-bold ${d.slot === o ? "border-brand bg-orange-50 text-brand" : "border-line bg-surface text-body"}`}>
                     <span className={`grid h-5 w-5 flex-none place-items-center rounded-full border-2 ${d.slot === o ? "border-brand" : "border-slate-300"}`}>{d.slot === o && <span className="h-2.5 w-2.5 rounded-full bg-brand" />}</span>
                     {slotDisplay(o)}
                   </button>
@@ -169,7 +169,7 @@ export default function RegisterForm({ email, provinces, googleName = "" }: { em
               {tried && !d.slot && <p className="mt-1 text-[0.8125rem] text-red-600">กรุณาเลือกรอบเวลาเยี่ยมชม</p>}
             </div>
             <input value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-            <label className="flex items-start gap-3 text-[0.8125rem] leading-relaxed text-[#475569]">
+            <label className="flex items-start gap-3 text-[0.8125rem] leading-relaxed text-body">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-5 w-5 accent-[#f15a24]" />
               ยินยอมให้เก็บและใช้ข้อมูลส่วนบุคคลเพื่อการลงทะเบียนและเช็คอินเข้าร่วมงานนี้เท่านั้น
             </label>

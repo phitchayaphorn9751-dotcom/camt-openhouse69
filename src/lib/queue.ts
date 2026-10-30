@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { bust, cached } from "@/lib/memo";
 
 /** สาขาทั้ง 5 และสีประจำสาขา (ใช้ทั้งฝั่งน้องและเจ้าหน้าที่) */
 export const BRANCHES = [
@@ -34,10 +35,19 @@ const COLS = "id, participant_id, event_date, branch, num, status, desk_key, poi
 export type Result<T = unknown> = { ok: true; data: T } | { ok: false; status: number; error: string };
 const fail = (status: number, error: string): Result<never> => ({ ok: false, status, error });
 
-export async function queueOpen(): Promise<boolean> {
-  const { data } = await db().from("settings").select("value").eq("key", "queue_open").maybeSingle();
-  return data?.value !== false;
+export function queueOpen(): Promise<boolean> {
+  return cached("settings:queue_open", 10_000, async () => {
+    const { data } = await db().from("settings").select("value").eq("key", "queue_open").maybeSingle();
+    return data?.value !== false;
+  });
 }
+export const bustQueueOpen = () => bust("settings:queue_open");
+
+/** คิวที่รออยู่ของวันนี้ (แคช 3 วินาที ใช้ร่วมกันทุกคนที่เปิดหน้า /my) */
+const waitingRows = () => cached(`queue:waiting:${eventDate()}`, 3_000, async () => {
+  const { data } = await db().from("queue_tickets").select("branch, queued_at").eq("event_date", eventDate()).eq("status", "waiting").limit(5000);
+  return (data ?? []) as { branch: string; queued_at: string }[];
+});
 
 const uniqueName = (e: { code?: string; message?: string } | null, name: string) => e?.code === "23505" && (e.message ?? "").includes(name);
 
@@ -203,14 +213,13 @@ export type MyQueue = {
 export async function getMyQueue(participantId: string): Promise<MyQueue> {
   const sb = db();
   const day = eventDate();
-  const [open, mineRes, waitRes] = await Promise.all([
+  const [open, mineRes, waits] = await Promise.all([
     queueOpen(),
     sb.from("queue_tickets").select(`${COLS}`).eq("participant_id", participantId).eq("event_date", day).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-    sb.from("queue_tickets").select("branch, queued_at").eq("event_date", day).eq("status", "waiting").limit(5000),
+    waitingRows(),
   ]);
   const waiting: Record<string, number> = {};
   for (const b of BRANCHES) waiting[b.id] = 0;
-  const waits = (waitRes.data ?? []) as { branch: string; queued_at: string }[];
   for (const w of waits) waiting[w.branch] = (waiting[w.branch] ?? 0) + 1;
   const t = mineRes.data as TicketRow | null;
   if (!t) return { enabled: open, ticket: null, waiting };

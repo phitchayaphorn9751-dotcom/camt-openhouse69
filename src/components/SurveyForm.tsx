@@ -38,7 +38,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
   }
 
   const chip = (on: boolean) =>
-    `flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-[0.9375rem] transition-colors ${on ? "border-brand bg-orange-50 font-semibold text-brand" : "border-line bg-white"}`;
+    `flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-[0.9375rem] transition-colors ${on ? "border-brand bg-orange-50 font-semibold text-brand" : "border-line bg-surface"}`;
 
   return (
     <form onSubmit={submit} className="space-y-3">
@@ -55,7 +55,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
                 <button
                   key={n} type="button" role="radio" aria-checked={a[q.id] === n} aria-label={`${n} ดาว`}
                   onClick={() => set(q.id, n)}
-                  className={`flex-1 rounded-xl py-2 text-4xl leading-none transition-transform active:scale-90 ${Number(a[q.id] ?? 0) >= n ? "text-amber-400" : "text-[#d5dbe6]"}`}
+                  className={`flex-1 rounded-xl py-2 text-4xl leading-none transition-transform active:scale-90 ${Number(a[q.id] ?? 0) >= n ? "text-amber-400" : "text-slate-300"}`}
                 >
                   ★
                 </button>
@@ -98,7 +98,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
       ))}
 
       {err && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-[0.875rem] font-semibold text-red-600">{err}</p>}
-      <button className="btn w-full" style={{ background: "#fff", color: "#C85A17", boxShadow: "0 8px 20px rgb(80 30 0 / .25)" }} disabled={busy || preview}>{preview ? "ส่งแบบประเมินและรับตั๋วรางวัล (ตัวอย่าง)" : busy ? "กำลังส่ง..." : "ส่งแบบประเมินและรับตั๋วรางวัล"}</button>
+      <button className="btn w-full" disabled={busy || preview}>{preview ? "ส่งแบบประเมินและรับตั๋วรางวัล (ตัวอย่าง)" : busy ? "กำลังส่ง..." : "ส่งแบบประเมินและรับตั๋วรางวัล"}</button>
     </form>
   );
 }

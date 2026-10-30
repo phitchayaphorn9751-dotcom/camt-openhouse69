@@ -157,16 +157,16 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
   };
 
   const toolbar = (id: Active) => (
-    <div className="flex flex-row gap-1 rounded-xl border border-line bg-white p-1.5 shadow-md lg:flex-col">
+    <div className="flex flex-row gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-md lg:flex-col">
       <button onClick={() => addAfter(id)} aria-label="เพิ่มคำถาม" title="เพิ่มคำถาม" className="grid h-10 w-10 place-items-center rounded-lg text-brand hover:bg-orange-50"><Icon name="plus" size={22} /></button>
       <button onClick={() => setPreview(true)} aria-label="ดูตัวอย่าง" title="ดูตัวอย่าง" className="grid h-10 w-10 place-items-center rounded-lg text-muted hover:bg-page"><Icon name="eye" size={20} /></button>
     </div>
   );
 
-  const cardBase = "relative rounded-[10px] bg-white shadow-[0_1px_3px_rgba(30,42,68,.12),0_1px_2px_rgba(30,42,68,.08)] cursor-default";
+  const cardBase = "relative rounded-[10px] bg-surface shadow-[0_1px_3px_rgba(30,42,68,.12),0_1px_2px_rgba(30,42,68,.08)] cursor-default";
 
   return (
-    <div className="rounded-2xl bg-[#fdf1e8] p-3 pb-24 md:p-6 lg:pb-6">
+    <div className="rounded-2xl bg-brand-soft p-3 pb-24 md:p-6 lg:pb-6">
       {/* แถบควบคุม */}
       <div className="sticky top-[61px] z-20 -mx-3 -mt-3 mb-4 flex flex-wrap items-center gap-3 rounded-t-2xl border-b border-orange-100 bg-white/95 px-4 py-2.5 backdrop-blur md:-mx-6 md:-mt-6 md:px-6 lg:top-16">
         <div className="flex gap-1">
@@ -182,12 +182,12 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
             <span className={s.enabled ? "text-emerald-600" : "text-muted"}>{s.enabled ? "เปิดใช้งาน" : "ปิดอยู่"}</span>
             <button
               onClick={() => setS({ ...s, enabled: !s.enabled })} role="switch" aria-checked={s.enabled} aria-label="เปิด/ปิดแบบประเมิน"
-              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${s.enabled ? "bg-brand" : "bg-[#cbd2de]"}`}
+              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${s.enabled ? "bg-brand" : "bg-slate-300"}`}
             >
               <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${s.enabled ? "left-[22px]" : "left-0.5"}`} />
             </button>
           </label>
-          <button onClick={() => setPreview(true)} className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-line bg-white px-3.5 text-[0.875rem] font-semibold hover:bg-page">
+          <button onClick={() => setPreview(true)} className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-line bg-surface px-3.5 text-[0.875rem] font-semibold hover:bg-page">
             <Icon name="eye" size={18} /> ตัวอย่าง
           </button>
           <button onClick={save} disabled={saving || !dirty} className="btn !min-h-10 flex-1 px-5 text-[0.875rem] sm:flex-none">{saving ? "กำลังบันทึก..." : "บันทึก"}</button>
@@ -248,8 +248,8 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
                             </div>
                           </>
                         )}
-                        {q.type === "rating" && <div className="flex gap-1 text-3xl text-[#d5dbe6]" aria-hidden>{"★★★★★"}</div>}
-                        {q.type === "text" && <div className="w-2/3 border-b border-dashed border-[#c5cddb] pb-2 text-[0.875rem] text-muted">ข้อความคำตอบของผู้ตอบ</div>}
+                        {q.type === "rating" && <div className="flex gap-1 text-3xl text-slate-300" aria-hidden>{"★★★★★"}</div>}
+                        {q.type === "text" && <div className="w-2/3 border-b border-dashed border-slate-300 pb-2 text-[0.875rem] text-muted">ข้อความคำตอบของผู้ตอบ</div>}
                       </div>
 
                       <div className="mt-6 flex flex-wrap items-center justify-end gap-1 border-t border-line pt-3">
@@ -265,7 +265,7 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
                           จำเป็น
                           <button
                             onClick={() => patch(q.id, { required: !q.required })} role="switch" aria-checked={q.required} aria-label="จำเป็นต้องตอบ"
-                            className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${q.required ? "bg-brand" : "bg-[#cbd2de]"}`}
+                            className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${q.required ? "bg-brand" : "bg-slate-300"}`}
                           >
                             <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${q.required ? "left-[18px]" : "left-0.5"}`} />
                           </button>
@@ -284,8 +284,8 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
                             <Mark kind={q.type === "multi" ? "multi" : "single"} />{o}
                           </div>
                         ))}
-                        {q.type === "rating" && <div className="flex gap-1 text-2xl text-[#d5dbe6]">{"★★★★★"}</div>}
-                        {q.type === "text" && <div className="w-2/3 border-b border-dashed border-[#c5cddb] pb-1.5 text-muted">ข้อความคำตอบของผู้ตอบ</div>}
+                        {q.type === "rating" && <div className="flex gap-1 text-2xl text-slate-300">{"★★★★★"}</div>}
+                        {q.type === "text" && <div className="w-2/3 border-b border-dashed border-slate-300 pb-1.5 text-muted">ข้อความคำตอบของผู้ตอบ</div>}
                       </div>
                     </div>
                   )}
@@ -298,7 +298,7 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
           {s.questions.length === 0 && (
             <p className="rounded-[10px] bg-white/70 py-8 text-center text-[0.875rem] text-muted">ยังไม่มีคำถาม กดปุ่มด้านล่างเพื่อเพิ่มคำถามข้อแรก</p>
           )}
-          <button onClick={() => addAfter(s.questions.at(-1)?.id ?? null)} className="flex w-full items-center justify-center gap-2 rounded-[10px] border-2 border-dashed border-orange-200 bg-white/60 py-3.5 text-[0.9375rem] font-bold text-brand hover:bg-white">
+          <button onClick={() => addAfter(s.questions.at(-1)?.id ?? null)} className="flex w-full items-center justify-center gap-2 rounded-[10px] border-2 border-dashed border-orange-200 bg-white/60 py-3.5 text-[0.9375rem] font-bold text-brand hover:bg-surface">
             <Icon name="plus" size={18} /> เพิ่มคำถาม
           </button>
         </div>
@@ -306,17 +306,16 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
 
       {/* ตัวอย่างหน้าที่ผู้ใช้เห็น */}
       {preview && (
-        <div className="fixed inset-0 z-50 overflow-y-auto pp text-white">
-          <div className="px-4 py-3 text-white">
-            <div className="text-[0.8125rem] opacity-90">College of Arts, Media and Technology</div>
-            <div className="text-[1.125rem] font-extrabold">CAMT Nextopia</div>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-page text-ink">
+          <div className="border-b border-line bg-surface px-4 py-3">
+            <div className="text-chrome text-[1.125rem] font-extrabold">CAMT Nextopia</div>
           </div>
           <div className="mx-auto w-full max-w-md px-4 pb-16 pt-5">
             <h1 className="text-center text-[1.75rem] font-extrabold leading-tight">{s.title || "แบบประเมิน"}</h1>
-            {s.description && <p className="mt-1.5 text-center text-[0.875rem] text-white/90">{s.description}</p>}
+            {s.description && <p className="mt-1.5 text-center text-[0.875rem] text-muted">{s.description}</p>}
             <div className="mt-4"><SurveyForm survey={s} preview /></div>
           </div>
-          <button onClick={() => setPreview(false)} className="fixed right-4 top-3 z-50 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-[0.875rem] font-bold text-ink shadow-lg">
+          <button onClick={() => setPreview(false)} className="fixed right-4 top-3 z-50 inline-flex h-11 items-center gap-2 rounded-xl bg-surface px-4 text-[0.875rem] font-bold text-ink shadow-lg">
             <Icon name="close" size={18} /> ปิดตัวอย่าง
           </button>
         </div>

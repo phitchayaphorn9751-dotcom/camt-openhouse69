@@ -49,3 +49,18 @@ export function verifyPayload(payload: string): string | null {
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   return code;
 }
+
+/** QR รับคิวหน้างาน (ติดที่โต๊ะแต่ละสาขา): โทเค็น = สาขา + ลายเซ็น เช่น "SE.k3j9aB2x" ใช้เป็นส่วนท้ายของลิงก์ /q/<โทเค็น> */
+export function queueToken(branch: string): string {
+  return `${branch}.${signCode(`NXQ-${branch}`)}`;
+}
+
+/** ตรวจโทเค็นรับคิว คืนรหัสสาขาถ้าลายเซ็นถูกต้อง */
+export function verifyQueueToken(token: string): string | null {
+  const [branch, sig] = token.trim().split(".");
+  if (!branch || !sig) return null;
+  const expected = Buffer.from(signCode(`NXQ-${branch}`));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  return branch;
+}

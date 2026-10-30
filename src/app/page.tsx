@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import BigLogo from "@/components/BigLogo";
-import PageBackground from "@/components/PageBackground";
+import CenterShell from "@/components/CenterShell";
 import { GoogleSignIn } from "@/components/GoogleButtons";
 import { getMe } from "@/lib/me";
 
@@ -15,14 +14,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   if (me) redirect(me.participant ? (next === "/" ? "/my" : next) : "/register");
 
   return (
-    <PageBackground>
-      <BigLogo />
-      <h1 className="mt-8 text-center text-4xl font-extrabold leading-tight">CAMT Nextopia</h1>
-      <div className="card mt-8 w-full space-y-3 p-5">
+    <CenterShell>
+      <h1 className="text-center text-[2.25rem] font-extrabold leading-tight tracking-tight"><span className="text-chrome">CAMT Nextopia</span></h1>
+      <p className="mt-1 text-center text-[0.9375rem] text-muted">Design Your Future · 12–13 พ.ย. 2569</p>
+      <div className="card mt-6 w-full space-y-3 p-5">
         {sp.error && <p className="text-center text-sm font-bold text-red-600">เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่</p>}
         {sp.reason && <p className="break-words text-center text-[0.8125rem] text-muted">({sp.reason})</p>}
         <GoogleSignIn next={next} />
+        <p className="text-center text-[0.8125rem] text-muted">เข้าสู่ระบบด้วยบัญชี Google ที่ใช้สมัครงาน เพื่อดูตั๋ว QR ของคุณ</p>
       </div>
-    </PageBackground>
+    </CenterShell>
   );
 }

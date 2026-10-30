@@ -17,7 +17,7 @@ export default function FeedbackDigest({ texts, max = 5 }: { texts: string[]; ma
         {f.generic > 0 && <> · คำชมทั่วไป {f.generic} รายการ (ไม่แสดง)</>}
       </p>
 
-      {f.useful === 0 && <p className="rounded-lg bg-[#f6f7fb] px-3 py-2 text-[0.8125rem] text-muted">ยังไม่มีข้อเสนอแนะที่ระบุประเด็นชัดเจน ตอนนี้เป็นคำชมทั่วไป</p>}
+      {f.useful === 0 && <p className="rounded-lg bg-surface-2 px-3 py-2 text-[0.8125rem] text-muted">ยังไม่มีข้อเสนอแนะที่ระบุประเด็นชัดเจน ตอนนี้เป็นคำชมทั่วไป</p>}
 
       {topics.length > 0 && (
         <ul className="space-y-3">
@@ -34,7 +34,7 @@ export default function FeedbackDigest({ texts, max = 5 }: { texts: string[]; ma
                   <span className="text-muted">{t.total} คน</span>
                 </span>
               </div>
-              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#eef1f6]">
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-line">
                 <div className="h-full rounded-full" style={{ width: `${Math.max(6, (t.total / top) * 100)}%`, background: t.improve > 0 ? "#f15a24" : "#10b981" }} />
               </div>
               {t.examples[0] && <p className="mt-1.5 line-clamp-2 text-[0.8125rem] leading-snug text-slate-500">“{t.examples[0]}”</p>}
@@ -46,7 +46,7 @@ export default function FeedbackDigest({ texts, max = 5 }: { texts: string[]; ma
       {f.other.length > 0 && (
         <div className="space-y-1.5 border-t border-line pt-2.5">
           <p className="text-[0.8125rem] font-semibold text-muted">ข้อเสนอแนะอื่น ๆ</p>
-          {f.other.slice(0, 2).map((t, i) => <p key={i} className="line-clamp-2 rounded-lg bg-[#f6f7fb] px-3 py-1.5 text-[0.8125rem] text-slate-600">“{t}”</p>)}
+          {f.other.slice(0, 2).map((t, i) => <p key={i} className="line-clamp-2 rounded-lg bg-surface-2 px-3 py-1.5 text-[0.8125rem] text-slate-600">“{t}”</p>)}
         </div>
       )}
     </div>

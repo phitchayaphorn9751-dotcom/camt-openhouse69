@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getMe } from "@/lib/me";
+import { verifyQueueToken } from "@/lib/code";
 import { getMyQueue, issueTicket, transition } from "@/lib/queue";
 
 export const dynamic = "force-dynamic";
@@ -12,14 +13,16 @@ export async function GET() {
   return NextResponse.json(await getMyQueue(me.participant.id), { headers: { "Cache-Control": "no-store" } });
 }
 
-/** น้องรับคิว (POST) / ยกเลิกหรือคืนเข้าคิวของตัวเอง (PATCH): ต้องล็อกอิน Google */
+/** น้องรับคิวด้วยโทเค็นจาก QR (POST) / ยกเลิกหรือคืนเข้าคิวของตัวเอง (PATCH): ต้องล็อกอิน Google */
 export async function POST(req: Request) {
   const me = await getMe();
   if (!me?.participant) return NextResponse.json({ error: "กรุณาเข้าสู่ระบบก่อน" }, { status: 401 });
-  const body = z.object({ branch: z.string() }).safeParse(await req.json().catch(() => null));
-  if (!body.success) return NextResponse.json({ error: "กรุณาเลือกสาขา" }, { status: 400 });
-  const r = await issueTicket(me.participant.id, body.data.branch);
-  return r.ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: r.error }, { status: r.status });
+  // รับคิวได้ด้วยการสแกน QR หน้างานเท่านั้น (โทเค็นมีลายเซ็น) ไม่มีการเลือกสาขาเองในระบบ
+  const body = z.object({ token: z.string().max(80) }).safeParse(await req.json().catch(() => null));
+  const branch = body.success ? verifyQueueToken(body.data.token) : null;
+  if (!branch) return NextResponse.json({ error: "QR รับคิวไม่ถูกต้อง กรุณาสแกน QR ที่โต๊ะสาขาอีกครั้ง" }, { status: 400 });
+  const r = await issueTicket(me.participant.id, branch);
+  return r.ok ? NextResponse.json({ ok: true, branch }) : NextResponse.json({ error: r.error }, { status: r.status });
 }
 
 export async function PATCH(req: Request) {

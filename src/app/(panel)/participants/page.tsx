@@ -21,7 +21,7 @@ export default async function ParticipantsPage() {
       icon="users"
       actions={
         role === "admin" ? (
-          <a href="/api/export" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-4 text-[0.875rem] font-semibold shadow-sm hover:bg-page">
+          <a href="/api/export" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-[0.875rem] font-semibold shadow-sm hover:bg-page">
             <Icon name="download" size={18} /> Export
           </a>
         ) : undefined

@@ -80,7 +80,7 @@ export default function SchoolAutocomplete({ name, province = "", initial = "", 
       />
       <input type="hidden" name={name} value={text} />
       {open && (
-        <ul id="school-listbox" role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-line bg-white shadow-xl">
+        <ul id="school-listbox" role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-line bg-surface shadow-xl">
           {results.map((s, i) => (
             <li
               key={`${s.name}-${s.province}`} role="option" aria-selected={i === hi}

@@ -46,7 +46,7 @@ export default function SurveyQrCard() {
           <p className="mt-1 text-[0.8125rem] leading-snug text-muted md:text-[0.875rem]">
             เด็กสแกน QR นี้แล้วเข้าสู่ระบบด้วย Google จะเด้งไปหน้าแบบประเมินทันที (ต้องเช็คอินแล้ว) เด็กที่ไม่สแกนก็กดทำในหน้า “บัตรผ่าน” บนเว็บได้เหมือนกัน
           </p>
-          <p className="mt-2 break-all rounded-lg bg-[#f1f4f9] px-3 py-1.5 font-mono text-[0.8125rem] text-slate-600">{url || "..."}</p>
+          <p className="mt-2 break-all rounded-lg bg-surface-2 px-3 py-1.5 font-mono text-[0.8125rem] text-slate-600">{url || "..."}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button onClick={print} disabled={!img} className="btn !min-h-10 !px-4 !text-[0.875rem]">พิมพ์ QR</button>
             <a href={img} download="nextopia-survey-qr.png" className={`btn btn-ghost !min-h-10 !px-4 !text-[0.875rem] ${img ? "" : "pointer-events-none opacity-50"}`}>ดาวน์โหลด PNG</a>

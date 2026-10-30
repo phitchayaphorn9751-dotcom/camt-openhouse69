@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { releaseDesk } from "@/lib/queue";
+import { bustQueueOpen, releaseDesk } from "@/lib/queue";
 
 /** แอดมินตั้งค่าโต๊ะ (จุดเรียกคิว A/B, เปิด/ปิดโต๊ะ) และเปิด/ปิดระบบคิวทั้งหมด */
 export async function PATCH(req: Request) {
@@ -16,6 +16,7 @@ export async function PATCH(req: Request) {
   const sb = db();
   if ("queueOpen" in body.data) {
     const { error } = await sb.from("settings").upsert({ key: "queue_open", value: body.data.queueOpen });
+    bustQueueOpen();
     return error ? NextResponse.json({ error: "บันทึกไม่สำเร็จ" }, { status: 500 }) : NextResponse.json({ ok: true });
   }
   if ("release" in body.data) { await releaseDesk(body.data.key); return NextResponse.json({ ok: true }); }

@@ -14,14 +14,14 @@ const BRACKET = { position: "absolute", width: 22, height: 22, borderColor: "#f1
 function queueSub(f: Flow, q: MyQueue): string {
   if (!f.checkedIn) return "เช็คอินก่อนจึงจะรับคิวได้";
   const t = q.ticket;
-  if (!t) return "ไม่บังคับ · ปรึกษาพอร์ตกับรุ่นพี่";
+  if (!t) return "ไม่บังคับ · สแกน QR ที่โต๊ะสาขาเพื่อรับคิว";
   if (t.status === "waiting") return `${t.code} · รออีก ${t.ahead} คิว`;
   if (t.status === "requested") return `${t.code} · กำลังเรียกคิว`;
   if (t.status === "called") return `${t.code} · ไปที่โต๊ะ ${t.deskNum ?? "—"}`;
   if (t.status === "serving") return `${t.code} · กำลังปรึกษา`;
   if (t.status === "skipped") return `${t.code} · ถูกข้าม กดคืนเข้าคิวได้`;
   if (t.status === "done") return "ปรึกษาเสร็จแล้ว · รับคิวสาขาอื่นได้";
-  return "ไม่บังคับ · ปรึกษาพอร์ตกับรุ่นพี่";
+  return "ไม่บังคับ · สแกน QR ที่โต๊ะสาขาเพื่อรับคิว";
 }
 
 function buildRows(f: Flow, q: MyQueue): Row[] {
@@ -49,7 +49,7 @@ function Badge({ done, locked, n }: { done: boolean; locked: boolean; n: number 
   if (done) return <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-emerald-200 bg-emerald-100 text-[1.0625rem] font-bold text-emerald-600">✓</span>;
   if (locked) {
     return (
-      <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-white/25 text-white">
+      <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-surface text-muted">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
       </span>
     );
@@ -62,8 +62,8 @@ function Badge({ done, locked, n }: { done: boolean; locked: boolean; n: number 
  * ขั้นปัจจุบันขยายออก ขั้นที่เสร็จแล้วพับเก็บพร้อมเครื่องหมายถูก ขั้นที่ยังไม่ถึงล็อกไว้ และปลดล็อกพร้อมแอนิเมชันเมื่อถึงคิว
  */
 export default function PassAccordion({
-  flow, name, school, slot, code, qr, claimedAt, queue: initialQueue, interests,
-}: { flow: Flow; name: string; school: string | null; slot: string | null; code: string; qr: string; claimedAt: string | null; queue: MyQueue; interests: string[] }) {
+  flow, name, school, slot, code, qr, claimedAt, queue: initialQueue,
+}: { flow: Flow; name: string; school: string | null; slot: string | null; code: string; qr: string; claimedAt: string | null; queue: MyQueue }) {
   const [queue, setQueue] = useState(initialQueue);
   const rows = buildRows(flow, queue);
   const qIdx = rows.findIndex((r) => r.key === "queue");
@@ -120,24 +120,29 @@ export default function PassAccordion({
   function body(r: Row) {
     if (r.key === "checkin") {
       return (
-        <div className="px-5 pb-5 pt-1 text-center">
-          <p className="text-[1.1875rem] font-extrabold leading-tight text-[#1b2a4a]">{name}</p>
-          {school && <p className="mt-0.5 text-[0.8125rem] text-muted">{school}</p>}
-          {slot && <p className="mt-2 inline-block rounded-lg bg-orange-50 px-3 py-1 text-[0.8125rem] font-semibold text-orange-600">รอบเยี่ยมชม {slot}</p>}
-          <div className="relative mx-auto mt-3 w-full max-w-60 p-2.5">
-            <span style={{ ...BRACKET, top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 8 }} />
-            <span style={{ ...BRACKET, top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 8 }} />
-            <span style={{ ...BRACKET, bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 8 }} />
-            <span style={{ ...BRACKET, bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 8 }} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt={`QR ${code}`} className="block aspect-square w-full" />
+        <>
+          <p className="hidden px-5 pb-5 pt-1 text-center text-[0.875rem] text-muted lg:block">
+            {r.done ? "✓ เช็คอินแล้ว" : "แสดง QR ในบัตรประจำตัวด้านขวาให้เจ้าหน้าที่สแกน"} →
+          </p>
+          <div className="px-5 pb-5 pt-1 text-center lg:hidden">
+            <p className="text-[1.1875rem] font-extrabold leading-tight">{name}</p>
+            {school && <p className="mt-0.5 text-[0.8125rem] text-muted">{school}</p>}
+            {slot && <p className="mt-2 inline-block rounded-lg bg-orange-50 px-3 py-1 text-[0.8125rem] font-semibold text-brand">รอบเยี่ยมชม {slot}</p>}
+            <div className="relative mx-auto mt-3 w-full max-w-60 rounded-2xl bg-white p-3">
+              <span style={{ ...BRACKET, top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 8 }} />
+              <span style={{ ...BRACKET, top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 8 }} />
+              <span style={{ ...BRACKET, bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 8 }} />
+              <span style={{ ...BRACKET, bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 8 }} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qr} alt={`QR ${code}`} className="block aspect-square w-full" />
+            </div>
+            {r.done && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-4 py-1.5 text-[0.875rem] font-bold text-emerald-600">✓ เช็คอินแล้ว</p>}
+            <p className="mt-3 inline-block rounded-xl bg-surface-2 px-4 py-1.5 font-mono text-[1.0625rem] font-bold tracking-[.28em]">{code}</p>
           </div>
-          {r.done && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-4 py-1.5 text-[0.875rem] font-bold text-emerald-600">✓ เช็คอินแล้ว</p>}
-          <p className="mt-3 inline-block rounded-xl bg-slate-100 px-4 py-1.5 font-mono text-[1.0625rem] font-bold tracking-[.28em] text-slate-900">{code}</p>
-        </div>
+        </>
       );
     }
-    if (r.key === "queue") return <QueuePanel queue={queue} interests={interests} onChange={refreshQueue} />;
+    if (r.key === "queue") return <QueuePanel queue={queue} onChange={refreshQueue} />;
     if (r.key === "survey") {
       if (r.done) {
         return <p className="px-5 pb-5 pt-1 text-center text-[0.875rem] text-muted">ขอบคุณที่ร่วมตอบแบบประเมิน ตั๋วแลกของรางวัลของคุณพร้อมแล้ว</p>;
@@ -145,14 +150,15 @@ export default function PassAccordion({
       return (
         <div className="px-5 pb-5 pt-1 text-center">
           <Link
-            href="/survey"
+            href="/my/scan"
             className="block rounded-2xl px-5 py-5 text-white active:scale-[.99]"
             style={{ background: "linear-gradient(135deg,#f15a24,#f59e0b)", boxShadow: "0 10px 24px rgba(241,90,36,.35)" }}
           >
-            <span className="block text-[1.75rem] leading-none">📝</span>
-            <span className="mt-2 block text-[1.125rem] font-extrabold leading-snug">เริ่มทำแบบประเมิน</span>
+            <span className="block text-[1.75rem] leading-none">📷</span>
+            <span className="mt-2 block text-[1.125rem] font-extrabold leading-snug">สแกน QR แบบประเมิน</span>
           </Link>
-          <p className="mt-3 text-[0.8125rem] leading-snug text-muted">โปรดทำหลังเยี่ยมชมงานเรียบร้อยแล้ว</p>
+          <p className="mt-3 text-[0.8125rem] leading-snug text-muted">โปรดทำหลังเยี่ยมชมงานเรียบร้อยแล้ว · สแกน QR ที่ติดไว้ในงาน</p>
+          <Link href="/survey" className="mt-1 inline-block text-[0.8125rem] font-semibold text-brand underline">ไม่มี QR ใกล้ตัว? ทำแบบประเมินบนเว็บ</Link>
         </div>
       );
     }
@@ -172,7 +178,7 @@ export default function PassAccordion({
         return (
           <section
             key={r.key}
-            className={`overflow-hidden rounded-2xl ${r.locked ? "border border-white/30 bg-white/15 text-white backdrop-blur-md" : `border border-white/50 bg-white/95 text-ink backdrop-blur-md ${isOpen ? "shadow-[0_12px_32px_rgb(80_30_0/.25)]" : "shadow-sm"}`} ${pop === i ? "pass-unlock" : ""}`}
+            className={`overflow-hidden rounded-2xl border ${r.locked ? "border-line bg-surface-2 opacity-70" : `bg-surface text-ink ${isOpen ? "border-orange-200 shadow-[var(--shadow)]" : "border-line shadow-sm"}`} ${pop === i ? "pass-unlock" : ""}`}
             onAnimationEnd={() => pop === i && setPop(-1)}
           >
             <button
@@ -182,8 +188,8 @@ export default function PassAccordion({
             >
               <Badge done={r.done} locked={r.locked} n={i + 1} />
               <span className="min-w-0 flex-1">
-                <span className={`block text-[1rem] font-extrabold leading-tight ${r.locked ? "text-white" : "text-[#1b2a4a]"}`}>{r.title}</span>
-                <span className={`block text-[0.8125rem] leading-snug ${r.locked ? "text-white/80" : "text-muted"}`}>{r.sub}</span>
+                <span className="block text-[1rem] font-extrabold leading-tight text-ink">{r.title}</span>
+                <span className="block text-[0.8125rem] leading-snug text-muted">{r.sub}</span>
               </span>
               {expandable && (
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ transition: "transform .25s", transform: isOpen ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>

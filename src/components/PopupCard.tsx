@@ -3,10 +3,10 @@ import { useEffect } from "react";
 import type { ToastKind } from "@/lib/toast";
 
 const TONE: Record<ToastKind, { c: string; soft: string; icon: React.ReactNode }> = {
-  success: { c: "#16a34a", soft: "#dcfce7", icon: <path d="M5 12.5l4.2 4.2L19 7" /> },
-  error: { c: "#dc2626", soft: "#fee2e2", icon: <path d="M7 7l10 10M17 7L7 17" /> },
-  warn: { c: "#d97706", soft: "#fef3c7", icon: <path d="M12 7v6.5M12 17.2v.1" /> },
-  info: { c: "#2563eb", soft: "#dbeafe", icon: <path d="M12 11v6M12 7.2v.1" /> },
+  success: { c: "#16a34a", soft: "rgb(34 197 94 / .16)", icon: <path d="M5 12.5l4.2 4.2L19 7" /> },
+  error: { c: "#dc2626", soft: "rgb(220 38 38 / .14)", icon: <path d="M7 7l10 10M17 7L7 17" /> },
+  warn: { c: "#d97706", soft: "rgb(217 119 6 / .16)", icon: <path d="M12 7v6.5M12 17.2v.1" /> },
+  info: { c: "#2563eb", soft: "rgb(37 99 235 / .14)", icon: <path d="M12 11v6M12 7.2v.1" /> },
 };
 
 /** การ์ด pop-up กลางจอ: ฉากมืดเบลอ + ไอคอนวงกลมเคลื่อนไหว + ปุ่มปิด (ใช้ร่วมกันทุกจุดที่ต้องแจ้งผล) */
@@ -30,7 +30,7 @@ export default function PopupCard({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{ position: "relative", width: "100%", maxWidth: 340, overflow: "hidden", borderRadius: 26, background: "#fff", color: "#1e2a44", padding: "34px 24px 22px", textAlign: "center", boxShadow: "0 28px 70px rgba(15,23,42,.45)", animation: "pop-in .26s cubic-bezier(.2,1.3,.4,1)" }}
+        style={{ position: "relative", width: "100%", maxWidth: 340, overflow: "hidden", borderRadius: 26, background: "var(--surface)", color: "var(--ink)", padding: "34px 24px 22px", textAlign: "center", boxShadow: "0 28px 70px rgba(15,23,42,.45)", animation: "pop-in .26s cubic-bezier(.2,1.3,.4,1)" }}
       >
         <span aria-hidden style={{ position: "absolute", left: 0, right: 0, top: 0, height: 6, background: t.c }} />
         <span style={{ display: "inline-grid", placeItems: "center", width: 78, height: 78, borderRadius: 99, background: t.soft, boxShadow: `0 0 0 10px ${t.soft}66` }}>
@@ -39,7 +39,7 @@ export default function PopupCard({
           </svg>
         </span>
         <h2 style={{ margin: "18px 0 0", fontSize: 21, fontWeight: 800, lineHeight: 1.3 }}>{title}</h2>
-        {text && <p style={{ margin: "6px 0 0", fontSize: 14.5, lineHeight: 1.5, color: "#64708a", wordBreak: "break-word" }}>{text}</p>}
+        {text && <p style={{ margin: "6px 0 0", fontSize: 14.5, lineHeight: 1.5, color: "var(--muted)", wordBreak: "break-word" }}>{text}</p>}
         {children}
         <div style={{ marginTop: 22, display: "flex", gap: 10 }}>
           {actions ?? (

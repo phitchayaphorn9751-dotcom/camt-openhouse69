@@ -187,7 +187,7 @@ export default function ImportWizard() {
             </div>
             <div className="max-h-[26rem] overflow-auto rounded-xl border border-line">
               <table className="w-full text-[0.8125rem]">
-                <thead className="sticky top-0 z-10 bg-[#f8fafc] text-muted">
+                <thead className="sticky top-0 z-10 bg-surface-2 text-muted">
                   <tr>
                     <th className={th}>#</th>
                     {headers.map((h, c) => (
@@ -279,14 +279,14 @@ export default function ImportWizard() {
               .filter(([k, , n]) => k === "all" || n > 0)
               .map(([k, label, n]) => (
                 <button key={k} onClick={() => { setResFilter(k); setShowRes(PAGE); }}
-                  className={`rounded-[10px] border px-3.5 py-1.5 ${resFilter === k ? "border-brand bg-brand text-white" : "border-line bg-white text-ink"}`}>
+                  className={`rounded-[10px] border px-3.5 py-1.5 ${resFilter === k ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink"}`}>
                   {label} {n.toLocaleString("th-TH")}
                 </button>
               ))}
           </div>
           <div className="max-h-[30rem] overflow-auto rounded-xl border border-line">
             <table className="w-full text-[0.8125rem]">
-              <thead className="sticky top-0 z-10 bg-[#f8fafc] text-muted">
+              <thead className="sticky top-0 z-10 bg-surface-2 text-muted">
                 <tr>
                   <th className={th}>แถว</th><th className={th}>สถานะ</th><th className={th}>ชื่อ-นามสกุล</th><th className={th}>อีเมล</th>
                   <th className={th}>เบอร์</th><th className={th}>โรงเรียน</th><th className={th}>รอบเวลา</th><th className={th}>รหัส</th>

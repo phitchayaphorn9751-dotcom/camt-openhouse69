@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Sarabun } from "next/font/google";
 import "./globals.css";
+import BackgroundFX from "@/components/BackgroundFX";
 import Toaster from "@/components/Toaster";
 
 // ไทย: Sarabun / อังกฤษ: Inter (ตามเว็บ CAMT Workshop)
@@ -25,8 +26,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="th" className={`${sarabun.variable} ${inter.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}<Toaster /></body>
+    <html lang="th" suppressHydrationWarning className={`${sarabun.variable} ${inter.variable} h-full antialiased`}>
+      <head>
+        {/* ตั้งธีมก่อนวาดหน้าจอ กันภาพกะพริบ: ใช้ค่าที่เคยเลือก ไม่มีค่า = โหมดมืด (ธีมหลักตามโปสเตอร์) */}
+        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('oh_theme');if(!t)t='dark';document.documentElement.dataset.theme=t}catch(e){}" }} />
+      </head>
+      <body className="min-h-full flex flex-col"><BackgroundFX />{children}<Toaster /></body>
     </html>
   );
 }

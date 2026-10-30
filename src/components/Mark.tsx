@@ -10,9 +10,9 @@ export function Mark({ kind, checked = false, dashed = false, size = 20 }: { kin
       style={{
         display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
         width: size, height: size, boxSizing: "border-box",
-        border: `2px ${dashed ? "dashed" : "solid"} ${checked ? ORANGE : dashed ? "#d5dbe6" : "#8e98ad"}`,
+        border: `2px ${dashed ? "dashed" : "solid"} ${checked ? ORANGE : dashed ? "var(--line)" : "var(--muted)"}`,
         borderRadius: kind === "multi" ? Math.max(2, Math.round(size * 0.2)) : 999,
-        background: checked && kind === "multi" ? ORANGE : "#fff",
+        background: checked && kind === "multi" ? ORANGE : "var(--surface)",
         color: "#fff", fontSize: size * 0.62, lineHeight: 1, fontWeight: 800,
       }}
     >
@@ -25,12 +25,12 @@ export function Mark({ kind, checked = false, dashed = false, size = 20 }: { kin
 export function TypeHint({ type }: { type: QuestionType }) {
   if (type === "single" || type === "multi") {
     return (
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, whiteSpace: "nowrap", fontSize: 13, color: "#64708a" }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, whiteSpace: "nowrap", fontSize: 13, color: "var(--muted)" }}>
         <Mark kind={type} size={14} />
         {type === "single" ? "เลือกได้ 1 ข้อ" : "เลือกได้หลายข้อ"}
       </span>
     );
   }
-  if (type === "rating") return <span style={{ flexShrink: 0, whiteSpace: "nowrap", fontSize: 13, color: "#64708a" }}>ให้คะแนน 1–5 ดาว</span>;
+  if (type === "rating") return <span style={{ flexShrink: 0, whiteSpace: "nowrap", fontSize: 13, color: "var(--muted)" }}>ให้คะแนน 1–5 ดาว</span>;
   return null;
 }

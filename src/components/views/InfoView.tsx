@@ -21,7 +21,7 @@ export default function InfoView({ email, p }: { email: string; p: P }) {
       {!hasPoster && <div className="mb-4"><EventImage name="poster" /></div>}
       <div className="space-y-4">
         <section className="card p-5">
-          <h2 className="text-lg font-bold text-[#1b2a4a]">Welcome to CAMT NEXTopia 🌐</h2>
+          <h2 className="text-lg font-bold text-ink">Welcome to CAMT NEXTopia 🌐</h2>
           <p className="mt-2 text-[0.875rem] leading-relaxed text-muted">
             โลกที่เทคโนโลยี ความคิดสร้างสรรค์ และ AI มาบรรจบกัน เพื่อให้น้อง ๆ ได้ค้นพบและมองเห็นอนาคตของตัวเองได้ชัดขึ้นกว่าเดิม
           </p>
@@ -34,7 +34,7 @@ export default function InfoView({ email, p }: { email: string; p: P }) {
           {MAJORS.map((m) => (
             <div key={m.name} className="card flex items-center gap-3 p-3.5">
               <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-orange-50 text-2xl">{m.icon}</span>
-              <span className="text-[0.875rem] font-semibold leading-snug text-[#1b2a4a]">{m.name}</span>
+              <span className="text-[0.875rem] font-semibold leading-snug text-ink">{m.name}</span>
             </div>
           ))}
         </section>

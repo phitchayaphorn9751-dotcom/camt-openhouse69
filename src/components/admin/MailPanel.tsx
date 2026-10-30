@@ -126,13 +126,13 @@ export default function MailPanel() {
       {/* ตัวอย่างอีเมลที่จะส่ง แสดงเลยไม่ต้องกดปุ่ม */}
       {preview && (
         <div className="mt-3 overflow-hidden rounded-xl border border-line">
-          <div className="border-b border-line bg-[#f8fafc] px-3.5 py-2.5">
+          <div className="border-b border-line bg-surface-2 px-3.5 py-2.5">
             <p className="truncate text-[0.8125rem] text-muted">ถึง: {preview.to}</p>
             <p className="text-[0.875rem] font-bold leading-snug">{preview.subject}</p>
           </div>
           <iframe
             title="ตัวอย่างอีเมล" srcDoc={preview.html} sandbox="allow-same-origin" scrolling="no"
-            className="block w-full border-0 bg-[#f3f4f8]" style={{ height: frameH }}
+            className="block w-full border-0 bg-surface-2" style={{ height: frameH }}
             onLoad={(e) => { const d = e.currentTarget.contentDocument; if (d) setFrameH(Math.max(420, d.documentElement.scrollHeight)); }}
           />
         </div>
@@ -140,7 +140,7 @@ export default function MailPanel() {
 
       {tpl && (
         <div className="mt-3">
-          <button onClick={() => setEditing((v) => !v)} className="flex w-full items-center justify-between rounded-xl border border-line bg-white px-3.5 py-2.5 text-left text-[0.9375rem] font-bold hover:bg-slate-50">
+          <button onClick={() => setEditing((v) => !v)} className="flex w-full items-center justify-between rounded-xl border border-line bg-surface px-3.5 py-2.5 text-left text-[0.9375rem] font-bold hover:bg-slate-50">
             <span>แก้ไขข้อความอีเมล</span>
             <span className="text-[0.8125rem] font-semibold text-brand">{editing ? "ซ่อน" : "แก้ไข"}</span>
           </button>
@@ -179,7 +179,7 @@ export default function MailPanel() {
         <>
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
             {[["มีอีเมล", st.withEmail], ["ส่งแล้ว", st.sent], ["ยังไม่ส่ง", st.pending]].map(([k, v]) => (
-              <div key={k as string} className="rounded-xl bg-[#f6f7fb] p-2.5">
+              <div key={k as string} className="rounded-xl bg-surface-2 p-2.5">
                 <p className="text-[0.8125rem] font-semibold text-muted">{k}</p>
                 <p className="text-xl font-extrabold">{(v as number).toLocaleString("th-TH")}</p>
               </div>
@@ -188,7 +188,7 @@ export default function MailPanel() {
 
           {busy && st.pending > 0 && progress > 0 && (
             <div className="mt-3">
-              <div className="h-2 overflow-hidden rounded-full bg-[#eef1f6]"><div className="h-full rounded-full bg-brand transition-all" style={{ width: `${Math.min(100, (progress / Math.max(1, st.pending)) * 100)}%` }} /></div>
+              <div className="h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-brand transition-all" style={{ width: `${Math.min(100, (progress / Math.max(1, st.pending)) * 100)}%` }} /></div>
               <p className="mt-1 text-center text-[0.8125rem] text-muted">กำลังส่ง {progress.toLocaleString("th-TH")} / {st.pending.toLocaleString("th-TH")}</p>
             </div>
           )}
@@ -223,7 +223,7 @@ export default function MailPanel() {
                 {([["all", "ทั้งหมด"], ["sent", "ส่งแล้ว"], ["pending", "ยังไม่ส่ง"], ["failed", "ล้มเหลว"]] as const).map(([k, label]) => {
                   const n = (list ?? []).filter((x) => k === "all" || x.status === k).length;
                   return (
-                    <button key={k} onClick={() => { setFilter(k); setMore(50); }} className={`shrink-0 rounded-[10px] border px-3 py-1.5 text-[0.8125rem] font-semibold ${filter === k ? "border-brand bg-brand text-white" : "border-line bg-white"}`}>
+                    <button key={k} onClick={() => { setFilter(k); setMore(50); }} className={`shrink-0 rounded-[10px] border px-3 py-1.5 text-[0.8125rem] font-semibold ${filter === k ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
                       {label} {n}
                     </button>
                   );
@@ -251,7 +251,7 @@ export default function MailPanel() {
                         </li>
                       ))}
                     </ul>
-                    {rows.length > more && <button onClick={() => setMore((m) => m + 50)} className="mt-2 w-full rounded-xl border border-line bg-white py-2 text-[0.875rem] font-semibold">ดูเพิ่ม ({rows.length - more})</button>}
+                    {rows.length > more && <button onClick={() => setMore((m) => m + 50)} className="mt-2 w-full rounded-xl border border-line bg-surface py-2 text-[0.875rem] font-semibold">ดูเพิ่ม ({rows.length - more})</button>}
                   </>
                 );
               })()}

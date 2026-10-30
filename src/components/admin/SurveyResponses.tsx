@@ -22,7 +22,7 @@ export default function SurveyResponses({ survey, rows }: { survey: Survey; rows
   return (
     <div className="space-y-3">
       {/* การ์ดหัว: จำนวนคำตอบ + แท็บย่อย */}
-      <section className="rounded-[10px] bg-white shadow-[0_1px_3px_rgba(30,42,68,.12),0_1px_2px_rgba(30,42,68,.08)]">
+      <section className="rounded-[10px] bg-surface shadow-[0_1px_3px_rgba(30,42,68,.12),0_1px_2px_rgba(30,42,68,.08)]">
         <div className="px-5 pb-3 pt-5 md:px-6">
           <h2 className="text-2xl font-bold">{n.toLocaleString("th-TH")} คำตอบ</h2>
         </div>
@@ -39,7 +39,7 @@ export default function SurveyResponses({ survey, rows }: { survey: Survey; rows
       </section>
 
       {n === 0 ? (
-        <section className="rounded-[10px] bg-white px-6 py-14 text-center shadow-[0_1px_3px_rgba(30,42,68,.12)]">
+        <section className="rounded-[10px] bg-surface px-6 py-14 text-center shadow-[0_1px_3px_rgba(30,42,68,.12)]">
           <p className="text-lg font-bold">ยังไม่มีคำตอบ</p>
           <p className="mt-1 text-[0.875rem] text-muted">เมื่อมีผู้เช็คอินแล้วทำแบบประเมิน คำตอบจะแสดงที่นี่</p>
         </section>
@@ -57,7 +57,7 @@ export default function SurveyResponses({ survey, rows }: { survey: Survey; rows
 }
 
 /* ---------------- การ์ดสรุปของแต่ละข้อ ---------------- */
-const card = "rounded-[10px] bg-white p-5 shadow-[0_1px_3px_rgba(30,42,68,.12),0_1px_2px_rgba(30,42,68,.08)] md:p-6";
+const card = "rounded-[10px] bg-surface p-5 shadow-[0_1px_3px_rgba(30,42,68,.12),0_1px_2px_rgba(30,42,68,.08)] md:p-6";
 
 function SummaryCard({ q, i, rows, big }: { q: Question; i: number; rows: Resp[]; big?: boolean }) {
   const vals = rows.map((r) => r.answers[q.id]).filter(present);
