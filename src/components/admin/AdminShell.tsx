@@ -7,7 +7,7 @@ import PanelTopBar from "./PanelTopBar";
  * โครงหน้าแอดมิน/สตาฟ (ใช้ใน layout ของกลุ่มหน้า (panel)): Sidebar ขาวซ้าย / bottom bar มือถือ + Top bar
  * โครงนี้ค้างอยู่ตลอดเมื่อสลับเมนู มีแค่เนื้อหาที่เปลี่ยน จึงสลับหน้าได้ทันที
  */
-export function AdminFrame({ role, children }: { role: "admin" | "staff"; children: React.ReactNode }) {
+export function AdminFrame({ role, children }: { role: "admin" | "staff" | "advisor" | "caller"; children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-[#f7f8fb] lg:flex">
       <AdminNav logo={<BigLogo size="sm" onLight />} role={role} />

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { generateCode } from "@/lib/code";
 import { emailKey } from "@/lib/email";
+import { BRANCH_IDS } from "@/lib/queue";
 import { SLOT_OPTIONS, slotKey } from "@/lib/slot";
 import { authClient } from "@/lib/supabase-server";
 
@@ -14,6 +15,7 @@ const schema = z.object({
   slot: z.string().refine((v) => SLOT_OPTIONS.includes(v), "รอบเวลาไม่ถูกต้อง"),
   level: z.string().trim().min(1).max(40),
   grade: z.string().trim().max(20).optional(),
+  interests: z.array(z.string().refine((v) => BRANCH_IDS.includes(v))).max(5).optional(),
   consent: z.literal(true),
   website: z.string().max(0).optional(), // honeypot สำหรับบอท
 });
@@ -46,7 +48,7 @@ export async function POST(req: Request) {
     const code = generateCode();
     const { error } = await sb.from("participants").insert({
       code, name: d.name, email, email_key: key, phone, school: d.school, source: "walkin",
-      extra: { level: d.level, ...(d.grade ? { grade: d.grade } : {}), ...(d.province ? { province: d.province } : {}), slot: d.slot, ...(slotKey(d.slot) ? { slotKey: slotKey(d.slot) } : {}) },
+      extra: { level: d.level, ...(d.interests?.length ? { interests: [...new Set(d.interests)] } : {}), ...(d.grade ? { grade: d.grade } : {}), ...(d.province ? { province: d.province } : {}), slot: d.slot, ...(slotKey(d.slot) ? { slotKey: slotKey(d.slot) } : {}) },
     });
     if (!error) return NextResponse.json({ code });
     if (error.code !== "23505") break; // ชนรหัสซ้ำ → สุ่มใหม่ ส่วน error อื่นหยุด

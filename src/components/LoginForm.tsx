@@ -15,7 +15,7 @@ export default function LoginForm() {
     const r = await fetch("/api/login", { method: "POST", body: JSON.stringify({ pin }) });
     if (r.ok) {
       const { role } = await r.json();
-      const fallback = role === "admin" ? "/admin" : "/scan";
+      const fallback = role === "admin" ? "/admin" : role === "advisor" ? "/queue/desk" : role === "caller" ? "/queue/call" : "/scan";
       router.replace(nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : fallback);
       router.refresh();
     }

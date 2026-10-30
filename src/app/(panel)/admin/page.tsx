@@ -13,6 +13,8 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage() {
   const role = await getRole();
   if (!role) redirect("/login?next=/admin");
+  if (role === "advisor") redirect("/queue/desk");
+  if (role === "caller") redirect("/queue/call");
 
   const [stats, surveyDef, { data: surveyRows }] = await Promise.all([
     getDashboardStats(),

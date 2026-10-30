@@ -1,7 +1,8 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { db } from "@/lib/db";
 
-export type Role = "staff" | "admin";
+export type Role = "staff" | "admin" | "advisor" | "caller";
 const COOKIE = "oh_session";
 const MAX_AGE = 60 * 60 * 14; // 14 ชั่วโมง ครอบคลุมทั้งวันงาน
 
@@ -13,14 +14,32 @@ function secret() {
 
 const sign = (v: string) => createHmac("sha256", secret()).update(v).digest("base64url");
 
-export function checkPin(pin: string): Role | null {
-  const eq = (a?: string) => {
-    if (!a) return false;
-    const x = Buffer.from(a), y = Buffer.from(pin);
-    return x.length === y.length && timingSafeEqual(x, y);
+const safeEq = (a: string, b: string) => {
+  const x = Buffer.from(a), y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+};
+const sha = (v: string) => createHash("sha256").update(v).digest("hex");
+
+/**
+ * ตรวจ PIN: ใช้ค่าที่ตั้งในฐานข้อมูล (settings.pins เก็บเป็นแฮช SHA-256) ก่อน
+ * และยังรับ PIN จาก env (ADMIN_PIN/STAFF_PIN/CALLER_PIN/ADVISOR_PIN) เป็นทางสำรอง เพื่อแอดมินไม่ถูกล็อกออก
+ */
+export async function checkPin(pin: string): Promise<Role | null> {
+  const roles: Role[] = ["admin", "staff", "caller", "advisor"];
+  const env: Record<Role, string | undefined> = {
+    admin: process.env.ADMIN_PIN, staff: process.env.STAFF_PIN, caller: process.env.CALLER_PIN, advisor: process.env.ADVISOR_PIN,
   };
-  if (eq(process.env.ADMIN_PIN)) return "admin";
-  if (eq(process.env.STAFF_PIN)) return "staff";
+  let stored: Partial<Record<Role, string>> = {};
+  try {
+    const { data } = await db().from("settings").select("value").eq("key", "pins").maybeSingle();
+    if (data?.value && typeof data.value === "object") stored = data.value as typeof stored;
+  } catch { /* ใช้ env อย่างเดียว */ }
+  const h = sha(pin);
+  for (const r of roles) {
+    const hash = stored[r];
+    if (typeof hash === "string" && hash && safeEq(hash.toLowerCase(), h)) return r;
+    if (env[r] && safeEq(env[r]!, pin)) return r;
+  }
   return null;
 }
 
@@ -45,13 +64,20 @@ export async function getRole(): Promise<Role | null> {
   const a = Buffer.from(sign(`${role}.${exp}`)), b = Buffer.from(sig);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   if (Number(exp) < Date.now() / 1000) return null;
-  return role === "admin" || role === "staff" ? role : null;
+  return role === "admin" || role === "staff" || role === "advisor" || role === "caller" ? role : null;
 }
 
-/** staff หรือ admin ผ่านทั้งคู่ */
-export async function requireRole(min: Role): Promise<Role | null> {
+/** staff หรือ admin ผ่านทั้งคู่ (advisor ไม่ผ่าน) */
+export async function requireRole(min: "staff" | "admin"): Promise<Role | null> {
   const r = await getRole();
-  if (!r) return null;
+  if (!r || r === "advisor" || r === "caller") return null;
   if (min === "admin" && r !== "admin") return null;
   return r;
+}
+
+/** อนุญาตเฉพาะ role ที่ระบุ (admin ผ่านเสมอ) */
+export async function requireAny(...roles: Role[]): Promise<Role | null> {
+  const r = await getRole();
+  if (!r) return null;
+  return r === "admin" || roles.includes(r) ? r : null;
 }

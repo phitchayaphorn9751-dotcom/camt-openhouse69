@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function ParticipantsPage() {
   const role = await getRole();
   if (!role) redirect("/login?next=/participants");
-  if (role !== "admin") redirect("/scan");
+  if (role !== "admin") redirect(role === "advisor" ? "/queue/desk" : role === "caller" ? "/queue/call" : "/scan");
   const initial = await queryParticipants({ limit: 1000, wantSlots: true }).catch(() => undefined);
   return (
     <>

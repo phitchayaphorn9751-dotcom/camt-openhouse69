@@ -4,20 +4,25 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Icon, { type IconName } from "./Icon";
 
-const ITEMS: { href: string; label: string; short: string; icon: IconName; adminOnly?: boolean }[] = [
-  { href: "/admin", label: "Dashboard", short: "ภาพรวม", icon: "dashboard" },
-  { href: "/participants", label: "รายชื่อ / เช็คอิน", short: "รายชื่อ", icon: "users", adminOnly: true },
-  { href: "/scan", label: "จุดเช็คอิน (Check-In)", short: "เช็คอิน", icon: "scan" },
-  { href: "/admin/survey", label: "แบบประเมิน", short: "ประเมิน", icon: "clipboard", adminOnly: true },
-  { href: "/admin/import", label: "นำเข้าผู้สมัคร", short: "นำเข้า", icon: "upload", adminOnly: true },
+type Role = "admin" | "staff" | "advisor" | "caller";
+type Item = { href: string; label: string; short: string; icon: IconName; roles: Role[]; match?: string };
+const ITEMS: Item[] = [
+  { href: "/admin", label: "Dashboard", short: "ภาพรวม", icon: "dashboard", roles: ["admin", "staff"] },
+  { href: "/participants", label: "รายชื่อ / เช็คอิน", short: "รายชื่อ", icon: "users", roles: ["admin"] },
+  { href: "/scan", label: "จุดเช็คอิน (Check-In)", short: "เช็คอิน", icon: "scan", roles: ["admin", "staff"] },
+  { href: "/queue/admin", label: "คิว Portfolio Clinic", short: "คิว", icon: "queue", roles: ["admin"], match: "/queue" },
+  { href: "/queue/call", label: "จุดเรียกคิว", short: "เรียกคิว", icon: "queue", roles: ["caller"], match: "/queue" },
+  { href: "/queue/desk", label: "โต๊ะปรึกษา", short: "โต๊ะ", icon: "queue", roles: ["advisor"], match: "/queue" },
+  { href: "/admin/survey", label: "แบบประเมิน", short: "ประเมิน", icon: "clipboard", roles: ["admin"] },
+  { href: "/admin/import", label: "นำเข้าผู้สมัคร", short: "นำเข้า", icon: "upload", roles: ["admin"] },
 ];
 
 /** เดสก์ท็อป: Sidebar สีขาวด้านซ้าย / มือถือ: แถบเมนูด้านล่าง (bottom bar) */
-export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNode; role?: "admin" | "staff" }) {
+export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNode; role?: Role }) {
   const pathname = usePathname();
   const router = useRouter();
-  const items = ITEMS.filter((i) => role === "admin" || !i.adminOnly);
-  const panel = role === "admin" ? "ADMIN PANEL" : "STAFF PANEL";
+  const items = ITEMS.filter((i) => i.roles.includes(role));
+  const panel = role === "admin" ? "ADMIN PANEL" : role === "advisor" ? "ADVISOR" : role === "caller" ? "CALLER" : "STAFF PANEL";
   const [menu, setMenu] = useState(false);
   const menuBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -28,7 +33,7 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
   // แตะแล้วไฮไลต์เมนูใหม่ทันที (ไม่รอหน้าโหลดเสร็จ) ใช้ค่านี้จนกว่า URL จะเปลี่ยนจริง
   const [tap, setTap] = useState<{ href: string; from: string } | null>(null);
   const current = tap && tap.from === pathname ? tap.href : pathname;
-  const isActive = (href: string) => (href === "/admin" ? current === "/admin" : current.startsWith(href));
+  const isActive = (i: Item) => (i.href === "/admin" ? current === "/admin" : current.startsWith(i.match ?? i.href));
 
   async function logout() {
     await fetch("/api/login", { method: "DELETE" });
@@ -53,7 +58,7 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
             <Link
               key={i.href} href={i.href} prefetch onClick={() => setTap({ href: i.href, from: pathname })}
               className={`flex items-center gap-3 rounded-xl px-4 py-3 text-[0.9375rem] font-semibold transition-colors ${
-                isActive(i.href) ? "bg-brand text-white shadow-md shadow-orange-500/25" : "text-[#475569] hover:bg-orange-50 hover:text-brand"}`}
+                isActive(i) ? "bg-brand text-white shadow-md shadow-orange-500/25" : "text-[#475569] hover:bg-orange-50 hover:text-brand"}`}
             >
               <Icon name={i.icon} />
               {i.label}
@@ -106,7 +111,7 @@ export default function AdminNav({ logo, role = "admin" }: { logo: React.ReactNo
             }}
           >
             {items.map((i) => {
-              const on = isActive(i.href);
+              const on = isActive(i);
               return (
                 <Link
                   key={i.href} href={i.href} prefetch aria-current={on ? "page" : undefined} onClick={() => setTap({ href: i.href, from: pathname })}

@@ -9,6 +9,8 @@ export const dynamic = "force-dynamic";
 export default async function ScanPage() {
   const role = await getRole();
   if (!role) redirect("/login?next=/scan");
+  if (role === "advisor") redirect("/queue/desk");
+  if (role === "caller") redirect("/queue/call");
   const initial = await todayHistory(20).catch(() => undefined);
   return (
     <>

@@ -7,7 +7,7 @@ export type Me = {
   email: string;
   participant: {
     id: string; code: string; name: string; school: string | null; slot: string | null; checkedInAt: string | null;
-    surveyDone: boolean; rewardClaimedAt: string | null;
+    surveyDone: boolean; rewardClaimedAt: string | null; interests: string[];
   } | null;
 } | null;
 
@@ -29,12 +29,13 @@ export async function getMe(): Promise<Me> {
   if (!p) return { email, participant: null };
 
   const c = Array.isArray(p.checkins) ? p.checkins[0] : p.checkins;
-  const x = (p.extra ?? {}) as { slot?: string; slotKey?: string; survey?: unknown; reward?: { at?: string } };
+  const x = (p.extra ?? {}) as { slot?: string; slotKey?: string; survey?: unknown; reward?: { at?: string }; interests?: string[] };
   return {
     email,
     participant: {
       id: p.id, code: p.code, name: p.name, school: p.school, slot: x.slot ? slotDisplay(x.slot, x.slotKey) : null,
       checkedInAt: c?.checked_in_at ?? null, surveyDone: !!x.survey, rewardClaimedAt: x.reward?.at ?? null,
+      interests: Array.isArray(x.interests) ? x.interests : [],
     },
   };
 }

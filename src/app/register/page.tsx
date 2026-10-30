@@ -4,6 +4,7 @@ import RegisterForm from "@/components/RegisterForm";
 import { db } from "@/lib/db";
 import { getMe } from "@/lib/me";
 import { PROVINCES } from "@/lib/provinces";
+import { authClient } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +24,13 @@ export default async function RegisterPage() {
     );
   }
 
+  const { data: claims } = await (await authClient()).auth.getClaims();
+  const g = claims?.claims as { name?: string; user_metadata?: { full_name?: string; name?: string } } | undefined;
+  const googleName = g?.user_metadata?.full_name ?? g?.user_metadata?.name ?? g?.name ?? "";
+
   return (
-    <CenterShell title="ลงทะเบียน" subtitle="ไม่พบใบสมัครของอีเมลนี้ กรอกข้อมูลเพื่อรับ QR Code" account={{ email: me.email }}>
-      <RegisterForm email={me.email} provinces={PROVINCES} />
+    <CenterShell title="ลงทะเบียน" subtitle="ไม่พบใบสมัครของอีเมลนี้ กรอกข้อมูลเพียง 3 ขั้นตอนเพื่อรับ QR Code" account={{ email: me.email }}>
+      <RegisterForm email={me.email} provinces={PROVINCES} googleName={googleName} />
     </CenterShell>
   );
 }
