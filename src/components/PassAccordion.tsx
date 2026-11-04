@@ -1,37 +1,21 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import QueuePanel from "@/components/QueuePanel";
+import QueueTopCard from "@/components/QueueTopCard";
 import RewardTicket from "@/components/RewardTicket";
 import type { MyQueue } from "@/lib/queue";
 import { notify } from "@/lib/toast";
 
 type Flow = { checkedIn: boolean; surveyEnabled: boolean; surveyDone: boolean; claimed: boolean };
-type Row = { key: "checkin" | "queue" | "survey" | "reward"; title: string; done: boolean; locked: boolean; sub: string; optional?: boolean };
+type Row = { key: "checkin" | "survey" | "reward"; title: string; done: boolean; locked: boolean; sub: string };
 
 const BRACKET = { position: "absolute", width: 22, height: 22, borderColor: "#f15a24", borderStyle: "solid", borderWidth: 0 } as const;
 
-function queueSub(f: Flow, q: MyQueue): string {
-  if (!f.checkedIn) return "เช็คอินก่อนจึงจะรับคิวได้";
-  const t = q.ticket;
-  if (!t) return "ไม่บังคับ · สแกน QR ที่โต๊ะสาขาเพื่อรับคิว";
-  if (t.status === "waiting") return `${t.code} · รออีก ${t.ahead} คิว`;
-  if (t.status === "requested") return `${t.code} · กำลังเรียกคิว`;
-  if (t.status === "called") return `${t.code} · ไปที่โต๊ะ ${t.deskNum ?? "—"}`;
-  if (t.status === "serving") return `${t.code} · กำลังปรึกษา`;
-  if (t.status === "skipped") return `${t.code} · ถูกข้าม กดคืนเข้าคิวได้`;
-  if (t.status === "done") return "ปรึกษาเสร็จแล้ว · รับคิวสาขาอื่นได้";
-  return "ไม่บังคับ · สแกน QR ที่โต๊ะสาขาเพื่อรับคิว";
-}
-
-function buildRows(f: Flow, q: MyQueue): Row[] {
+function buildRows(f: Flow): Row[] {
   const rewardLocked = !f.checkedIn || (f.surveyEnabled && !f.surveyDone);
   const rows: Row[] = [
     { key: "checkin", title: "สแกนเช็คอิน", done: f.checkedIn, locked: false, sub: f.checkedIn ? "เช็คอินแล้ว" : "แสดง QR ให้เจ้าหน้าที่สแกน" },
   ];
-  if (q.enabled) {
-    rows.push({ key: "queue", title: "รับคิวปรึกษาพอร์ต", done: q.ticket?.status === "done", locked: !f.checkedIn, sub: queueSub(f, q), optional: true });
-  }
   if (f.surveyEnabled) {
     rows.push({
       key: "survey", title: "ทำแบบประเมิน", done: f.surveyDone, locked: !f.checkedIn,
@@ -65,11 +49,10 @@ export default function PassAccordion({
   flow, name, school, slot, code, qr, claimedAt, queue: initialQueue,
 }: { flow: Flow; name: string; school: string | null; slot: string | null; code: string; qr: string; claimedAt: string | null; queue: MyQueue }) {
   const [queue, setQueue] = useState(initialQueue);
-  const rows = buildRows(flow, queue);
-  const qIdx = rows.findIndex((r) => r.key === "queue");
+  const rows = buildRows(flow);
   const qStatus = queue.ticket?.status ?? "";
   const qActive = ["waiting", "requested", "called", "serving"].includes(qStatus);
-  const firstOpen = rows.findIndex((r) => !r.done && !r.optional);
+  const firstOpen = rows.findIndex((r) => !r.done);
   const cur = firstOpen === -1 ? rows.length - 1 : firstOpen;
 
   // เมื่อขั้นปัจจุบันเปลี่ยน (เช่น เจ้าหน้าที่สแกนเช็คอิน) ให้ขยายแถวใหม่ทันที
@@ -78,9 +61,7 @@ export default function PassAccordion({
   const [pop, setPop] = useState(-1);
   if (cur !== prev) { setPrev(cur); setOpen(cur); setPop(cur); }
 
-  // สถานะคิวเปลี่ยน (เช่น ถูกเรียก) → เปิดแถวคิวให้เห็นทันที
-  const [prevQ, setPrevQ] = useState(qStatus);
-  if (qStatus !== prevQ) { setPrevQ(qStatus); if (qIdx >= 0 && (qStatus === "requested" || qStatus === "called")) setOpen(qIdx); }
+  // ถูกเรียกคิว → แจ้งเตือนกลางจอ + สั่น
   const notified = useRef(qStatus);
   useEffect(() => {
     if (notified.current === qStatus) return;
@@ -142,7 +123,6 @@ export default function PassAccordion({
         </>
       );
     }
-    if (r.key === "queue") return <QueuePanel queue={queue} onChange={refreshQueue} />;
     if (r.key === "survey") {
       if (r.done) {
         return <p className="px-5 pb-5 pt-1 text-center text-[0.875rem] text-muted">ขอบคุณที่ร่วมตอบแบบประเมิน ตั๋วแลกของรางวัลของคุณพร้อมแล้ว</p>;
@@ -172,6 +152,7 @@ export default function PassAccordion({
 
   return (
     <div className="space-y-3">
+      <QueueTopCard queue={queue} onChange={refreshQueue} />
       {rows.map((r, i) => {
         const expandable = !r.locked;
         const isOpen = open === i && expandable;
@@ -201,6 +182,15 @@ export default function PassAccordion({
           </section>
         );
       })}
+      {queue.enabled && flow.checkedIn && !(queue.ticket && ["waiting", "requested", "called", "serving", "skipped"].includes(queue.ticket.status)) && (
+        <div className="flex items-start gap-2.5 rounded-2xl border border-line bg-surface-2 p-3.5 text-[0.8125rem] text-muted">
+          <span className="text-[1.125rem] leading-none">ℹ️</span>
+          <div className="leading-relaxed">
+            <strong className="text-ink">ต้องการตรวจพอร์ตโฟลิโอ?</strong>
+            <p className="mt-0.5">กิจกรรมตรวจพอร์ตเป็นกิจกรรมตามความสนใจ ไม่บังคับเข้าร่วม หากต้องการปรึกษา ไปที่โต๊ะสาขาที่สนใจแล้วกด <b>สแกน</b> ด้านล่างเพื่อสแกน QR รับคิว ใบคิวจะเด้งขึ้นบนสุดของหน้านี้</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -88,13 +88,6 @@ button, input, select, textarea { font-family: inherit; }
 html { transition: background-color .25s; }
 body {
   background-color: var(--page);
-  background-image:
-    radial-gradient(64rem 36rem at 10% -10%, var(--glow-a), transparent 70%),
-    radial-gradient(54rem 32rem at 100% 2%, var(--glow-b), transparent 70%),
-    radial-gradient(70rem 30rem at 50% 112%, var(--glow-c), transparent 70%),
-    linear-gradient(180deg, var(--page-top, var(--page)) 0%, var(--page) 100%);
-  background-repeat: no-repeat;
-  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-inter), var(--font-sarabun), ui-sans-serif, system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
@@ -373,3 +366,9 @@ html { font-size: clamp(15px, 3.8vw, 16px); }
 /* การ์ดตัวเลขกระพริบเมื่อมีค่าเพิ่มขึ้น */
 .stat-flash { animation: stat-flash 1.2s ease-out 1; }
 @keyframes stat-flash { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgb(241 90 36 / .5); } 25% { transform: scale(1.03); box-shadow: 0 0 0 8px rgb(241 90 36 / 0); } 100% { transform: scale(1); } }
+
+/* การ์ดคิวบนสุดของหน้าตั๋ว: เรืองแสงเป็นจังหวะเมื่อถูกเรียก */
+@keyframes queue-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(240, 90, 34, .4), 0 10px 25px -5px rgba(240, 90, 34, .2); }
+  50% { box-shadow: 0 0 0 6px rgba(240, 90, 34, .15), 0 15px 30px -5px rgba(240, 90, 34, .35); }
+}

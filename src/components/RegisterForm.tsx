@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import ProvinceAutocomplete from "./ProvinceAutocomplete";
 import SchoolAutocomplete from "./SchoolAutocomplete";
 import { GRADES as GradeS } from "@/lib/grades";
 import { BRANCHES } from "@/lib/queue";
@@ -105,31 +106,23 @@ export default function RegisterForm({ email, provinces, googleName = "" }: { em
           <>
             <div>
               <label className="lbl">จังหวัดของโรงเรียน *</label>
-              <select className="field" style={bad(!d.province)} value={d.province} onChange={(e) => { set("province", e.target.value); set("school", ""); }}>
-                <option value="" disabled>เลือกจังหวัด</option>
-                {provinces.map((p) => <option key={p} value={p}>{p}</option>)}
-              </select>
+              <ProvinceAutocomplete provinces={provinces} value={d.province} invalid={tried && !d.province} onChange={(v) => { set("province", v); set("school", ""); }} />
             </div>
             <SchoolAutocomplete key={d.province} name="school" province={d.province} initial={d.school} onChange={(v) => set("school", v)} />
             <div>
               <label className="lbl">ระดับชั้น *</label>
-              <div className="flex flex-wrap gap-2">
-                {Object.keys(GradeS).map((l) => (
-                  <button key={l} type="button" aria-pressed={d.level === l} onClick={() => { set("level", l); set("grade", ""); }}
-                    className={`rounded-full border px-3.5 py-2 text-[0.875rem] font-bold ${d.level === l ? "border-brand bg-orange-50 text-brand" : "border-line bg-surface text-body"}`}>{l}</button>
-                ))}
-              </div>
-              {tried && !d.level && <p className="mt-1 text-[0.8125rem] text-red-600">กรุณาเลือกระดับชั้น</p>}
+              <select className="field" style={bad(!d.level)} value={d.level} onChange={(e) => { set("level", e.target.value); set("grade", ""); }}>
+                <option value="" disabled>เลือกระดับชั้น</option>
+                {Object.keys(GradeS).map((l) => <option key={l} value={l}>{l}</option>)}
+              </select>
             </div>
             {grades.length > 0 && (
               <div>
                 <label className="lbl">ชั้น / ปี *</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {grades.map((g) => (
-                    <button key={g} type="button" aria-pressed={d.grade === g} onClick={() => set("grade", g)}
-                      className={`min-h-12 rounded-xl border-2 text-[1rem] font-extrabold ${d.grade === g ? "border-brand bg-orange-50 text-brand" : "border-line bg-surface text-body"}`}>{g}</button>
-                  ))}
-                </div>
+                <select className="field" style={bad(!d.grade)} value={d.grade} onChange={(e) => set("grade", e.target.value)}>
+                  <option value="" disabled>เลือกชั้น/ปี</option>
+                  {grades.map((g) => <option key={g} value={g}>{g}</option>)}
+                </select>
               </div>
             )}
           </>
