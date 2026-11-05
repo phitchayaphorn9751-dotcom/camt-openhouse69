@@ -24,12 +24,12 @@ export default async function HomeView({ email, p, survey }: { email: string; p:
   return (
     <ParticipantPage
       email={email} p={p}
-      profile={<ProfileHeader code={p.code} name={p.name} school={p.school} level={p.level} grade={p.grade} branch={p.interests[0]} />}
-      aside={<DigitalId name={p.name} school={p.school} slot={p.slot} code={p.code} qr={qr} checkedIn={checkedIn} />}
+      profile={<ProfileHeader code={p.code} name={p.name} school={p.school} level={p.level} grade={p.grade} slot={p.slot} branch={p.interests[0]} />}
+      aside={<DigitalId code={p.code} qr={qr} checkedIn={checkedIn} />}
     >
       <PassAccordion
         flow={{ checkedIn, surveyEnabled: survey.enabled, surveyDone: p.surveyDone, claimed: !!p.rewardClaimedAt }}
-        name={p.name} school={p.school} slot={p.slot} code={p.code} qr={qr} claimedAt={p.rewardClaimedAt}
+        code={p.code} qr={qr} claimedAt={p.rewardClaimedAt}
         queue={queue}
       />
     </ParticipantPage>

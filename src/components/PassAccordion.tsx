@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import CheckedInOverlay from "@/components/CheckedInOverlay";
 import QueueTopCard from "@/components/QueueTopCard";
 import RewardTicket from "@/components/RewardTicket";
 import type { MyQueue } from "@/lib/queue";
@@ -46,8 +47,8 @@ function Badge({ done, locked, n }: { done: boolean; locked: boolean; n: number 
  * ขั้นปัจจุบันขยายออก ขั้นที่เสร็จแล้วพับเก็บพร้อมเครื่องหมายถูก ขั้นที่ยังไม่ถึงล็อกไว้ และปลดล็อกพร้อมแอนิเมชันเมื่อถึงคิว
  */
 export default function PassAccordion({
-  flow, name, school, slot, code, qr, claimedAt, queue: initialQueue,
-}: { flow: Flow; name: string; school: string | null; slot: string | null; code: string; qr: string; claimedAt: string | null; queue: MyQueue }) {
+  flow, code, qr, claimedAt, queue: initialQueue,
+}: { flow: Flow; code: string; qr: string; claimedAt: string | null; queue: MyQueue }) {
   const [queue, setQueue] = useState(initialQueue);
   const rows = buildRows(flow);
   const qStatus = queue.ticket?.status ?? "";
@@ -106,18 +107,19 @@ export default function PassAccordion({
             {r.done ? "✓ เช็คอินแล้ว" : "แสดง QR ในบัตรประจำตัวด้านขวาให้เจ้าหน้าที่สแกน"} →
           </p>
           <div className="px-5 pb-5 pt-1 text-center lg:hidden">
-            <p className="text-[1.1875rem] font-extrabold leading-tight">{name}</p>
-            {school && <p className="mt-0.5 text-[0.8125rem] text-muted">{school}</p>}
-            {slot && <p className="mt-2 inline-block rounded-lg bg-orange-50 px-3 py-1 text-[0.8125rem] font-semibold text-brand">รอบเยี่ยมชม {slot}</p>}
-            <div className="relative mx-auto mt-3 w-full max-w-60 rounded-2xl bg-white p-3">
-              <span style={{ ...BRACKET, top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 8 }} />
-              <span style={{ ...BRACKET, top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 8 }} />
-              <span style={{ ...BRACKET, bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 8 }} />
-              <span style={{ ...BRACKET, bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 8 }} />
+            <div className="relative mx-auto w-full max-w-60 rounded-2xl bg-white p-3">
+              {!r.done && (
+                <>
+                <span style={{ ...BRACKET, top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 8 }} />
+                <span style={{ ...BRACKET, top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 8 }} />
+                <span style={{ ...BRACKET, bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 8 }} />
+                <span style={{ ...BRACKET, bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 8 }} />
+                </>
+              )}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={qr} alt={`QR ${code}`} className="block aspect-square w-full" />
+              {r.done && <CheckedInOverlay />}
             </div>
-            {r.done && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-4 py-1.5 text-[0.875rem] font-bold text-emerald-600">✓ เช็คอินแล้ว</p>}
             <p className="mt-3 inline-block rounded-xl bg-surface-2 px-4 py-1.5 font-mono text-[1.0625rem] font-bold tracking-[.28em]">{code}</p>
           </div>
         </>
@@ -129,9 +131,8 @@ export default function PassAccordion({
       }
       return (
         <div className="px-5 pb-5 pt-1 text-center">
-          <Link href="/my/scan" className="btn !min-h-11 !px-5 !text-[0.9375rem]">📷 สแกน QR แบบประเมิน</Link>
-          <p className="mt-2.5 text-[0.8125rem] leading-snug text-muted">โปรดทำหลังเยี่ยมชมงานเรียบร้อยแล้ว · สแกน QR ที่ติดไว้ในงาน</p>
-          <Link href="/survey" className="mt-1 inline-block text-[0.8125rem] font-semibold text-brand underline">ไม่มี QR ใกล้ตัว? ทำแบบประเมินบนเว็บ</Link>
+          <Link href="/survey" className="btn !min-h-11 !px-6 !text-[0.9375rem]">📝 ทำแบบประเมิน</Link>
+          <p className="mt-2.5 text-[0.8125rem] leading-snug text-muted">โปรดทำหลังเยี่ยมชมงานเรียบร้อยแล้ว</p>
         </div>
       );
     }
