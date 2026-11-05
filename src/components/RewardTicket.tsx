@@ -41,7 +41,7 @@ export default function RewardTicket({ claimedAt }: { claimedAt: string | null }
         className="reward-card relative text-center"
         style={{
           minHeight: 196, padding: "26px 68px 24px", display: "grid", placeItems: "center", color: isClaimed ? "#9a3412" : "#fff", transition: "background .4s",
-          background: isClaimed ? "linear-gradient(135deg,#fde68a,#fed7aa)" : "linear-gradient(135deg,#fb923c,#f59e0b)",
+          background: isClaimed ? "linear-gradient(135deg,#fde68a,#fed7aa)" : "linear-gradient(135deg,#ff9a2e,#ff5500)",
         }}
       >
         <span aria-hidden style={{ position: "absolute", right: -50, top: -60, width: 170, height: 170, borderRadius: 99, border: "22px solid rgba(255,255,255,.18)" }} />

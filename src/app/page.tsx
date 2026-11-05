@@ -16,7 +16,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <CenterShell>
       <h1 className="text-center text-[2.25rem] font-extrabold leading-tight tracking-tight"><span className="text-chrome">CAMT Nextopia</span></h1>
-      <p className="mt-1 text-center text-[0.9375rem] text-muted">Design Your Future · 12–13 พ.ย. 2569</p>
+      <p className="tagline-tech mt-2 text-center text-[0.75rem]">Design Your Future</p>
+      <p className="mt-1.5 text-center text-[0.9375rem] font-semibold text-body">12–13 พ.ย. 2569</p>
       <div className="card mt-6 w-full space-y-3 p-5">
         {sp.error && <p className="text-center text-sm font-bold text-red-600">เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่</p>}
         {sp.reason && <p className="break-words text-center text-[0.8125rem] text-muted">({sp.reason})</p>}

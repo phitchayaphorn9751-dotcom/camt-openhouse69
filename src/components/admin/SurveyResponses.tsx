@@ -6,8 +6,8 @@ import type { Question, Survey } from "@/lib/survey";
 
 export type Resp = { name: string; school: string | null; at: string; answers: Record<string, unknown> };
 
-const COLORS = ["#f15a24", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#64748b", "#ef4444", "#84cc16"];
-const ORANGE = "#f15a24";
+const COLORS = ["#ff7a00", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#64748b", "#ef4444", "#84cc16"];
+const ORANGE = "#ff7a00";
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString("th-TH", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 const present = (v: unknown) => v != null && v !== "" && !(Array.isArray(v) && v.length === 0);

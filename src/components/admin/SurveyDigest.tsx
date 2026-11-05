@@ -7,7 +7,7 @@ const present = (v: unknown) => v != null && v !== "" && !(Array.isArray(v) && v
 const pct = (c: number, t: number) => (t ? Math.round((c / t) * 100) : 0);
 const n1 = (v: number) => v.toLocaleString("th-TH", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
-function Bar({ value, color = "#f15a24" }: { value: number; color?: string }) {
+function Bar({ value, color = "#ff7a00" }: { value: number; color?: string }) {
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-line">
       <div className="h-full rounded-full" style={{ width: `${Math.max(2, Math.min(100, value))}%`, background: color }} />

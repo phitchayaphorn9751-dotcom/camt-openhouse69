@@ -116,7 +116,7 @@ export function ticketEmail(
 <p style="margin:8px 0 0;font-size:13px;color:#64708a">${nl2br(T.qrNote)}</p>
 <p style="margin:6px 0 0;font-size:12px;line-height:1.5;color:#94a3b8">${nl2br(T.imgHelp)}</p></div>
 <p style="margin:0 0 6px;font-size:14px;line-height:1.6;color:#475569">${nl2br(T.loginNote)}</p>
-${variant === "full" ? `<p style="text-align:center;margin:12px 0 16px"><a href="${esc(url)}" style="display:inline-block;background:#f15a24;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:12px">เปิดตั๋วของฉัน</a></p>` : ""}
+${variant === "full" ? `<p style="text-align:center;margin:12px 0 16px"><a href="${esc(url)}" style="display:inline-block;background:#ff7a00;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:12px">เปิดตั๋วของฉัน</a></p>` : ""}
 <p style="margin:12px 0 0;text-align:center;font-size:13px;color:#64708a">รหัสตั๋ว <b style="font-family:monospace;letter-spacing:.2em;color:#1e2a44">${esc(p.code)}</b></p>
 </td></tr>
 <tr><td style="padding:14px 24px;background:#f8fafc;text-align:center;font-size:12px;color:#94a3b8">${nl2br(T.footer)}</td></tr>

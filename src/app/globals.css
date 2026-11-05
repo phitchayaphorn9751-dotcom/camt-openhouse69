@@ -8,13 +8,14 @@
  * ทุกสีในเว็บอ้างจาก token ด้านล่าง จึงสลับสว่าง/มืดได้ทั้งเว็บ (หน้าน้อง หน้าแอดมิน และส่วนคิว)
  */
 :root {
-  --brand: #f26b1d;
-  --brand-from: #f15a24;
-  --brand-to: #f59e0b;
+  --brand: #ff7a00;
+  --brand-from: #ff7a00;
+  --brand-to: #ff5500;
   --brand-soft: #fff0e6;
   --violet: #6a45e8;
   --violet-soft: #efeafe;
   --blue: #2b8cff;
+  --cyan: #00b8cc;
   --ink: #141a33;
   --body: #475569;
   --muted: #68728f;
@@ -30,35 +31,36 @@
   color-scheme: light;
 }
 html[data-theme="dark"] {
-  --brand: #ff7a2f;
-  --brand-soft: rgb(255 122 47 / .16);
+  --brand: #ff7a00;
+  --brand-soft: rgb(255 122 0 / .16);
+  --cyan: #00f0ff;
   --violet: #9a7bff;
   --violet-soft: rgb(154 123 255 / .16);
   --blue: #4aa8ff;
   --ink: #eef1ff;
   --body: #b6bedd;
   --muted: #8e99c0;
-  --surface: #111836;
-  --surface-2: #0d1230;
-  --field: #0b1029;
-  --page: #070b1d;
-  --page-top: #0e1240;
-  --line: #232c57;
+  --surface: #0d152b;
+  --surface-2: #0a1124;
+  --field: #080e22;
+  --page: #060b18;
+  --page-top: #060b18;
+  --line: #1e2b4d;
   --shadow: 0 10px 34px rgb(0 0 0 / .45);
-  --glow-a: rgb(124 77 255 / .45);
-  --glow-b: rgb(43 140 255 / .30);
-  --glow-c: rgb(255 122 47 / .34);
+  --glow-a: rgb(121 40 202 / .28);
+  --glow-b: rgb(255 107 0 / .16);
+  --glow-c: rgb(0 240 255 / .08);
   color-scheme: dark;
 
   /* ปรับพาเลตของ Tailwind ให้เหมาะกับพื้นมืด: เฉดอ่อน = พื้นโปร่งเข้ม เฉดเข้ม = ตัวอักษรสว่าง */
-  --color-slate-50: #131a3a; --color-slate-100: #1a2247; --color-slate-200: #2a3561; --color-slate-300: #3c4a7e;
+  --color-slate-50: #111a36; --color-slate-100: #1a2247; --color-slate-200: #2a3561; --color-slate-300: #3c4a7e;
   --color-slate-400: #7d89b3; --color-slate-500: #98a3c9; --color-slate-600: #aeb7d9; --color-slate-700: #c5cce8; --color-slate-800: #dde1f4; --color-slate-900: #eef1ff;
   --color-gray-50: #131a3a; --color-gray-100: #1a2247; --color-gray-200: #2a3561; --color-gray-300: #3c4a7e; --color-gray-500: #98a3c9; --color-gray-600: #aeb7d9; --color-gray-700: #c5cce8;
   --color-orange-50: rgb(255 122 47 / .14); --color-orange-100: rgb(255 122 47 / .22); --color-orange-200: rgb(255 122 47 / .34);
   --color-orange-600: #ff9150; --color-orange-700: #ffa772;
-  --color-emerald-50: rgb(52 211 153 / .13); --color-emerald-100: rgb(52 211 153 / .2); --color-emerald-200: rgb(52 211 153 / .32);
-  --color-emerald-500: #34d399; --color-emerald-600: #4ade9f; --color-emerald-700: #6ee7b7; --color-emerald-800: #a7f3d0;
-  --color-green-50: rgb(52 211 153 / .13); --color-green-100: rgb(52 211 153 / .2); --color-green-600: #4ade9f; --color-green-700: #6ee7b7;
+  --color-emerald-50: rgb(93 245 145 / .12); --color-emerald-100: rgb(93 245 145 / .2); --color-emerald-200: rgb(93 245 145 / .32);
+  --color-emerald-400: #5df591; --color-emerald-500: #5df591; --color-emerald-600: #5df591; --color-emerald-700: #8dffb4; --color-emerald-800: #b8ffd0;
+  --color-green-50: rgb(93 245 145 / .12); --color-green-100: rgb(93 245 145 / .2); --color-green-400: #5df591; --color-green-500: #5df591; --color-green-600: #5df591; --color-green-700: #8dffb4;
   --color-red-50: rgb(248 113 113 / .13); --color-red-100: rgb(248 113 113 / .2); --color-red-200: rgb(248 113 113 / .32);
   --color-red-500: #f87171; --color-red-600: #fb8a8a; --color-red-700: #fca5a5;
   --color-amber-50: rgb(251 191 36 / .12); --color-amber-100: rgb(251 191 36 / .2); --color-amber-200: rgb(251 191 36 / .32);
@@ -131,21 +133,31 @@ html[data-theme="dark"] .fx-horizon { opacity: .75; }
 @keyframes fx-twinkle { from { filter: brightness(.7); } to { filter: brightness(1.25); } }
 @media (prefers-reduced-motion: reduce) { .fx-cube, .fx-stars { animation: none; } }
 
-/* โหมดมืด: ตารางเส้นแสงจาง ๆ แบบฉากเมืองนีออนในโปสเตอร์ */
+/* โหมดมืด: พื้นหลัง "night city" ตามต้นแบบ CAMT NEXTopia Map (.nextopia-bg ของโปรเจกต์ CAMT-nextopia-Map)
+   หมอกฟ้าด้านบน · วงแสงส้มด้านล่าง · ตารางเอียงมุมมองพื้น (ฟ้า-ส้ม) */
 html[data-theme="dark"] body::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background-image: linear-gradient(rgb(120 140 255 / .06) 1px, transparent 1px), linear-gradient(90deg, rgb(120 140 255 / .06) 1px, transparent 1px);
-  background-size: 44px 44px;
-  -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 10%, transparent 75%); mask-image: radial-gradient(ellipse at 50% 0%, #000 10%, transparent 75%);
+  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 35% at 50% 108%, rgb(255 122 40 / 0.38), transparent 70%),
+    radial-gradient(ellipse 70% 40% at 15% -5%, rgb(0 240 255 / 0.22), transparent 70%),
+    radial-gradient(ellipse 60% 35% at 95% 10%, rgb(129 140 248 / 0.18), transparent 70%),
+    linear-gradient(180deg, #070617 0%, #0e0b2e 60%, #120a1f 100%);
 }
-html[data-theme="dark"] .card { border-color: rgb(120 140 255 / .22); box-shadow: 0 10px 34px rgb(0 0 0 / .45), 0 0 0 1px rgb(154 123 255 / .06) inset; }
+html[data-theme="dark"] body::after {
+  content: ""; position: fixed; inset: 55% -50% 0; z-index: -1; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgb(56 225 255 / 0.10) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(0deg, rgb(255 138 61 / 0.10) 0 1px, transparent 1px 48px);
+  transform: perspective(420px) rotateX(62deg); transform-origin: top;
+  -webkit-mask-image: linear-gradient(180deg, transparent, black 30%, black); mask-image: linear-gradient(180deg, transparent, black 30%, black);
+}
 .bg-brand-gradient { background: linear-gradient(135deg, var(--brand-from) 0%, #f47a20 55%, var(--brand-to) 100%); }
 /* ตัวอักษรไล่สีแบบหัวข้อ "Hey ...!" */
 /* ชื่อ "CAMT Nextopia" สีโครเมียมเงินเหมือนตัวอักษรบนโปสเตอร์ (ขาว-เงิน-เทาเข้มเป็นแนวนอนเหมือนโลหะ) */
 .text-chrome {
   background: linear-gradient(180deg, #ffffff 0%, #dfe5f3 42%, #8d99b6 52%, #e9eefa 78%, #ffffff 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 1px 0 rgb(40 50 90 / .55)) drop-shadow(0 0 10px rgb(154 123 255 / .35));
+  filter: drop-shadow(0 1px 0 rgb(40 50 90 / .55));
 }
 html:not([data-theme="dark"]) .text-chrome {
   background: linear-gradient(180deg, #2a3358 0%, #4a557f 45%, #1b2240 55%, #566190 100%);
@@ -155,7 +167,7 @@ html:not([data-theme="dark"]) .text-chrome {
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
   min-height: 3rem; padding: 0 1.5rem; border-radius: 12px; font-size: 0.9375rem; font-weight: 700;
-  background: linear-gradient(135deg, var(--brand-from), #f47a20 60%, var(--brand-to)); color: #fff; box-shadow: 0 6px 18px rgb(242 107 29 / .32);
+  background: linear-gradient(135deg, #ff7a00, #ff5500); color: #fff; box-shadow: 0 6px 18px rgb(255 100 0 / .38);
   transition: transform .1s, opacity .2s, filter .2s; cursor: pointer;
 }
 .btn:hover:not(:disabled) { filter: brightness(1.05); }
@@ -372,3 +384,46 @@ html { font-size: clamp(15px, 3.8vw, 16px); }
   0%, 100% { box-shadow: 0 0 0 0 rgba(240, 90, 34, .4), 0 10px 25px -5px rgba(240, 90, 34, .2); }
   50% { box-shadow: 0 0 0 6px rgba(240, 90, 34, .15), 0 15px 30px -5px rgba(240, 90, 34, .35); }
 }
+
+/* ================= ธีม CAMT Nextopia (โหมดมืด): อวกาศลึก · ตารางไซเบอร์ · ส้ม + ฟ้านีออน ================= */
+.font-tech { font-family: var(--font-orbitron), var(--font-inter), sans-serif; }
+
+html[data-theme="dark"] body {
+  background-color: #070617;
+  background-image: none;
+}
+/* การ์ดกระจกมืด */
+html[data-theme="dark"] .card { background: linear-gradient(135deg, rgb(255 255 255 / .10), rgb(255 255 255 / .035)); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); border: 1px solid transparent; box-shadow: 0 14px 30px -6px rgb(0 0 0 / .65); }
+html[data-theme="dark"] header.sticky { background: rgb(5 9 20 / .85); border-color: rgb(0 240 255 / .18); }
+html[data-theme="dark"] .field:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgb(0 240 255 / .2); }
+html[data-theme="dark"] .btn { color: #fff; box-shadow: 0 6px 22px rgb(255 107 0 / .38); }
+html[data-theme="dark"] .btn-ghost { background: rgb(15 24 48 / .85); border-color: rgb(0 240 255 / .3); color: var(--ink); box-shadow: none; }
+
+/* แถวขั้นตอนบนหน้าตั๋ว (PassAccordion) */
+.pass-row { background: var(--surface); }
+html[data-theme="dark"] .pass-row { background: linear-gradient(135deg, rgb(255 255 255 / .10), rgb(255 255 255 / .035)); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); border-width: 1px; border-color: transparent; border-radius: 24px; box-shadow: 0 14px 30px -6px rgb(0 0 0 / .65); }
+html[data-theme="dark"] .pass-row[data-state="open"] { border-color: transparent; box-shadow: 0 18px 38px -6px rgb(0 0 0 / .8); }
+
+html[data-theme="dark"] .pass-row[data-state="locked"] { background: rgb(255 255 255 / .03); border-color: transparent; box-shadow: none; opacity: .7; }
+
+/* เมนูแคปซูลล่าง: แท็บที่เปิดอยู่เป็นสีฟ้านีออน */
+html[data-theme="dark"] nav[aria-label="เมนูหลัก"] > div { background: rgb(9 16 36 / .94); border-color: rgb(30 43 77); box-shadow: 0 10px 35px rgb(0 0 0 / .8); }
+html[data-theme="dark"] nav[aria-label="เมนูหลัก"] a[aria-current="page"] { color: var(--cyan); background: rgb(0 240 255 / .12); box-shadow: inset 0 0 0 1px rgb(0 240 255 / .3); }
+
+/* ป้ายเลขขั้นตอน */
+.step-badge { background: linear-gradient(135deg, #ff7a00, #ff5500); color: #fff; box-shadow: 0 4px 12px rgb(255 107 0 / .35); }
+html[data-theme="dark"] .step-badge { color: #fff; }
+
+/* ป้ายรหัส/สถานะสีฟ้านีออน */
+.chip-cyan { font-family: var(--font-mono, ui-monospace), monospace; font-size: .6875rem; letter-spacing: .06em; color: var(--cyan); background: color-mix(in srgb, var(--cyan) 10%, transparent); border: 1px solid color-mix(in srgb, var(--cyan) 30%, transparent); border-radius: 8px; padding: 2px 8px; }
+
+/* การ์ดคิวปักบนสุด: เรืองแสงฟ้าเป็นจังหวะเมื่อถูกเรียก */
+@keyframes nextopia-pulse {
+  0%, 100% { box-shadow: 0 14px 30px -6px rgb(0 0 0 / .65); }
+  50% { box-shadow: 0 16px 36px -4px rgb(20 90 210 / .75); }
+}
+.queue-glow { animation: nextopia-pulse 2.2s infinite ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .queue-glow { animation: none; } }
+
+/* คำขวัญ "DESIGN YOUR FUTURE": ฟอนต์เทคโน Orbitron + ส้มทองพระอาทิตย์อัสดงเรืองแสง */
+.tagline-tech { font-family: var(--font-orbitron), var(--font-inter), sans-serif; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #ff9a2e; text-shadow: 0 0 12px rgb(255 100 0 / .65); }

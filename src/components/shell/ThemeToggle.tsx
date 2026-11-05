@@ -9,9 +9,9 @@ const subscribe = (cb: () => void) => {
 };
 const read = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
 
-/** ปุ่มพระจันทร์/ดวงอาทิตย์สลับโหมดสว่าง-มืด (จำค่าไว้ในเครื่อง เริ่มต้นเป็นโหมดสว่าง) */
+/** ปุ่มพระจันทร์/ดวงอาทิตย์สลับโหมดสว่าง-มืด (จำค่าไว้ในเครื่อง เริ่มต้นเป็นโหมดมืด) */
 export default function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribe, read, () => "light");
+  const theme = useSyncExternalStore(subscribe, read, () => "dark");
   function toggle() {
     const next = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;

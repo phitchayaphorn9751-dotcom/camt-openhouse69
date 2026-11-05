@@ -1,6 +1,6 @@
 import type { QuestionType } from "@/lib/survey";
 
-const ORANGE = "#f15a24";
+const ORANGE = "#ff7a00";
 
 /** สัญลักษณ์ตัวเลือก: วงกลม = เลือกได้ข้อเดียว / สี่เหลี่ยม = เลือกได้หลายข้อ (ใช้สไตล์ในตัว เห็นชัดเจนเสมอ) */
 export function Mark({ kind, checked = false, dashed = false, size = 20 }: { kind: "single" | "multi"; checked?: boolean; dashed?: boolean; size?: number }) {

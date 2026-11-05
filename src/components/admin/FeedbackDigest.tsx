@@ -35,7 +35,7 @@ export default function FeedbackDigest({ texts, max = 5 }: { texts: string[]; ma
                 </span>
               </div>
               <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-line">
-                <div className="h-full rounded-full" style={{ width: `${Math.max(6, (t.total / top) * 100)}%`, background: t.improve > 0 ? "#f15a24" : "#10b981" }} />
+                <div className="h-full rounded-full" style={{ width: `${Math.max(6, (t.total / top) * 100)}%`, background: t.improve > 0 ? "#ff7a00" : "#10b981" }} />
               </div>
               {t.examples[0] && <p className="mt-1.5 line-clamp-2 text-[0.8125rem] leading-snug text-slate-500">“{t.examples[0]}”</p>}
             </li>

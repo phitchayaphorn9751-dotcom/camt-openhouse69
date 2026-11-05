@@ -39,30 +39,29 @@ export default function QueueTopCard({ queue, onChange }: { queue: MyQueue; onCh
   return (
     <section className="mb-4">
       <div
-        className="relative overflow-hidden rounded-3xl border-2 border-orange-300 p-5 text-white shadow-lg"
-        style={{ background: "linear-gradient(135deg,#f59e0b,#f97316 50%,#f43f5e)", animation: called ? "queue-pulse 2.4s infinite ease-in-out" : undefined }}
+        className={`relative overflow-hidden rounded-3xl border-2 border-[#00f0ff] p-5 text-white shadow-[0_14px_30px_-6px_rgba(0,0,0,.65)] ${called ? "queue-glow" : ""}`}
+        style={{ background: "linear-gradient(135deg,#0a79e0,#0a4fb5 55%,#083a8c)" }}
       >
-        <div aria-hidden className="pointer-events-none absolute -bottom-6 -right-6 h-28 w-28 rounded-full bg-white/10" />
-        <div aria-hidden className="pointer-events-none absolute -left-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
+        <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/15 blur-2xl" />
         <div className="relative flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <span className="block text-[0.6875rem] font-bold uppercase tracking-wider text-orange-100">บัตรคิวตรวจพอร์ตโฟลิโอ</span>
+            <span className="block text-[0.6875rem] font-bold uppercase tracking-wider text-sky-100">✦ Portfolio consultation</span>
             <span className="block truncate text-[0.875rem] font-semibold">{b?.name ?? t.branch}</span>
           </div>
-          <span className={`shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[0.6875rem] font-extrabold text-orange-600 ${skipped ? "" : "animate-pulse"}`}>● {badge}</span>
+          <span className={`shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[0.6875rem] font-black text-blue-700 ${skipped ? "" : "animate-pulse"}`}>● {badge}</span>
         </div>
-        <div className="relative mt-4 flex items-end justify-between gap-3 border-t border-white/20 pt-3">
+        <div className="relative mt-4 flex items-end justify-between gap-3 border-t border-white/25 pt-3.5">
           <div>
-            <span className="block font-mono text-[0.6875rem] text-orange-100">YOUR QUEUE</span>
-            <span className="text-[2.5rem] font-black leading-none tracking-tight">{t.code}</span>
+            <span className="block font-mono text-[0.6875rem] uppercase tracking-widest text-sky-100">หมายเลขคิวของคุณ</span>
+            <span className="font-tech text-[2.25rem] font-black leading-none tracking-wider ">{t.code}</span>
           </div>
           <div className="text-right">
-            <span className="block font-mono text-[0.6875rem] text-orange-100">{t.deskNum ? "โต๊ะปรึกษา" : "คิวก่อนหน้า"}</span>
-            <span className="inline-block rounded-xl bg-white/20 px-3 py-0.5 text-[1.5rem] font-bold">{t.deskNum ? `โต๊ะ ${t.deskNum}` : t.status === "waiting" ? t.ahead : "—"}</span>
+            <span className="block font-mono text-[0.6875rem] uppercase tracking-widest text-sky-100">{t.deskNum ? "โต๊ะปรึกษา" : "คิวก่อนหน้า"}</span>
+            <span className="font-tech inline-block rounded-xl border border-white/70 bg-white/15 px-3 py-0.5 text-[1.375rem] font-black text-white">{t.deskNum ? `โต๊ะ ${t.deskNum}` : t.status === "waiting" ? t.ahead : "—"}</span>
           </div>
         </div>
-        <p className="relative mt-3 rounded-xl bg-white/15 px-3 py-2 text-[0.8125rem] leading-snug">{msg}</p>
-        {skipped && <button type="button" disabled={busy} onClick={() => patch("requeue", "คืนเข้าคิวแล้ว")} className="relative mt-3 w-full rounded-xl bg-white py-2.5 text-[0.9375rem] font-extrabold text-orange-600 disabled:opacity-60">คืนเข้าคิว {t.code}</button>}
+        <p className="relative mt-3 rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-[0.8125rem] leading-snug text-white">{msg}</p>
+        {skipped && <button type="button" disabled={busy} onClick={() => patch("requeue", "คืนเข้าคิวแล้ว")} className="relative mt-3 w-full rounded-xl bg-gradient-to-r from-white to-sky-100 py-2.5 text-[0.9375rem] font-black text-blue-700 disabled:opacity-60">คืนเข้าคิว {t.code}</button>}
       </div>
       <div className="flex items-center justify-between gap-3 px-2 pt-1.5 text-[0.75rem] text-muted">
         <span>💡 เดินดูบูธอื่นได้ ระบบอัปเดตคิวให้อัตโนมัติ เจ้าหน้าที่จะเรียกด้วยเสียง</span>

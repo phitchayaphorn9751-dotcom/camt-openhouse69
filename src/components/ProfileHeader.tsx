@@ -6,15 +6,21 @@ export function gradeLabel(level: string | null, grade: string | null): string {
   return grade || level || "";
 }
 
-/** หัวหน้าตั๋ว: ตัวการ์ตูน → ชื่อ → โรงเรียน · ระดับชั้น (บรรทัดเดียวกัน) */
+/** การ์ดโปรไฟล์: ตัวการ์ตูน → ชื่อ → โรงเรียน · ระดับชั้น (บรรทัดเดียวกัน) + รหัสผู้เข้าร่วม */
 export default function ProfileHeader({ code, name, school, level, grade }: { code: string; name: string; school: string | null; level: string | null; grade: string | null }) {
   const lv = gradeLabel(level, grade);
   return (
-    <div className="flex items-center gap-4 md:gap-6">
-      <CartoonAvatar seed={code} size={104} />
-      <div className="min-w-0">
-        <h1 className="text-ink text-[1.5rem] font-extrabold leading-tight tracking-tight md:text-[2.25rem]">{name}</h1>
-        {(school || lv) && <p className="mt-0.5 text-[0.9375rem] leading-snug text-body md:text-[1.0625rem]">{[school, lv].filter(Boolean).join(" · ")}</p>}
+    <div className="card relative overflow-hidden p-4 md:p-5">
+      <div className="relative flex items-center gap-3.5 md:gap-5">
+        <div className="relative shrink-0">
+          <div className="grid place-items-center overflow-hidden rounded-2xl bg-white/5 p-1.5"><CartoonAvatar seed={code} size={72} /></div>
+          <span className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-surface bg-[#5df591]" />
+        </div>
+        <div className="min-w-0 space-y-1">
+          <span className="chip-cyan inline-block">ID · {code}</span>
+          <h1 className="text-[1.25rem] font-extrabold leading-tight tracking-tight text-ink md:text-[1.75rem]">{name}</h1>
+          {(school || lv) && <p className="text-[0.875rem] leading-snug text-body md:text-[1rem]">{[school, lv].filter(Boolean).join(" · ")}</p>}
+        </div>
       </div>
     </div>
   );

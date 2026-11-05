@@ -37,7 +37,7 @@ export default function Toaster() {
         actions={
           <>
             <button onClick={() => close(false)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>ยกเลิก</button>
-            <button onClick={() => close(true)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: cur.danger ? "#dc2626" : "#f15a24", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>{cur.okLabel}</button>
+            <button onClick={() => close(true)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: cur.danger ? "#dc2626" : "#ff7a00", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>{cur.okLabel}</button>
           </>
         }
       >

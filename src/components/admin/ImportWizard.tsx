@@ -250,7 +250,7 @@ export default function ImportWizard() {
             <h2 className={step}><span className={num}>3</span> นำเข้า</h2>
             <div className="space-y-3 text-[0.875rem]">
               <label className="flex items-start gap-3">
-                <input type="checkbox" className="mt-1 h-5 w-5 accent-[#f15a24]" checked={updateExisting} onChange={(e) => setUpdateExisting(e.target.checked)} />
+                <input type="checkbox" className="mt-1 h-5 w-5 accent-[#ff7a00]" checked={updateExisting} onChange={(e) => setUpdateExisting(e.target.checked)} />
                 <span>อัปเดตข้อมูลของคนที่มีอยู่แล้ว (อีเมลเดียวกัน) <span className="text-muted">— รหัส QR เดิมไม่เปลี่ยน ปิดไว้ถ้าต้องการข้ามคนที่มีอยู่</span></span>
               </label>
             </div>

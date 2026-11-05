@@ -108,11 +108,11 @@ export default function ScanView() {
             {scanning && !camErr && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <div className="relative h-56 w-56">
-                  <i className="absolute left-0 top-0 h-8 w-8 rounded-tl-lg border-l-4 border-t-4 border-[#F15A24]" />
-                  <i className="absolute right-0 top-0 h-8 w-8 rounded-tr-lg border-r-4 border-t-4 border-[#F15A24]" />
-                  <i className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-lg border-b-4 border-l-4 border-[#F15A24]" />
-                  <i className="absolute bottom-0 right-0 h-8 w-8 rounded-br-lg border-b-4 border-r-4 border-[#F15A24]" />
-                  <b className="scan-line absolute inset-x-0 top-0 h-0.5 bg-[#F15A24]/80" />
+                  <i className="absolute left-0 top-0 h-8 w-8 rounded-tl-lg border-l-4 border-t-4 border-[#ff7a00]" />
+                  <i className="absolute right-0 top-0 h-8 w-8 rounded-tr-lg border-r-4 border-t-4 border-[#ff7a00]" />
+                  <i className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-lg border-b-4 border-l-4 border-[#ff7a00]" />
+                  <i className="absolute bottom-0 right-0 h-8 w-8 rounded-br-lg border-b-4 border-r-4 border-[#ff7a00]" />
+                  <b className="scan-line absolute inset-x-0 top-0 h-0.5 bg-[#ff7a00]/80" />
                 </div>
               </div>
             )}
@@ -121,7 +121,7 @@ export default function ScanView() {
                 <p className="mb-4 text-sm font-bold text-white">{camErr}</p>
                 <div className="flex gap-2">
                   <button onClick={() => { setCamErr(""); setCamOpen(false); setTimeout(() => setCamOpen(true), 50); }} className="rounded-xl bg-white/20 px-5 py-2.5 text-sm font-bold text-white">ลองใหม่</button>
-                  <button onClick={stopCamera} className="rounded-xl bg-[#F15A24] px-5 py-2.5 text-sm font-bold text-white">ปิด</button>
+                  <button onClick={stopCamera} className="rounded-xl bg-[#ff7a00] px-5 py-2.5 text-sm font-bold text-white">ปิด</button>
                 </div>
               </div>
             )}

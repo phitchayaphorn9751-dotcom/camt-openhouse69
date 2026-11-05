@@ -1,17 +1,14 @@
 import { AVATARS } from "@/lib/avatars";
 
 const COLORS = [
-  { a: "#9a7bff", b: "#6a45e8" }, // ม่วง
-  { a: "#5bb8ff", b: "#2b8cff" }, // ฟ้า
   { a: "#ffa24d", b: "#f26b1d" }, // ส้ม
-  { a: "#4ade9f", b: "#12a56b" }, // เขียว
-  { a: "#ff8ac0", b: "#e0488c" }, // ชมพู
   { a: "#ffd45a", b: "#f0a50f" }, // ทอง
+  { a: "#ffb27a", b: "#e0561a" }, // ส้มอ่อน
 ];
 
 const hash = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
 
-/** ตัวการ์ตูนประจำตัว: สุ่มจากรหัสผู้เข้าร่วม (ได้ตัวเดิมทุกครั้ง) 4 แบบ × 6 สี — แมว หมี กระต่าย หุ่นยนต์ */
+/** ตัวการ์ตูนประจำตัว: สุ่มจากรหัสผู้เข้าร่วม (ได้ตัวเดิมทุกครั้ง) 4 แบบ × 3 โทนอุ่น (ให้เข้ากับธีมส้ม-กรมท่า) — แมว หมี กระต่าย หุ่นยนต์ */
 export default function CartoonAvatar({ seed, size = 96 }: { seed: string; size?: number }) {
   const h = hash(seed);
   if (AVATARS.length > 0) {

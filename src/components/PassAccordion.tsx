@@ -9,7 +9,7 @@ import { notify } from "@/lib/toast";
 type Flow = { checkedIn: boolean; surveyEnabled: boolean; surveyDone: boolean; claimed: boolean };
 type Row = { key: "checkin" | "survey" | "reward"; title: string; done: boolean; locked: boolean; sub: string };
 
-const BRACKET = { position: "absolute", width: 22, height: 22, borderColor: "#f15a24", borderStyle: "solid", borderWidth: 0 } as const;
+const BRACKET = { position: "absolute", width: 22, height: 22, borderColor: "#ff7a00", borderStyle: "solid", borderWidth: 0 } as const;
 
 function buildRows(f: Flow): Row[] {
   const rewardLocked = !f.checkedIn || (f.surveyEnabled && !f.surveyDone);
@@ -38,7 +38,7 @@ function Badge({ done, locked, n }: { done: boolean; locked: boolean; n: number 
       </span>
     );
   }
-  return <span className="grid h-9 w-9 flex-none place-items-center rounded-full text-[1rem] font-extrabold text-white" style={{ background: "linear-gradient(135deg,#f15a24,#f59e0b)" }}>{n}</span>;
+  return <span className="step-badge grid h-9 w-9 flex-none place-items-center rounded-2xl text-[1rem] font-black">{n}</span>;
 }
 
 /**
@@ -129,15 +129,8 @@ export default function PassAccordion({
       }
       return (
         <div className="px-5 pb-5 pt-1 text-center">
-          <Link
-            href="/my/scan"
-            className="block rounded-2xl px-5 py-5 text-white active:scale-[.99]"
-            style={{ background: "linear-gradient(135deg,#f15a24,#f59e0b)", boxShadow: "0 10px 24px rgba(241,90,36,.35)" }}
-          >
-            <span className="block text-[1.75rem] leading-none">📷</span>
-            <span className="mt-2 block text-[1.125rem] font-extrabold leading-snug">สแกน QR แบบประเมิน</span>
-          </Link>
-          <p className="mt-3 text-[0.8125rem] leading-snug text-muted">โปรดทำหลังเยี่ยมชมงานเรียบร้อยแล้ว · สแกน QR ที่ติดไว้ในงาน</p>
+          <Link href="/my/scan" className="btn !min-h-11 !px-5 !text-[0.9375rem]">📷 สแกน QR แบบประเมิน</Link>
+          <p className="mt-2.5 text-[0.8125rem] leading-snug text-muted">โปรดทำหลังเยี่ยมชมงานเรียบร้อยแล้ว · สแกน QR ที่ติดไว้ในงาน</p>
           <Link href="/survey" className="mt-1 inline-block text-[0.8125rem] font-semibold text-brand underline">ไม่มี QR ใกล้ตัว? ทำแบบประเมินบนเว็บ</Link>
         </div>
       );
@@ -159,7 +152,8 @@ export default function PassAccordion({
         return (
           <section
             key={r.key}
-            className={`overflow-hidden rounded-2xl border ${r.locked ? "border-line bg-surface-2 opacity-70" : `bg-surface text-ink ${isOpen ? "border-orange-200 shadow-[var(--shadow)]" : "border-line shadow-sm"}`} ${pop === i ? "pass-unlock" : ""}`}
+            data-state={r.locked ? "locked" : r.done ? "done" : isOpen ? "open" : "idle"}
+            className={`pass-row overflow-hidden rounded-2xl border ${r.locked ? "border-line bg-surface-2 opacity-70" : `bg-surface text-ink ${isOpen ? "border-orange-200 shadow-[var(--shadow)]" : "border-line shadow-sm"}`} ${pop === i ? "pass-unlock" : ""}`}
             onAnimationEnd={() => pop === i && setPop(-1)}
           >
             <button
@@ -183,11 +177,11 @@ export default function PassAccordion({
         );
       })}
       {queue.enabled && flow.checkedIn && !(queue.ticket && ["waiting", "requested", "called", "serving", "skipped"].includes(queue.ticket.status)) && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-line bg-surface-2 p-3.5 text-[0.8125rem] text-muted">
-          <span className="text-[1.125rem] leading-none">ℹ️</span>
-          <div className="leading-relaxed">
-            <strong className="text-ink">ต้องการตรวจพอร์ตโฟลิโอ?</strong>
-            <p className="mt-0.5">กิจกรรมตรวจพอร์ตเป็นกิจกรรมตามความสนใจ ไม่บังคับเข้าร่วม หากต้องการปรึกษา ไปที่โต๊ะสาขาที่สนใจแล้วกด <b>สแกน</b> ด้านล่างเพื่อสแกน QR รับคิว ใบคิวจะเด้งขึ้นบนสุดของหน้านี้</p>
+        <div className="flex items-start gap-2.5 rounded-3xl border border-line bg-surface-2 p-3.5 text-[0.8125rem]">
+          <span className="grid h-7 w-7 flex-none place-items-center rounded-xl bg-orange-50 text-[1rem]">💡</span>
+          <div className="leading-relaxed text-body">
+            <strong className="text-ink">สนใจรับคำปรึกษา Portfolio กับคณาจารย์และรุ่นพี่?</strong>
+            <p className="mt-0.5 text-muted">เป็นกิจกรรมตามความสนใจ (ไม่บังคับ) ไปที่โต๊ะสาขาที่สนใจ แล้วกด <b className="text-ink">สแกน</b> ด้านล่างเพื่อสแกน QR รับคิว ใบคิวจะเด้งขึ้นบนสุดของหน้านี้อัตโนมัติ</p>
           </div>
         </div>
       )}

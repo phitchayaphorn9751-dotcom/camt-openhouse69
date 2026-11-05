@@ -78,7 +78,7 @@ export default function RegisterForm({ email, provinces, googleName = "" }: { em
       <div className="flex items-center gap-2 border-b border-line bg-orange-50/60 px-4 py-3">
         {STEPS.map((t, i) => (
           <div key={t} className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="h-1.5 rounded-full" style={{ background: i <= step ? "linear-gradient(90deg,#f15a24,#f59e0b)" : "#e6e0ea" }} />
+            <div className="h-1.5 rounded-full" style={{ background: i <= step ? "linear-gradient(90deg,#ff7a00,#ff5500)" : "#e6e0ea" }} />
             <span className={`truncate text-[0.75rem] ${i === step ? "font-extrabold text-brand" : "text-muted"}`}>{i + 1}. {t}</span>
           </div>
         ))}
@@ -163,7 +163,7 @@ export default function RegisterForm({ email, provinces, googleName = "" }: { em
             </div>
             <input value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
             <label className="flex items-start gap-3 text-[0.8125rem] leading-relaxed text-body">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-5 w-5 accent-[#f15a24]" />
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-5 w-5 accent-[#ff7a00]" />
               ยินยอมให้เก็บและใช้ข้อมูลส่วนบุคคลเพื่อการลงทะเบียนและเช็คอินเข้าร่วมงานนี้เท่านั้น
             </label>
           </>

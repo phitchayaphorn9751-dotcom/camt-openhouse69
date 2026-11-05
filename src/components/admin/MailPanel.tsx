@@ -195,7 +195,7 @@ export default function MailPanel() {
 
 
           <label className="mt-3 flex cursor-pointer items-center gap-2 text-[0.875rem]">
-            <input type="checkbox" checked={walkin} onChange={(e) => setWalkin(e.target.checked)} className="h-4 w-4 accent-[#f15a24]" />
+            <input type="checkbox" checked={walkin} onChange={(e) => setWalkin(e.target.checked)} className="h-4 w-4 accent-[#ff7a00]" />
             <span>รวมผู้ที่ลงทะเบียนหน้างาน (Walk-in) ในการส่งกลุ่ม</span>
           </label>
 
