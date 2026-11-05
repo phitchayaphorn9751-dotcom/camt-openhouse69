@@ -91,7 +91,7 @@ export default function ScanView() {
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" /></svg>
         </div>
         <h2 className="mt-3 text-[1.125rem] font-extrabold">{t("สแกน QR ที่หน้างาน")}</h2>
-        <p className="mt-1 text-[0.875rem] text-muted">{t("สแกน QR ที่โต๊ะสาขาเพื่อรับคิวปรึกษาพอร์ต หรือ QR แบบประเมิน หลังเยี่ยมชมงาน")}</p>
+        <p className="mt-1 text-[0.875rem] text-muted">{t("สแกน QR รับคิวที่หน้างานแล้วเลือกสาขาเพื่อรับคิวปรึกษาพอร์ต หรือสแกน QR แบบประเมินหลังเยี่ยมชมงาน")}</p>
         <button type="button" onClick={reopen} className="btn mt-4 w-full">📷 {t("เปิดกล้องสแกน")}</button>
         <p className="mt-3 text-[0.8125rem] text-muted">{t("ต้องเช็คอินที่งานก่อนจึงจะรับคิวได้")}</p>
       </section>

@@ -185,7 +185,7 @@ export default function PassAccordion({
           <span className="grid h-7 w-7 flex-none place-items-center rounded-xl bg-orange-50 text-[1rem]">💡</span>
           <div className="leading-relaxed text-body">
             <strong className="text-ink">{t("สนใจรับคำปรึกษา Portfolio กับคณาจารย์และรุ่นพี่?")}</strong>
-            <p className="mt-0.5 text-muted">{t("เป็นกิจกรรมตามความสนใจ (ไม่บังคับ) ไปที่โต๊ะสาขาที่สนใจ แล้วกด “สแกน” ด้านล่างเพื่อสแกน QR รับคิว ใบคิวจะเด้งขึ้นบนสุดของหน้านี้อัตโนมัติ")}</p>
+            <p className="mt-0.5 text-muted">{t("เป็นกิจกรรมตามความสนใจ (ไม่บังคับ) กด “สแกน” ด้านล่างเพื่อสแกน QR รับคิวที่หน้างาน แล้วเลือกสาขาที่อยากปรึกษา ใบคิวจะเด้งขึ้นบนสุดของหน้านี้อัตโนมัติ")}</p>
           </div>
         </div>
       )}

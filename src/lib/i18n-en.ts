@@ -224,5 +224,15 @@ export const EN: Record<string, string> = {
  "ไม่พบข้อมูลการลงทะเบียน": "Registration not found",
  "ข้อมูลของคุณ": "Your details",
  "การศึกษา": "Education",
- "ความสนใจ": "Interests"
+ "ความสนใจ": "Interests",
+ "QR รับคิวไม่ถูกต้อง กรุณาสแกน QR รับคิวที่หน้างานอีกครั้ง": "Invalid queue QR. Please scan the queue QR at the event again.",
+ "สแกน QR รับคิวที่หน้างานแล้วเลือกสาขาเพื่อรับคิวปรึกษาพอร์ต หรือสแกน QR แบบประเมินหลังเยี่ยมชมงาน": "Scan the queue QR at the event and pick a program to join the portfolio queue, or scan the survey QR after your visit.",
+ "เป็นกิจกรรมตามความสนใจ (ไม่บังคับ) กด “สแกน” ด้านล่างเพื่อสแกน QR รับคิวที่หน้างาน แล้วเลือกสาขาที่อยากปรึกษา ใบคิวจะเด้งขึ้นบนสุดของหน้านี้อัตโนมัติ": "This is optional. Tap “Scan” below to scan the queue QR at the event, then pick a program. Your queue card will pop up at the top of this page.",
+ "อยากปรึกษาพอร์ตสาขาไหน?": "Which program do you want to consult?",
+ "เลือกได้ครั้งละ 1 สาขา · ไม่ต้องกรอกชื่อหรือเบอร์โทร": "Pick one program at a time · no name or phone needed",
+ "รอ {n} คิว": "{n} waiting",
+ "กำลังรับคิว...": "Getting your queue...",
+ "รับบัตรคิวสาขา {b} →": "Get {b} queue ticket →",
+ "เลือกสาขาก่อน": "Pick a program first",
+ "กรุณาเลือกสาขา": "Please pick a program"
 };

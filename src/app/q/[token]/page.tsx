@@ -1,19 +1,26 @@
+import { redirect } from "next/navigation";
 import ParticipantPage from "@/components/ParticipantPage";
-import QueueClaim from "@/components/QueueClaim";
+import QueuePick from "@/components/QueuePick";
 import { verifyQueueToken } from "@/lib/code";
 import { getT } from "@/lib/i18n-server";
 import { loadParticipant } from "@/lib/participant-page";
+import { getMyQueue } from "@/lib/queue";
 
 export const dynamic = "force-dynamic";
 
-/** ปลายทางของ QR รับคิวหน้างาน (/q/<โทเค็น>): ล็อกอิน Google → รับคิวของสาขานั้นให้ → ไปที่หน้าตั๋ว */
+/** ปลายทางของ QR รับคิวหน้างาน (/q/<โทเค็น>): ล็อกอิน Google → เลือกสาขา → รับคิว → ไปหน้าตั๋ว */
 export default async function QueueQrPage({ params }: { params: Promise<{ token: string }> }) {
   const [{ token }, t] = await Promise.all([params, getT()]);
+  const tok = decodeURIComponent(token);
   const { email, p } = await loadParticipant(`/q/${token}`);
-  const branch = verifyQueueToken(decodeURIComponent(token));
+  const valid = verifyQueueToken(tok);
+  const queue = valid && p.checkedInAt ? await getMyQueue(p.id) : null;
+  // มีคิวที่ใช้งานอยู่แล้ว → กลับไปดูบัตรคิวเดิม
+  if (queue?.ticket && ["waiting", "requested", "called", "serving"].includes(queue.ticket.status)) redirect("/my");
+  const problem = !valid ? "invalid" : !p.checkedInAt ? "notCheckedIn" : undefined;
   return (
     <ParticipantPage email={email} p={p} title={t("รับคิว")} subtitle="Portfolio Clinic">
-      <QueueClaim token={decodeURIComponent(token)} branch={branch} />
+      <QueuePick token={tok} waiting={queue?.waiting ?? {}} interests={p.interests} problem={problem} />
     </ParticipantPage>
   );
 }

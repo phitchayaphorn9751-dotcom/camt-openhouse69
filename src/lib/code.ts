@@ -50,17 +50,16 @@ export function verifyPayload(payload: string): string | null {
   return code;
 }
 
-/** QR รับคิวหน้างาน (ติดที่โต๊ะแต่ละสาขา): โทเค็น = สาขา + ลายเซ็น เช่น "SE.k3j9aB2x" ใช้เป็นส่วนท้ายของลิงก์ /q/<โทเค็น> */
-export function queueToken(branch: string): string {
-  return `${branch}.${signCode(`NXQ-${branch}`)}`;
+/** QR รับคิวหน้างาน (ใบเดียวสำหรับทุกสาขา): โทเค็น "CLINIC.<ลายเซ็น>" ใช้เป็นส่วนท้ายของลิงก์ /q/<โทเค็น> สแกนแล้วน้องค่อยเลือกสาขา */
+export function queueToken(): string {
+  return `CLINIC.${signCode("NXQ-CLINIC")}`;
 }
 
-/** ตรวจโทเค็นรับคิว คืนรหัสสาขาถ้าลายเซ็นถูกต้อง */
-export function verifyQueueToken(token: string): string | null {
-  const [branch, sig] = token.trim().split(".");
-  if (!branch || !sig) return null;
-  const expected = Buffer.from(signCode(`NXQ-${branch}`));
+/** ตรวจโทเค็นรับคิว (ลายเซ็นถูกต้อง = สแกนจาก QR จริงของงาน) */
+export function verifyQueueToken(token: string): boolean {
+  const [name, sig] = token.trim().split(".");
+  if (name !== "CLINIC" || !sig) return false;
+  const expected = Buffer.from(signCode("NXQ-CLINIC"));
   const given = Buffer.from(sig);
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
-  return branch;
+  return expected.length === given.length && timingSafeEqual(expected, given);
 }
