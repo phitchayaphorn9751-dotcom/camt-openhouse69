@@ -6,7 +6,7 @@ export function gradeLabel(level: string | null, grade: string | null): string {
   return grade || level || "";
 }
 
-/** หัวหน้าตั๋ว: ตัวการ์ตูน → ชื่อ → โรงเรียน → ระดับชั้น */
+/** หัวหน้าตั๋ว: ตัวการ์ตูน → ชื่อ → โรงเรียน · ระดับชั้น (บรรทัดเดียวกัน) */
 export default function ProfileHeader({ code, name, school, level, grade }: { code: string; name: string; school: string | null; level: string | null; grade: string | null }) {
   const lv = gradeLabel(level, grade);
   return (
@@ -14,8 +14,7 @@ export default function ProfileHeader({ code, name, school, level, grade }: { co
       <CartoonAvatar seed={code} size={104} />
       <div className="min-w-0">
         <h1 className="text-ink text-[1.5rem] font-extrabold leading-tight tracking-tight md:text-[2.25rem]">{name}</h1>
-        {school && <p className="mt-0.5 text-[0.9375rem] leading-snug text-body md:text-[1.0625rem]">{school}</p>}
-        {lv && <span className="mt-2 inline-block rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-[0.8125rem] font-bold text-brand">{lv}</span>}
+        {(school || lv) && <p className="mt-0.5 text-[0.9375rem] leading-snug text-body md:text-[1.0625rem]">{[school, lv].filter(Boolean).join(" · ")}</p>}
       </div>
     </div>
   );

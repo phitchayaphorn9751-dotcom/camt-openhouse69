@@ -1,3 +1,5 @@
+import { AVATARS } from "@/lib/avatars";
+
 const COLORS = [
   { a: "#9a7bff", b: "#6a45e8" }, // ม่วง
   { a: "#5bb8ff", b: "#2b8cff" }, // ฟ้า
@@ -12,6 +14,10 @@ const hash = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = 
 /** ตัวการ์ตูนประจำตัว: สุ่มจากรหัสผู้เข้าร่วม (ได้ตัวเดิมทุกครั้ง) 4 แบบ × 6 สี — แมว หมี กระต่าย หุ่นยนต์ */
 export default function CartoonAvatar({ seed, size = 96 }: { seed: string; size?: number }) {
   const h = hash(seed);
+  if (AVATARS.length > 0) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={AVATARS[h % AVATARS.length]} alt="ตัวละครของฉัน" width={size} height={size} className="shrink-0 object-contain" style={{ width: size, height: size }} />;
+  }
   const kind = h % 4;
   const c = COLORS[(h >> 3) % COLORS.length];
   const id = `av${h}`;
