@@ -1,6 +1,13 @@
 /**
- * รูปตัวละครประจำตัวผู้เข้าร่วม: ใส่ไฟล์ภาพ (PNG/WebP/SVG พื้นโปร่งใส) ไว้ใน public/avatars/ แล้วเพิ่มชื่อไฟล์ในรายการนี้
- * ระบบสุ่มจากรหัสผู้เข้าร่วม (ได้ตัวเดิมทุกครั้ง) ถ้ารายการว่าง = ใช้ตัวการ์ตูนที่วาดด้วยโค้ดแทน
- * ตัวอย่าง: export const AVATARS = ["/avatars/mom.png", "/avatars/cat.png"];
+ * ตัวละครประจำตัวผู้เข้าร่วม = หัวของตัวละคร CAMTcha 5 สาขา (จากโปรเจกต์ CAMT-nextopia-Map โฟลเดอร์ animation/front)
+ * ไฟล์อยู่ใน public/avatars/ (PNG พื้นโปร่งใส 384px) เปลี่ยนรูปได้โดยแทนที่ไฟล์ชื่อเดิม
+ * เลือกตัวตามสาขาที่ผู้เข้าร่วมสนใจ (ถ้าเลือกไว้) ไม่มี = สุ่มจากรหัสผู้เข้าร่วม (ได้ตัวเดิมทุกครั้ง)
  */
-export const AVATARS: string[] = [];
+export const AVATAR_BY_BRANCH: Record<string, string> = {
+  SE: "/avatars/se.png",
+  MMIT: "/avatars/mmit.png",
+  DII: "/avatars/dii.png",
+  DG: "/avatars/dg.png",
+  ANI: "/avatars/ani.png",
+};
+export const AVATARS: string[] = Object.values(AVATAR_BY_BRANCH);

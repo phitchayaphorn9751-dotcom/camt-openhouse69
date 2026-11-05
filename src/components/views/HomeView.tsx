@@ -24,7 +24,7 @@ export default async function HomeView({ email, p, survey }: { email: string; p:
   return (
     <ParticipantPage
       email={email} p={p}
-      profile={<ProfileHeader code={p.code} name={p.name} school={p.school} level={p.level} grade={p.grade} />}
+      profile={<ProfileHeader code={p.code} name={p.name} school={p.school} level={p.level} grade={p.grade} branch={p.interests[0]} />}
       aside={<DigitalId name={p.name} school={p.school} slot={p.slot} code={p.code} qr={qr} checkedIn={checkedIn} />}
     >
       <PassAccordion

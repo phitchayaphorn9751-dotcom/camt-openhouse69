@@ -1,4 +1,4 @@
-import { AVATARS } from "@/lib/avatars";
+import { AVATARS, AVATAR_BY_BRANCH } from "@/lib/avatars";
 
 const COLORS = [
   { a: "#ffa24d", b: "#f26b1d" }, // ส้ม
@@ -9,11 +9,11 @@ const COLORS = [
 const hash = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
 
 /** ตัวการ์ตูนประจำตัว: สุ่มจากรหัสผู้เข้าร่วม (ได้ตัวเดิมทุกครั้ง) 4 แบบ × 3 โทนอุ่น (ให้เข้ากับธีมส้ม-กรมท่า) — แมว หมี กระต่าย หุ่นยนต์ */
-export default function CartoonAvatar({ seed, size = 96 }: { seed: string; size?: number }) {
+export default function CartoonAvatar({ seed, size = 96, branch }: { seed: string; size?: number; branch?: string | null }) {
   const h = hash(seed);
   if (AVATARS.length > 0) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={AVATARS[h % AVATARS.length]} alt="ตัวละครของฉัน" width={size} height={size} className="shrink-0 object-contain" style={{ width: size, height: size }} />;
+    return <img src={(branch && AVATAR_BY_BRANCH[branch]) || AVATARS[h % AVATARS.length]} alt="ตัวละครของฉัน" width={size} height={size} className="shrink-0 object-contain" style={{ width: size, height: size }} />;
   }
   const kind = h % 4;
   const c = COLORS[(h >> 3) % COLORS.length];
