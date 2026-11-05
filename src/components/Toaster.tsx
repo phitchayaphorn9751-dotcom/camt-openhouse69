@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLang } from "@/components/LangProvider";
 import PopupCard from "@/components/PopupCard";
 import { CONFIRM_EVENT, TOAST_EVENT, type ConfirmDetail, type ToastDetail } from "@/lib/toast";
 
@@ -7,6 +8,7 @@ type Item = { id: number } & (({ type: "notify" } & ToastDetail) | ({ type: "con
 
 /** ตัวแสดง pop-up กลางจอของทั้งแอป: คิวทีละใบ (แจ้งผลปิดเองเมื่อสำเร็จ / ยืนยันต้องกดเลือก) */
 export default function Toaster() {
+  const { t } = useLang();
   const [queue, setQueue] = useState<Item[]>([]);
   const seq = useRef(0);
 
@@ -36,8 +38,8 @@ export default function Toaster() {
         key={key} kind={cur.danger ? "warn" : "info"} title={cur.title} text={cur.highlight ? undefined : cur.text} onClose={() => close(false)}
         actions={
           <>
-            <button onClick={() => close(false)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>ยกเลิก</button>
-            <button onClick={() => close(true)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: cur.danger ? "#dc2626" : "#ff7a00", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>{cur.okLabel}</button>
+            <button onClick={() => close(false)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>{t("ยกเลิก")}</button>
+            <button onClick={() => close(true)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: cur.danger ? "#dc2626" : "#ff7a00", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>{cur.okLabel === "ยืนยัน" ? t("ยืนยัน") : cur.okLabel}</button>
           </>
         }
       >

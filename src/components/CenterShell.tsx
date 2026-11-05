@@ -1,5 +1,6 @@
 import PageBackground from "./PageBackground";
 import Brand from "./shell/Brand";
+import LangToggle from "./shell/LangToggle";
 import ThemeToggle from "./shell/ThemeToggle";
 import AccountMenu from "./AccountMenu";
 
@@ -13,6 +14,7 @@ export default function CenterShell({
         <header className="absolute inset-x-0 top-0 z-20 flex h-16 items-center justify-between px-4 md:px-8" style={{ paddingTop: "env(safe-area-inset-top)" }}>
           <Brand href="/" />
           <div className="flex items-center gap-2.5">
+            <LangToggle />
             <ThemeToggle />
             {account && <AccountMenu email={account.email} />}
           </div>

@@ -1,3 +1,5 @@
+"use client";
+import { useLang } from "@/components/LangProvider";
 import type { QuestionType } from "@/lib/survey";
 
 const ORANGE = "#ff7a00";
@@ -23,14 +25,15 @@ export function Mark({ kind, checked = false, dashed = false, size = 20 }: { kin
 
 /** คำกำกับใต้คำถาม: บอกชัดว่าเลือกได้กี่ข้อ */
 export function TypeHint({ type }: { type: QuestionType }) {
+  const { t } = useLang();
   if (type === "single" || type === "multi") {
     return (
       <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, whiteSpace: "nowrap", fontSize: 13, color: "var(--muted)" }}>
         <Mark kind={type} size={14} />
-        {type === "single" ? "เลือกได้ 1 ข้อ" : "เลือกได้หลายข้อ"}
+        {type === "single" ? t("เลือกได้ 1 ข้อ") : t("เลือกได้หลายข้อ")}
       </span>
     );
   }
-  if (type === "rating") return <span style={{ flexShrink: 0, whiteSpace: "nowrap", fontSize: 13, color: "var(--muted)" }}>ให้คะแนน 1–5 ดาว</span>;
+  if (type === "rating") return <span style={{ flexShrink: 0, whiteSpace: "nowrap", fontSize: 13, color: "var(--muted)" }}>{t("ให้คะแนน 1–5 ดาว")}</span>;
   return null;
 }

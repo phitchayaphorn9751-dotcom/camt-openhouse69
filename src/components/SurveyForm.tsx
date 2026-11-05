@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLang } from "@/components/LangProvider";
 import { Mark, TypeHint } from "@/components/Mark";
 import type { Answers, Survey } from "@/lib/survey";
 import { notify } from "@/lib/toast";
@@ -8,6 +9,7 @@ import { notify } from "@/lib/toast";
 /** แบบประเมินฝั่งผู้ใช้: ให้ดาว / เลือกข้อเดียว / เลือกหลายข้อ / ข้อความ */
 export default function SurveyForm({ survey, preview = false }: { survey: Survey; preview?: boolean }) {
   const router = useRouter();
+  const { t } = useLang();
   const [a, setA] = useState<Answers>({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -26,13 +28,13 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
       const v = a[q.id];
       return q.required && (v == null || v === "" || (Array.isArray(v) && v.length === 0));
     });
-    if (missing) { setErr(`กรุณาตอบข้อ “${missing.label}”`); return; }
+    if (missing) { setErr(t("กรุณาตอบข้อ “{q}”", { q: missing.label })); return; }
     setBusy(true); setErr("");
     const r = await fetch("/api/survey/submit", { method: "POST", body: JSON.stringify({ answers: a }) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok && r.status !== 409) { setErr(j.error || "ส่งไม่สำเร็จ กรุณาลองใหม่"); notify("error", "ส่งแบบประเมินไม่สำเร็จ", j.error || "กรุณาลองใหม่"); setBusy(false); return; }
-    if (r.status === 409) notify("info", "คุณส่งแบบประเมินไปแล้ว");
-    else notify("success", "ส่งแบบประเมินเรียบร้อย", "ขอบคุณที่ร่วมตอบแบบประเมิน");
+    if (!r.ok && r.status !== 409) { setErr(j.error ? t(j.error) : t("ส่งไม่สำเร็จ กรุณาลองใหม่")); notify("error", t("ส่งแบบประเมินไม่สำเร็จ"), j.error ? t(j.error) : t("กรุณาลองใหม่")); setBusy(false); return; }
+    if (r.status === 409) notify("info", t("คุณส่งแบบประเมินไปแล้ว"));
+    else notify("success", t("ส่งแบบประเมินเรียบร้อย"), t("ขอบคุณที่ร่วมตอบแบบประเมิน"));
     router.replace("/my");
     router.refresh();
   }
@@ -53,7 +55,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
             <div className="mt-3 flex justify-between gap-1" role="radiogroup" aria-label={q.label}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
-                  key={n} type="button" role="radio" aria-checked={a[q.id] === n} aria-label={`${n} ดาว`}
+                  key={n} type="button" role="radio" aria-checked={a[q.id] === n} aria-label={t("{n} ดาว", { n })}
                   onClick={() => set(q.id, n)}
                   className={`flex-1 rounded-xl py-2 text-4xl leading-none transition-transform active:scale-90 ${Number(a[q.id] ?? 0) >= n ? "text-amber-400" : "text-slate-300"}`}
                 >
@@ -90,7 +92,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
 
           {q.type === "text" && (
             <textarea
-              className="field mt-3 !h-28 py-3" maxLength={1000} placeholder="พิมพ์คำตอบ"
+              className="field mt-3 !h-28 py-3" maxLength={1000} placeholder={t("พิมพ์คำตอบ")}
               value={(a[q.id] as string | undefined) ?? ""} onChange={(e) => set(q.id, e.target.value)}
             />
           )}
@@ -98,7 +100,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
       ))}
 
       {err && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-[0.875rem] font-semibold text-red-600">{err}</p>}
-      <button className="btn w-full" disabled={busy || preview}>{preview ? "ส่งแบบประเมินและรับตั๋วรางวัล (ตัวอย่าง)" : busy ? "กำลังส่ง..." : "ส่งแบบประเมินและรับตั๋วรางวัล"}</button>
+      <button className="btn w-full" disabled={busy || preview}>{preview ? t("ส่งแบบประเมินและรับตั๋วรางวัล (ตัวอย่าง)") : busy ? t("กำลังส่ง...") : t("ส่งแบบประเมินและรับตั๋วรางวัล")}</button>
     </form>
   );
 }

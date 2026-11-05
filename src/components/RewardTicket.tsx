@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLang } from "@/components/LangProvider";
 import { notify } from "@/lib/toast";
 
 /**
@@ -9,6 +10,7 @@ import { notify } from "@/lib/toast";
  */
 export default function RewardTicket({ claimedAt }: { claimedAt: string | null }) {
   const router = useRouter();
+  const { t } = useLang();
   const [localClaim, setLocalClaim] = useState<string | null>(null);
   const [stamped, setStamped] = useState(false); // เพิ่งประทับในหน้านี้ = เล่นแอนิเมชันตราประทับ
   const [loading, setLoading] = useState(false);
@@ -27,13 +29,13 @@ export default function RewardTicket({ claimedAt }: { claimedAt: string | null }
         navigator.vibrate?.([40, 30, 90]);
         setTimeout(() => router.refresh(), 1200);
       } else {
-        notify("error", "บันทึกการรับของไม่สำเร็จ", j.error || "กรุณาลองใหม่");
+        notify("error", t("บันทึกการรับของไม่สำเร็จ"), j.error ? t(j.error) : t("กรุณาลองใหม่"));
       }
     } catch {
-      notify("error", "เชื่อมต่อไม่ได้", "ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่");
+      notify("error", t("เชื่อมต่อไม่ได้"), t("ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"));
     }
     setLoading(false);
-  }, [loading, router]);
+  }, [loading, router, t]);
 
   return (
     <div className="w-full" style={{ filter: isClaimed ? "drop-shadow(0 8px 18px rgba(120,53,15,.25))" : "drop-shadow(0 12px 26px rgba(120,53,15,.4))" }}>
@@ -51,13 +53,13 @@ export default function RewardTicket({ claimedAt }: { claimedAt: string | null }
         <div style={{ position: "relative", width: "100%" }}>
           <span className={`mx-auto grid h-14 w-14 place-items-center rounded-full text-[1.875rem] ${isClaimed ? "bg-white/50" : "bg-white/25"}`}>🎁</span>
           <p className={`mt-2 text-[0.8125rem] font-bold uppercase tracking-[.25em] ${isClaimed ? "text-orange-900/70" : "text-white/90"}`}>Ticket for reward</p>
-          <p className="mt-0.5 text-[1.25rem] font-extrabold leading-tight">ตั๋วแลกของที่ระลึก</p>
+          <p className="mt-0.5 text-[1.25rem] font-extrabold leading-tight">{t("ตั๋วแลกของที่ระลึก")}</p>
         </div>
 
         {/* ปุ่มแดงกลมด้านขวา (เจ้าหน้าที่กด) */}
         {!isClaimed && (
           <button
-            type="button" onClick={redeem} disabled={loading} aria-label="ประทับตรารับของที่ระลึก (เจ้าหน้าที่กดเท่านั้น)"
+            type="button" onClick={redeem} disabled={loading} aria-label={t("ประทับตรารับของที่ระลึก (เจ้าหน้าที่กดเท่านั้น)")}
             className="reward-btn"
             style={{ position: "absolute", right: 10, top: "50%", marginTop: -29 }}
           >
@@ -74,7 +76,7 @@ export default function RewardTicket({ claimedAt }: { claimedAt: string | null }
         {/* ตราประทับกลมเด้งทับกลางตั๋ว */}
         {isClaimed && (
           <div
-            aria-label="รับรางวัลแล้ว"
+            aria-label={t("รับรางวัลแล้ว")}
             className={stamped ? "stamp-slam" : ""}
             style={{
               position: "absolute", left: "50%", top: "50%", zIndex: 5, transform: "translate(-50%,-50%) rotate(-12deg)", pointerEvents: "none",
@@ -85,7 +87,7 @@ export default function RewardTicket({ claimedAt }: { claimedAt: string | null }
           >
             <span>
               <span style={{ display: "block", fontSize: 11, letterSpacing: ".3em", lineHeight: 1 }}>★ ★ ★</span>
-              <span style={{ display: "block", marginTop: 6, fontSize: 19, lineHeight: 1.1, letterSpacing: ".04em" }}>รับรางวัล<br />แล้ว</span>
+              <span style={{ display: "block", marginTop: 6, fontSize: 19, lineHeight: 1.1, letterSpacing: ".04em" }}>{t("รับรางวัลแล้ว")}</span>
               <span style={{ display: "block", marginTop: 6, fontSize: 11, letterSpacing: ".35em", lineHeight: 1 }}>Claimed</span>
             </span>
           </div>

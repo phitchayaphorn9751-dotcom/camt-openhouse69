@@ -1,5 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { useLang } from "@/components/LangProvider";
 
 const KEY = "oh_theme";
 const subscribe = (cb: () => void) => {
@@ -11,6 +12,7 @@ const read = () => (document.documentElement.dataset.theme === "dark" ? "dark" :
 
 /** ปุ่มพระจันทร์/ดวงอาทิตย์สลับโหมดสว่าง-มืด (จำค่าไว้ในเครื่อง เริ่มต้นเป็นโหมดมืด) */
 export default function ThemeToggle() {
+  const { t } = useLang();
   const theme = useSyncExternalStore(subscribe, read, () => "dark");
   function toggle() {
     const next = theme === "dark" ? "light" : "dark";
@@ -19,7 +21,7 @@ export default function ThemeToggle() {
   }
   return (
     <button
-      type="button" onClick={toggle} aria-label={theme === "dark" ? "สลับเป็นโหมดสว่าง" : "สลับเป็นโหมดมืด"} title={theme === "dark" ? "โหมดสว่าง" : "โหมดมืด"}
+      type="button" onClick={toggle} aria-label={theme === "dark" ? t("สลับเป็นโหมดสว่าง") : t("สลับเป็นโหมดมืด")} title={theme === "dark" ? t("โหมดสว่าง") : t("โหมดมืด")}
       className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-ink transition-colors hover:text-brand"
     >
       {theme === "dark" ? (

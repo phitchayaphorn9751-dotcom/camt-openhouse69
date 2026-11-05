@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useLang } from "@/components/LangProvider";
 
 type School = { name: string; province: string };
 const HINT = "กรุณาเลือกโรงเรียนจากรายการ หรือกด “ไม่พบโรงเรียนของฉัน”";
@@ -9,6 +10,7 @@ const HINT = "กรุณาเลือกโรงเรียนจากร
  * ถ้าไม่พบ กด "ไม่พบโรงเรียนของฉัน" เพื่อพิมพ์ชื่อเองได้
  */
 export default function SchoolAutocomplete({ name, province = "", initial = "", onChange, required = true }: { name: string; province?: string; initial?: string; onChange?: (v: string) => void; required?: boolean }) {
+  const { t } = useLang();
   const [text, setText] = useState(initial);
   const [picked, setPicked] = useState(!!initial);
   const [manual, setManual] = useState(false);
@@ -28,8 +30,8 @@ export default function SchoolAutocomplete({ name, province = "", initial = "", 
 
   // บังคับให้เลือกจากรายการ ยกเว้นโหมดพิมพ์เอง
   useEffect(() => {
-    input.current?.setCustomValidity(manual || picked || !required || !text.trim() ? "" : HINT);
-  }, [manual, picked, text, required]);
+    input.current?.setCustomValidity(manual || picked || !required || !text.trim() ? "" : t(HINT));
+  }, [manual, picked, text, required, t]);
 
   function change(next: string) {
     setText(next); setHi(-1); setPicked(false); onChange?.(next);
@@ -66,9 +68,9 @@ export default function SchoolAutocomplete({ name, province = "", initial = "", 
   return (
     <div ref={box} className="relative">
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <label className="lbl !mb-0">{required ? "โรงเรียน / School *" : "โรงเรียน"}</label>
+        <label className="lbl !mb-0">{required ? t("โรงเรียน / School *") : t("โรงเรียน")}</label>
         <button type="button" onClick={toggleManual} className="text-[0.8125rem] font-semibold text-brand underline">
-          {manual ? "กลับไปค้นหาจากรายการ" : "ไม่พบโรงเรียนของฉัน"}
+          {manual ? t("กลับไปค้นหาจากรายการ") : t("ไม่พบโรงเรียนของฉัน")}
         </button>
       </div>
       <input
@@ -76,7 +78,7 @@ export default function SchoolAutocomplete({ name, province = "", initial = "", 
         aria-controls="school-listbox" aria-expanded={open} aria-autocomplete="list"
         value={text} onChange={(e) => change(e.target.value)} onKeyDown={onKey}
         onFocus={() => text.trim() && !picked && !manual && setOpen(true)}
-        placeholder={manual ? "พิมพ์ชื่อโรงเรียนของคุณ (ไทย/อังกฤษ)" : "พิมพ์เพื่อค้นหาชื่อโรงเรียน..."}
+        placeholder={manual ? t("พิมพ์ชื่อโรงเรียนของคุณ (ไทย/อังกฤษ)") : t("พิมพ์เพื่อค้นหาชื่อโรงเรียน...")}
       />
       <input type="hidden" name={name} value={text} />
       {open && (
@@ -97,7 +99,7 @@ export default function SchoolAutocomplete({ name, province = "", initial = "", 
               onPointerDown={(e) => { e.preventDefault(); pick({ name: text.trim(), province: "" }); }}
               className="cursor-pointer px-4 py-3 text-[0.875rem] font-medium text-brand"
             >
-              ใช้ “{text.trim()}” เป็นชื่อโรงเรียน
+              {t("ใช้ “{q}” เป็นชื่อโรงเรียน", { q: text.trim() })}
             </li>
           )}
         </ul>

@@ -2,8 +2,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import CheckedInOverlay from "@/components/CheckedInOverlay";
+import { useLang } from "@/components/LangProvider";
 import QueueTopCard from "@/components/QueueTopCard";
 import RewardTicket from "@/components/RewardTicket";
+import type { TFn } from "@/lib/i18n";
 import type { MyQueue } from "@/lib/queue";
 import { notify } from "@/lib/toast";
 
@@ -12,20 +14,20 @@ type Row = { key: "checkin" | "survey" | "reward"; title: string; done: boolean;
 
 const BRACKET = { position: "absolute", width: 22, height: 22, borderColor: "#ff7a00", borderStyle: "solid", borderWidth: 0 } as const;
 
-function buildRows(f: Flow): Row[] {
+function buildRows(f: Flow, t: TFn): Row[] {
   const rewardLocked = !f.checkedIn || (f.surveyEnabled && !f.surveyDone);
   const rows: Row[] = [
-    { key: "checkin", title: "สแกนเช็คอิน", done: f.checkedIn, locked: false, sub: f.checkedIn ? "เช็คอินแล้ว" : "แสดง QR ให้เจ้าหน้าที่สแกน" },
+    { key: "checkin", title: t("สแกนเช็คอิน"), done: f.checkedIn, locked: false, sub: f.checkedIn ? t("เช็คอินแล้ว") : t("แสดง QR ให้เจ้าหน้าที่สแกน") },
   ];
   if (f.surveyEnabled) {
     rows.push({
-      key: "survey", title: "ทำแบบประเมิน", done: f.surveyDone, locked: !f.checkedIn,
-      sub: f.surveyDone ? "ขอบคุณที่ทำแบบประเมิน" : f.checkedIn ? "เพื่อรับสิทธิ์ลุ้นของรางวัล" : "เช็คอินก่อนจึงจะทำได้",
+      key: "survey", title: t("ทำแบบประเมิน"), done: f.surveyDone, locked: !f.checkedIn,
+      sub: f.surveyDone ? t("ขอบคุณที่ทำแบบประเมิน") : f.checkedIn ? t("เพื่อรับสิทธิ์ลุ้นของรางวัล") : t("เช็คอินก่อนจึงจะทำได้"),
     });
   }
   rows.push({
-    key: "reward", title: "รับรางวัล", done: f.claimed, locked: rewardLocked,
-    sub: f.claimed ? "รับของที่ระลึกแล้ว" : !rewardLocked ? "แสดงตั๋วให้เจ้าหน้าที่" : !f.checkedIn ? "เช็คอินก่อนจึงจะรับได้" : "ทำแบบประเมินก่อนจึงจะรับได้",
+    key: "reward", title: t("รับรางวัล"), done: f.claimed, locked: rewardLocked,
+    sub: f.claimed ? t("รับของที่ระลึกแล้ว") : !rewardLocked ? t("แสดงตั๋วให้เจ้าหน้าที่") : !f.checkedIn ? t("เช็คอินก่อนจึงจะรับได้") : t("ทำแบบประเมินก่อนจึงจะรับได้"),
   });
   return rows;
 }
@@ -49,8 +51,9 @@ function Badge({ done, locked, n }: { done: boolean; locked: boolean; n: number 
 export default function PassAccordion({
   flow, code, qr, claimedAt, queue: initialQueue,
 }: { flow: Flow; code: string; qr: string; claimedAt: string | null; queue: MyQueue }) {
+  const { t } = useLang();
   const [queue, setQueue] = useState(initialQueue);
-  const rows = buildRows(flow);
+  const rows = buildRows(flow, t);
   const qStatus = queue.ticket?.status ?? "";
   const qActive = ["waiting", "requested", "called", "serving"].includes(qStatus);
   const firstOpen = rows.findIndex((r) => !r.done);
@@ -68,10 +71,10 @@ export default function PassAccordion({
     if (notified.current === qStatus) return;
     notified.current = qStatus;
     if (qStatus === "called") {
-      notify("success", "ถึงคิวของคุณแล้ว!", `ไปที่โต๊ะ ${queue.ticket?.deskNum ?? ""} สาขา ${queue.ticket?.branch ?? ""}`);
+      notify("success", t("ถึงคิวของคุณแล้ว!"), t("ไปที่โต๊ะ {n} สาขา {b}", { n: queue.ticket?.deskNum ?? "", b: queue.ticket?.branch ?? "" }));
       try { navigator.vibrate?.([200, 100, 200]); } catch { /* ไม่รองรับ */ }
     }
-  }, [qStatus, queue.ticket]);
+  }, [qStatus, queue.ticket, t]);
 
   async function refreshQueue() {
     try {
@@ -84,8 +87,8 @@ export default function PassAccordion({
     if (!flow.checkedIn) return;
     const tick = () => { if (document.visibilityState === "visible") void refreshQueue(); };
     document.addEventListener("visibilitychange", tick);
-    const t = qActive ? setInterval(tick, qStatus === "waiting" ? 5000 : 3000) : undefined;
-    return () => { document.removeEventListener("visibilitychange", tick); if (t) clearInterval(t); };
+    const timer = qActive ? setInterval(tick, qStatus === "waiting" ? 5000 : 3000) : undefined;
+    return () => { document.removeEventListener("visibilitychange", tick); if (timer) clearInterval(timer); };
   }, [flow.checkedIn, qActive, qStatus]);
 
   // แจ้งเตือนกลางจอเมื่อปลดล็อกขั้นถัดไป (ไม่แจ้งตอนเปิดหน้าครั้งแรก)
@@ -93,18 +96,18 @@ export default function PassAccordion({
   useEffect(() => {
     if (cur > seen.current) {
       const k = rows[cur]?.key;
-      if (k === "survey") notify("success", "เช็คอินสำเร็จ", "ยินดีต้อนรับ! ปลดล็อกแบบประเมินแล้ว");
-      else if (k === "reward") notify("success", "ปลดล็อกตั๋วรางวัลแล้ว", "แสดงตั๋วให้เจ้าหน้าที่ได้เลย");
+      if (k === "survey") notify("success", t("เช็คอินสำเร็จ"), t("ยินดีต้อนรับ! ปลดล็อกแบบประเมินแล้ว"));
+      else if (k === "reward") notify("success", t("ปลดล็อกตั๋วรางวัลแล้ว"), t("แสดงตั๋วให้เจ้าหน้าที่ได้เลย"));
     }
     seen.current = cur;
-  }, [cur, rows]);
+  }, [cur, rows, t]);
 
   function body(r: Row) {
     if (r.key === "checkin") {
       return (
         <>
           <p className="hidden px-5 pb-5 pt-1 text-center text-[0.875rem] text-muted lg:block">
-            {r.done ? "✓ เช็คอินแล้ว" : "แสดง QR ในบัตรประจำตัวด้านขวาให้เจ้าหน้าที่สแกน"} →
+            {r.done ? t("✓ เช็คอินแล้ว") : t("แสดง QR ในบัตรประจำตัวด้านขวาให้เจ้าหน้าที่สแกน")} →
           </p>
           <div className="px-5 pb-5 pt-1 text-center lg:hidden">
             <div className="relative mx-auto w-full max-w-60 rounded-2xl bg-white p-3">
@@ -127,12 +130,12 @@ export default function PassAccordion({
     }
     if (r.key === "survey") {
       if (r.done) {
-        return <p className="px-5 pb-5 pt-1 text-center text-[0.875rem] text-muted">ขอบคุณที่ร่วมตอบแบบประเมิน ตั๋วแลกของรางวัลของคุณพร้อมแล้ว</p>;
+        return <p className="px-5 pb-5 pt-1 text-center text-[0.875rem] text-muted">{t("ขอบคุณที่ร่วมตอบแบบประเมิน ตั๋วแลกของรางวัลของคุณพร้อมแล้ว")}</p>;
       }
       return (
         <div className="px-5 pb-5 pt-1 text-center">
-          <Link href="/survey" className="btn !min-h-11 !px-6 !text-[0.9375rem]">📝 ทำแบบประเมิน</Link>
-          <p className="mt-2.5 text-[0.8125rem] leading-snug text-muted">โปรดทำหลังเยี่ยมชมงานเรียบร้อยแล้ว</p>
+          <Link href="/survey" className="btn !min-h-11 !px-6 !text-[0.9375rem]">📝 {t("ทำแบบประเมิน")}</Link>
+          <p className="mt-2.5 text-[0.8125rem] leading-snug text-muted">{t("โปรดทำหลังเยี่ยมชมงานเรียบร้อยแล้ว")}</p>
         </div>
       );
     }
@@ -181,8 +184,8 @@ export default function PassAccordion({
         <div className="flex items-start gap-2.5 rounded-3xl border border-line bg-surface-2 p-3.5 text-[0.8125rem]">
           <span className="grid h-7 w-7 flex-none place-items-center rounded-xl bg-orange-50 text-[1rem]">💡</span>
           <div className="leading-relaxed text-body">
-            <strong className="text-ink">สนใจรับคำปรึกษา Portfolio กับคณาจารย์และรุ่นพี่?</strong>
-            <p className="mt-0.5 text-muted">เป็นกิจกรรมตามความสนใจ (ไม่บังคับ) ไปที่โต๊ะสาขาที่สนใจ แล้วกด <b className="text-ink">สแกน</b> ด้านล่างเพื่อสแกน QR รับคิว ใบคิวจะเด้งขึ้นบนสุดของหน้านี้อัตโนมัติ</p>
+            <strong className="text-ink">{t("สนใจรับคำปรึกษา Portfolio กับคณาจารย์และรุ่นพี่?")}</strong>
+            <p className="mt-0.5 text-muted">{t("เป็นกิจกรรมตามความสนใจ (ไม่บังคับ) ไปที่โต๊ะสาขาที่สนใจ แล้วกด “สแกน” ด้านล่างเพื่อสแกน QR รับคิว ใบคิวจะเด้งขึ้นบนสุดของหน้านี้อัตโนมัติ")}</p>
           </div>
         </div>
       )}

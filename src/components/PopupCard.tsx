@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { useLang } from "@/components/LangProvider";
 import type { ToastKind } from "@/lib/toast";
 
 const TONE: Record<ToastKind, { c: string; soft: string; icon: React.ReactNode }> = {
@@ -11,11 +12,12 @@ const TONE: Record<ToastKind, { c: string; soft: string; icon: React.ReactNode }
 
 /** การ์ด pop-up กลางจอ: ฉากมืดเบลอ + ไอคอนวงกลมเคลื่อนไหว + ปุ่มปิด (ใช้ร่วมกันทุกจุดที่ต้องแจ้งผล) */
 export default function PopupCard({
-  kind, title, text, children, actions, okLabel = "ตกลง", autoCloseMs, onClose,
+  kind, title, text, children, actions, okLabel, autoCloseMs, onClose,
 }: {
   kind: ToastKind; title: string; text?: string; children?: React.ReactNode;
   actions?: React.ReactNode; okLabel?: string; autoCloseMs?: number; onClose: () => void;
 }) {
+  const { t: tr } = useLang();
   const t = TONE[kind];
   useEffect(() => {
     if (!autoCloseMs) return;
@@ -44,7 +46,7 @@ export default function PopupCard({
         <div style={{ marginTop: 22, display: "flex", gap: 10 }}>
           {actions ?? (
             <button onClick={onClose} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: t.c, color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer", boxShadow: `0 8px 18px ${t.c}55` }}>
-              {okLabel}
+              {okLabel ?? tr("ตกลง")}
             </button>
           )}
         </div>

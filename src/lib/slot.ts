@@ -20,13 +20,14 @@ export function slotKey(label: string): string | null {
 }
 
 /** ข้อความสั้นสำหรับแสดงผล เช่น "12 พ.ย. 2569 · 11:00 น." (อ่านไม่ได้ = ข้อความเดิม) */
-export function slotDisplay(label: string | null | undefined, key?: string | null): string {
+const EN_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export function slotDisplay(label: string | null | undefined, key?: string | null, lang: "th" | "en" = "th"): string {
   if (!label) return "";
   const k = key ?? slotKey(label);
   if (!k) return label;
   const [date, time] = k.split(" ");
   const [y, mo, da] = date.split("-").map(Number);
-  return `${da} ${ABBR[mo - 1]} ${y + 543} · ${time} น.`;
+  return lang === "en" ? `${da} ${EN_ABBR[mo - 1]} ${y} · ${time}` : `${da} ${ABBR[mo - 1]} ${y + 543} · ${time} น.`;
 }
 
 /** รอบเวลาเยี่ยมชมที่เปิดให้เลือก (ตรงกับฟอร์มรับสมัคร) */

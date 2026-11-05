@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLang } from "@/components/LangProvider";
 import { browserClient } from "@/lib/supabase-browser";
 
 export function GoogleSignIn({ next = "/" }: { next?: string }) {
+  const { t } = useLang();
   const [busy, setBusy] = useState(false);
   async function go() {
     setBusy(true);
@@ -20,19 +22,20 @@ export function GoogleSignIn({ next = "/" }: { next?: string }) {
         <path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/>
         <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/>
       </svg>
-      เข้าสู่ระบบด้วย Google
+      {t("เข้าสู่ระบบด้วย Google")}
     </button>
   );
 }
 
 export function SignOut({ dark = false }: { dark?: boolean }) {
   const router = useRouter();
+  const { t } = useLang();
   return (
     <button
       className={`mt-4 w-full text-sm font-bold underline ${dark ? "text-muted" : "text-white/90"}`}
       onClick={async () => { await browserClient().auth.signOut(); router.replace("/"); router.refresh(); }}
     >
-      ออกจากระบบ
+      {t("ออกจากระบบ")}
     </button>
   );
 }

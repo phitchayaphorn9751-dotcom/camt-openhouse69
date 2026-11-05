@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Orbitron, Sarabun } from "next/font/google";
 import "./globals.css";
+import { LangProvider } from "@/components/LangProvider";
 import Toaster from "@/components/Toaster";
+import { getLang } from "@/lib/i18n-server";
 
 // ไทย: Sarabun / อังกฤษ: Inter (ตามเว็บ CAMT Workshop)
 // Inter โหลดเฉพาะชุดอักษรละติน ตัวอักษรไทยจึงตกไปใช้ Sarabun
@@ -24,14 +26,15 @@ export const viewport: Viewport = {
   themeColor: "#ff7a00",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const lang = await getLang();
   return (
-    <html lang="th" suppressHydrationWarning className={`${sarabun.variable} ${inter.variable} ${orbitron.variable} h-full antialiased`}>
+    <html lang={lang} suppressHydrationWarning className={`${sarabun.variable} ${inter.variable} ${orbitron.variable} h-full antialiased`}>
       <head>
         {/* ตั้งธีมก่อนวาดหน้าจอ กันภาพกะพริบ: ใช้ค่าที่เคยเลือก ไม่มีค่า = โหมดมืด (ธีม Nextopia) */}
         <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('oh_theme');if(!t)t='dark';document.documentElement.dataset.theme=t}catch(e){}" }} />
       </head>
-      <body className="min-h-full flex flex-col">{children}<Toaster /></body>
+      <body className="min-h-full flex flex-col"><LangProvider lang={lang}>{children}<Toaster /></LangProvider></body>
     </html>
   );
 }
