@@ -15,8 +15,8 @@ export const tstamp = (iso: string | null) => iso ? new Date(iso).toLocaleTimeSt
 export const branchName = (id: string) => branchOf(id)?.name ?? id;
 export const gradeText = (g: string | null | undefined) => g || "—";
 
-export function Hero({ kicker, title, desc }: { kicker: string; title: string; desc: string }) {
-  return <section className="hero"><div><div className="eyebrow">{kicker}</div><h1>{title}</h1><p>{desc}</p></div></section>;
+export function Hero({ kicker, title, desc }: { kicker: string; title: string; desc?: string }) {
+  return <section className="hero"><div><div className="eyebrow">{kicker}</div><h1>{title}</h1>{desc && <p>{desc}</p>}</div></section>;
 }
 export function Badge({ status }: { status: QStatus }) { return <span className={`badge ${status}`}>{STATUS[status]}</span>; }
 export function Blank({ emoji, children }: { emoji: string; children: React.ReactNode }) {

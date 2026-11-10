@@ -18,6 +18,8 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
   const pending = req(point);
   const recent = board.tickets.filter((t) => t.status === "called" && t.point === point).sort((a, b) => (b.called_at ?? "").localeCompare(a.called_at ?? ""));
   const skipped = board.tickets.filter((t) => t.status === "skipped");
+  // คิวที่ปรึกษาจบแล้วของจุดนี้ (บอร์ดเก็บเฉพาะที่จบภายใน 1 ชั่วโมงล่าสุด)
+  const passed = board.tickets.filter((t) => t.status === "done" && t.point === point).sort((a, b) => (b.finished_at ?? "").localeCompare(a.finished_at ?? ""));
 
   // มีคำขอใหม่เข้ามา → เสียง + สั่นเตือน
   const seen = useRef<number | null>(null);
@@ -35,14 +37,14 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
 
   return (
     <>
-      <Hero kicker="FOR QUEUE CALLERS" title="หน้าจุดเรียกคิวหน้าห้อง" desc="เจ้าหน้าที่ 2 คนเปิดหน้านี้บนมือถือคนละเครื่อง แล้วเลือกจุด A หรือ B เพื่อดูคำขอเรียกคิวจากรุ่นพี่ ก่อนเรียกด้วยเสียงและกดบันทึก" />
+      <Hero kicker="FOR QUEUE CALLERS" title="หน้าจุดเรียกคิวหน้าห้อง" />
       <div className="layout">
         <aside className="card pad">
           <h2 className="section-title">เลือกจุดประจำการ</h2>
-          <div className="row">
-            <button className={`btn ${point === "A" ? "purple" : "outline"}`} onClick={() => choose("A")} style={{ flex: 1 }}>📣 จุด A</button>
-            <button className={`btn ${point === "B" ? "purple" : "outline"}`} onClick={() => choose("B")} style={{ flex: 1 }}>📣 จุด B</button>
-          </div>
+          <select className="input" aria-label="จุดประจำการ" value={point} onChange={(e) => choose(e.target.value as "A" | "B")}>
+            <option value="A">📣 จุด A</option>
+            <option value="B">📣 จุด B</option>
+          </select>
           <div className="hr" />
           <div className="point-heading"><span className="sub" style={{ margin: 0 }}>คำขอจุด A</span><span className="point-label">{req("A").length} คิว</span></div>
           <div style={{ height: 12 }} />
@@ -82,6 +84,18 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
                 </div>
               ))}</div>
             ) : <p className="empty-small">ยังไม่มีคิวที่เรียกแล้ว</p>}
+          </div>
+          <div className="card pad" style={{ marginTop: 15 }}>
+            <h2 className="section-title">คิวที่ผ่านไปแล้ว</h2>
+            <p className="sub">คิวที่ปรึกษาเสร็จแล้วของจุด {point} ภายใน 1 ชั่วโมงล่าสุด ไว้เช็คว่าคิวไหนจบไปแล้ว</p>
+            {passed.length ? (
+              <div className="list">{passed.slice(0, 20).map((t) => (
+                <div className="list-row" key={t.id}>
+                  <div><b>{t.code}</b> <span className="helper">{t.name} · โต๊ะ {deskNum(t.desk_key)} · {t.branch} · จบ {tstamp(t.finished_at)}</span></div>
+                  <Badge status={t.status} />
+                </div>
+              ))}</div>
+            ) : <p className="empty-small">ยังไม่มีคิวที่จบแล้ว</p>}
           </div>
           <div className="card pad" style={{ marginTop: 15 }}>
             <h2 className="section-title">คิวที่ถูกข้าม</h2>
