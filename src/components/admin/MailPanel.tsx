@@ -3,11 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { confirmDialog, notify } from "@/lib/toast";
 
 type Status = { configured: boolean; sender: string; site: string; includeLink: boolean; withEmail: number; sent: number; pending: number };
-type Tpl = Record<"subject" | "brandLine" | "title" | "tagline" | "greeting" | "intro" | "qrNote" | "checkinSteps" | "footer" | "familyIntro" | "familyTips", string>;
+type Tpl = Record<"subject" | "brandLine" | "title" | "tagline" | "greeting" | "intro" | "qrNote" | "checkinSteps" | "mapUrl" | "footer" | "familyIntro" | "familyTips", string>;
 const FIELDS: [keyof Tpl, string, number][] = [
   ["subject", "หัวเรื่องอีเมล", 1], ["brandLine", "ข้อความเล็กบนหัว", 1], ["title", "ชื่องาน", 1], ["tagline", "บรรทัดใต้ชื่องาน", 1],
   ["greeting", "คำทักทาย", 1], ["intro", "ข้อความหลัก", 3], ["qrNote", "ข้อความใต้ภาพ QR", 2],
-  ["checkinSteps", "ขั้นตอน Check-in หน้างาน / กำหนดการ (กล่องเน้นใต้ QR)", 9], ["footer", "ท้ายอีเมล", 2],
+  ["checkinSteps", "ขั้นตอน Check-in หน้างาน / กำหนดการ (กล่องเน้นใต้ QR)", 9], ["mapUrl", "ลิงก์ Google Maps ของปุ่มแผนที่", 1], ["footer", "ท้ายอีเมล", 2],
 ];
 // อีเมลรวม (อีเมลเดียวมีหลายคน)
 const FAMILY_FIELDS: [keyof Tpl, string, number][] = [
@@ -142,11 +142,11 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
             <option value="none">ผู้เข้าร่วม (ไม่อยู่กลุ่มใด)</option>
             {groups.map((g) => <option key={g.id} value={g.id}>กลุ่ม {g.label}</option>)}
           </select>
-          <p className="mt-1 text-[0.8125rem] leading-snug text-muted">
-            {isGroup
-              ? `ตัวเลข สถานะการส่ง และข้อความอีเมลด้านล่างเป็นของกลุ่ม “${gLabel}” ${custom ? "(ใช้ข้อความเฉพาะกลุ่ม)" : "(ยังใช้ข้อความของผู้เข้าร่วม — แก้ไขแล้วบันทึกเพื่อแยกเฉพาะกลุ่ม)"} · คนที่อยู่หลายกลุ่มจะได้รับอีเมลของแต่ละกลุ่มแยกกัน`
-              : "ผู้เข้าร่วม = คนที่ไม่ได้อยู่กลุ่มใด (เช่น ลงทะเบียนผ่านเว็บ) · แต่ละกลุ่มมีข้อความของตัวเอง เลือกกลุ่มเพื่อส่งและแก้ข้อความของกลุ่มนั้น"}
-          </p>
+          {isGroup && (
+            <p className="mt-1 text-[0.8125rem] leading-snug text-muted">
+              {`ตัวเลข สถานะการส่ง และข้อความอีเมลด้านล่างเป็นของกลุ่ม “${gLabel}” ${custom ? "(ใช้ข้อความเฉพาะกลุ่ม)" : "(ยังใช้ข้อความของผู้เข้าร่วม — แก้ไขแล้วบันทึกเพื่อแยกเฉพาะกลุ่ม)"} · คนที่อยู่หลายกลุ่มจะได้รับอีเมลของแต่ละกลุ่มแยกกัน`}
+            </p>
+          )}
         </div>
       )}
 
@@ -156,7 +156,7 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
           <button key={label} onClick={() => setFamily(v)} className={`rounded-[10px] border px-3 py-1.5 text-[0.8125rem] font-semibold ${family === v ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>{label}</button>
         ))}
       </div>
-      {family && <p className="mt-1.5 text-[0.8125rem] leading-snug text-muted">ตัวอย่างใช้ชื่อสมมติ 3 คน ระบบส่งฉบับนี้อัตโนมัติเมื่ออีเมลเดียวกันมีผู้เข้าร่วมหลายคน · หัวเรื่อง คำทักทาย และหัว-ท้ายอีเมลใช้ตามอีเมลคนเดียว (แก้ที่แท็บ “อีเมลคนเดียว”) กล่อง “ขั้นตอน Check-in” ก็ใช้ตามอีเมลคนเดียวด้วย แก้เพิ่มได้เฉพาะข้อความหลักและคำแนะนำ · ปุ่มลิงก์ส่วนตัวของแต่ละคนจะแสดงเมื่อเปิดโหมดมีลิงก์ (MAIL_INCLUDE_LINK=1)</p>}
+
       {preview && (
         <div className="mt-3 overflow-hidden rounded-xl border border-line">
           <div className="border-b border-line bg-surface-2 px-3.5 py-2.5">
