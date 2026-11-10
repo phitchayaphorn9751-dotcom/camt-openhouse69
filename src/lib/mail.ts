@@ -47,7 +47,7 @@ export async function sendMail(opts: { to: string; subject: string; html: string
 /** ข้อความในอีเมลที่แอดมินแก้ได้ผ่านหน้าเว็บ ใส่ {ชื่อ} {อีเมล} {รหัส} {รอบ} ในข้อความได้ */
 export type MailTemplate = {
   subject: string; brandLine: string; title: string; tagline: string;
-  greeting: string; intro: string; qrNote: string; imgHelp: string; loginNote: string; footer: string;
+  greeting: string; intro: string; qrNote: string; imgHelp: string; checkinSteps: string; loginNote: string; footer: string;
   // อีเมลรวม (อีเมลเดียวมีหลายคน): ใช้หัวเรื่อง/ทักทาย/หัว-ท้ายตามอีเมลคนเดียว เพิ่มแค่ข้อความหลักกับคำแนะนำ
   // ใส่ {จำนวน} {อีเมล} {ชื่อ} (ทุกชื่อ) ได้ · familyTips = หนึ่งบรรทัดต่อหนึ่งข้อ
   familyIntro: string; familyTips: string;
@@ -61,6 +61,11 @@ export const DEFAULT_TEMPLATE: MailTemplate = {
   intro: "ตั๋วเข้างานของคุณพร้อมแล้ว รอบเยี่ยมชมที่ลงทะเบียน: {รอบ}",
   qrNote: "แสดง QR นี้ให้เจ้าหน้าที่สแกนที่จุดลงทะเบียนในวันงาน",
   imgHelp: "ไม่เห็นภาพ QR? กด “แสดงรูปภาพ” ที่ด้านบนของอีเมล หรือเปิดไฟล์แนบ ticket-{รหัส}.png",
+  checkinSteps: `ขั้นตอนการ Check-in หน้างาน
+- เดินทางมายัง CAMT ด้วยตนเอง ตามวันและรอบเวลาที่ลงทะเบียนไว้ **โดยไม่ต้องไปยังหอประชุมมหาวิทยาลัยเชียงใหม่**
+- แสดง QR Code ที่แนบมาในอีเมลฉบับนี้ ต่อเจ้าหน้าที่ ณ จุดลงทะเบียน เพื่อ Check-in เข้าร่วมกิจกรรม
+
+หมายเหตุ: กรุณาเก็บอีเมลฉบับนี้ไว้ และเตรียม QR Code ให้พร้อมสำหรับแสดงต่อเจ้าหน้าที่ในวันเข้าร่วมกิจกรรม เพื่อความสะดวกรวดเร็วในการ Check-in`,
   loginNote: "หรือเข้าเว็บ CAMT Nextopia (ตามลิงก์ที่ประกาศในช่องทางของงาน) แล้วเข้าสู่ระบบด้วย Google โดยใช้อีเมล {อีเมล} (ต้องเป็นอีเมลเดียวกับที่ลงทะเบียนไว้) จะเห็นตั๋วใบเดียวกันนี้",
   footer: "วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่",
   familyIntro: "อีเมลฉบับนี้รวมบัตรเข้างานของผู้เข้าร่วมทั้ง {จำนวน} ท่านที่ลงทะเบียนด้วยอีเมล {อีเมล} แต่ละท่านใช้ QR ของตัวเองสแกนที่จุดลงทะเบียนในวันงาน",
@@ -74,13 +79,50 @@ export function mergeTemplate(raw: unknown): MailTemplate {
   const out = { ...DEFAULT_TEMPLATE };
   for (const k of TEMPLATE_KEYS) {
     const v = o[k];
-    if (typeof v === "string" && v.trim()) out[k] = v.trim().slice(0, k === "familyTips" ? 1500 : 600);
+    if (typeof v === "string" && v.trim()) out[k] = v.trim().slice(0, k === "familyTips" || k === "checkinSteps" ? 3000 : 600);
   }
   return out;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const nl2br = (s: string) => esc(s).replace(/\n/g, "<br>");
+
+/** **ตัวหนา** ในข้อความ (หลัง escape แล้ว) */
+const boldInline = (h: string) => h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+
+/**
+ * ข้อความ "ขั้นตอน Check-in" ที่แอดมินแก้ได้ → HTML กล่องเน้น
+ * รูปแบบ: บรรทัดที่ขึ้นต้นด้วย "- " = ข้อ (bullet) · บรรทัดเวลา เช่น "13:00–14:30 น.  รายละเอียด" (เว้นวรรคตั้งแต่ 2 ตัว) = ตารางกำหนดการ
+ * บรรทัดที่ขึ้นต้นว่า "หมายเหตุ" = ตัวเล็ก · บรรทัดแรกหลังเว้นบรรทัด = หัวข้อ · **ข้อความ** = ตัวหนา
+ */
+export function stepsHtml(raw: string): string {
+  const lines = raw.replace(/\r/g, "").split("\n").map((l) => l.trim());
+  const sched = /^(\d{1,2}[:.]\d{2}\s*[–-]\s*\d{1,2}[:.]\d{2}\s*น?\.?)(?:\s{2,}|\t)(.+)$/;
+  let out = "", mode: "" | "ul" | "tb" = "", afterBlank = true;
+  const close = () => { if (mode === "ul") out += "</ul>"; if (mode === "tb") out += "</table>"; mode = ""; };
+  for (const l of lines) {
+    if (!l) { close(); afterBlank = true; continue; }
+    const m = sched.exec(l);
+    if (/^[-•]\s+/.test(l)) {
+      if (mode !== "ul") { close(); out += '<ul style="margin:6px 0 8px;padding-left:20px;font-size:14px;line-height:1.7;color:#1e2a44">'; mode = "ul"; }
+      out += `<li>${boldInline(esc(l.replace(/^[-•]\s+/, "")))}</li>`;
+    } else if (m) {
+      if (mode !== "tb") { close(); out += '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 8px;font-size:14px;line-height:1.6;color:#1e2a44">'; mode = "tb"; }
+      out += `<tr><td style="padding:2px 14px 2px 0;white-space:nowrap;font-weight:700;vertical-align:top">${esc(m[1])}</td><td style="padding:2px 0">${boldInline(esc(m[2]))}</td></tr>`;
+    } else if (/^หมายเหตุ/.test(l)) {
+      close(); out += `<p style="margin:10px 0 0;font-size:12.5px;line-height:1.6;color:#64708a">${boldInline(esc(l))}</p>`;
+    } else if (afterBlank) {
+      close(); out += `<p style="margin:${out ? "14px" : "0"} 0 4px;font-size:15px;font-weight:800;color:#c2410c">${boldInline(esc(l))}</p>`;
+    } else {
+      close(); out += `<p style="margin:2px 0 6px;font-size:14px;font-weight:600;color:#1e2a44">${boldInline(esc(l))}</p>`;
+    }
+    afterBlank = false;
+  }
+  close();
+  return out;
+}
+const stepsBox = (raw: string) => (raw.trim() ? `<div style="margin:0 0 16px;padding:14px 16px;border:1px solid #fcd9b6;border-left:4px solid #ff7a00;border-radius:12px;background:#fff8f1;text-align:left">${stepsHtml(raw)}</div>` : "");
+const stepsText = (raw: string) => (raw.trim() ? [raw.replace(/\*\*/g, "").trim(), ""] : []);
 
 /** อีเมลแจ้งผู้สมัคร: ตั๋วเข้างานพร้อมแล้ว พร้อมภาพ QR (ข้อความแก้ได้ผ่านหน้าเว็บ) */
 export function ticketEmail(
@@ -91,7 +133,9 @@ export function ticketEmail(
 ) {
   const url = siteUrl();
   const vars: Record<string, string> = { "{ชื่อ}": p.name, "{อีเมล}": p.email, "{รหัส}": p.code, "{รอบ}": p.slot || "ยังไม่ระบุ" };
-  const fill = (t: string) => Object.entries(vars).reduce((acc, [k, v]) => acc.split(k).join(v), t);
+  // ไม่มีรอบเวลา: ตัดประโยค "รอบเยี่ยมชมที่ลงทะเบียน: {รอบ}" ออก ไม่ให้ขึ้น "ยังไม่ระบุ"
+  const pre = (t: string) => (p.slot ? t : t.replace(/\s*รอบเยี่ยมชมที่ลงทะเบียน:\s*\{รอบ\}/g, ""));
+  const fill = (t: string) => Object.entries(vars).reduce((acc, [k, v]) => acc.split(k).join(v), pre(t));
   const T = Object.fromEntries(TEMPLATE_KEYS.map((k) => [k, fill(tpl[k])])) as MailTemplate;
 
   const text = [
@@ -99,6 +143,7 @@ export function ticketEmail(
     T.intro, "",
     ...(variant === "full" ? [`ลิงก์: ${url}`, ""] : []),
     ...(variant === "plain" ? [] : [T.qrNote, `(แนบภาพ QR มาในอีเมลนี้ ไฟล์ ticket-${p.code}.png)`, ""]),
+    ...stepsText(T.checkinSteps),
     T.loginNote, "",
     `รหัสตั๋วของคุณ: ${p.code}`, "",
     T.title,
@@ -120,6 +165,7 @@ export function ticketEmail(
 <img src="${qrSrc}" width="240" height="240" alt="QR ตั๋วเข้างาน" style="display:block;width:240px;height:240px"></div>
 <p style="margin:8px 0 0;font-size:13px;color:#64708a">${nl2br(T.qrNote)}</p>
 <p style="margin:6px 0 0;font-size:12px;line-height:1.5;color:#94a3b8">${nl2br(T.imgHelp)}</p></div>
+${stepsBox(T.checkinSteps)}
 <p style="margin:0 0 6px;font-size:14px;line-height:1.6;color:#475569">${nl2br(T.loginNote)}</p>
 ${variant === "full" ? `<p style="text-align:center;margin:12px 0 16px"><a href="${esc(url)}" style="display:inline-block;background:#ff7a00;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:12px">เปิดตั๋วของฉัน</a></p>` : ""}
 <p style="margin:12px 0 0;text-align:center;font-size:13px;color:#64708a">รหัสตั๋ว <b style="font-family:monospace;letter-spacing:.2em;color:#1e2a44">${esc(p.code)}</b></p>
@@ -158,6 +204,7 @@ export function familyTicketEmail(
   const text = [
     greeting, "", intro, "",
     ...people.flatMap((p, i) => [`${i + 1}. ${p.name}`, `   รหัสตั๋ว: ${p.code}`, ...(p.slot ? [`   รอบเยี่ยมชม: ${p.slot}`] : []), ...(variant === "full" ? [`   ลิงก์บัตร: ${ticketLink(p.code)}`] : []), ...(variant === "plain" ? [] : [`   (แนบภาพ QR: ticket-${p.code}.png)`]), ""]),
+    ...stepsText(fill(T.checkinSteps)),
     ...tips.map((t) => `• ${t}`), "", T.title,
   ].join("\n");
 
@@ -182,6 +229,7 @@ ${variant === "full" ? `<p style="margin:10px 0 0"><a href="${esc(ticketLink(p.c
 <p style="margin:0 0 12px;font-size:16px;font-weight:700">${nl2br(greeting)}</p>
 <p style="margin:0 0 16px;font-size:15px;line-height:1.6">${nl2br(intro)}</p>
 ${cards}
+${stepsBox(fill(T.checkinSteps))}
 <div style="background:#fff7ed;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.6;color:#7c2d12"><b>คำแนะนำสำหรับผู้ปกครอง</b><ul style="margin:6px 0 0;padding-left:18px">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
 </td></tr>
 <tr><td style="padding:14px 24px;background:#f8fafc;text-align:center;font-size:12px;color:#94a3b8">${nl2br(T.footer)}</td></tr>

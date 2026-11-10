@@ -3,11 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { confirmDialog, notify } from "@/lib/toast";
 
 type Status = { configured: boolean; sender: string; site: string; includeLink: boolean; withEmail: number; sent: number; pending: number };
-type Tpl = Record<"subject" | "brandLine" | "title" | "tagline" | "greeting" | "intro" | "qrNote" | "imgHelp" | "loginNote" | "footer" | "familyIntro" | "familyTips", string>;
+type Tpl = Record<"subject" | "brandLine" | "title" | "tagline" | "greeting" | "intro" | "qrNote" | "imgHelp" | "checkinSteps" | "loginNote" | "footer" | "familyIntro" | "familyTips", string>;
 const FIELDS: [keyof Tpl, string, number][] = [
   ["subject", "หัวเรื่องอีเมล", 1], ["brandLine", "ข้อความเล็กบนหัว", 1], ["title", "ชื่องาน", 1], ["tagline", "บรรทัดใต้ชื่องาน", 1],
   ["greeting", "คำทักทาย", 1], ["intro", "ข้อความหลัก", 3], ["qrNote", "ข้อความใต้ภาพ QR", 2], ["imgHelp", "ข้อความเมื่อไม่เห็นภาพ", 2],
-  ["loginNote", "ข้อความแนะนำเข้าเว็บ", 3], ["footer", "ท้ายอีเมล", 2],
+  ["checkinSteps", "ขั้นตอน Check-in หน้างาน / กำหนดการ (กล่องเน้นใต้ QR)", 9], ["loginNote", "ข้อความแนะนำเข้าเว็บ", 3], ["footer", "ท้ายอีเมล", 2],
 ];
 // อีเมลรวม (อีเมลเดียวมีหลายคน)
 const FAMILY_FIELDS: [keyof Tpl, string, number][] = [
@@ -156,7 +156,7 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
           <button key={label} onClick={() => setFamily(v)} className={`rounded-[10px] border px-3 py-1.5 text-[0.8125rem] font-semibold ${family === v ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>{label}</button>
         ))}
       </div>
-      {family && <p className="mt-1.5 text-[0.8125rem] leading-snug text-muted">ตัวอย่างใช้ชื่อสมมติ 3 คน ระบบส่งฉบับนี้อัตโนมัติเมื่ออีเมลเดียวกันมีผู้เข้าร่วมหลายคน · หัวเรื่อง คำทักทาย และหัว-ท้ายอีเมลใช้ตามอีเมลคนเดียว (แก้ที่แท็บ “อีเมลคนเดียว”) แก้เพิ่มได้เฉพาะข้อความหลักและคำแนะนำ · ปุ่มลิงก์ส่วนตัวของแต่ละคนจะแสดงเมื่อเปิดโหมดมีลิงก์ (MAIL_INCLUDE_LINK=1)</p>}
+      {family && <p className="mt-1.5 text-[0.8125rem] leading-snug text-muted">ตัวอย่างใช้ชื่อสมมติ 3 คน ระบบส่งฉบับนี้อัตโนมัติเมื่ออีเมลเดียวกันมีผู้เข้าร่วมหลายคน · หัวเรื่อง คำทักทาย และหัว-ท้ายอีเมลใช้ตามอีเมลคนเดียว (แก้ที่แท็บ “อีเมลคนเดียว”) กล่อง “ขั้นตอน Check-in” ก็ใช้ตามอีเมลคนเดียวด้วย แก้เพิ่มได้เฉพาะข้อความหลักและคำแนะนำ · ปุ่มลิงก์ส่วนตัวของแต่ละคนจะแสดงเมื่อเปิดโหมดมีลิงก์ (MAIL_INCLUDE_LINK=1)</p>}
       {preview && (
         <div className="mt-3 overflow-hidden rounded-xl border border-line">
           <div className="border-b border-line bg-surface-2 px-3.5 py-2.5">
@@ -180,6 +180,7 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
           {editing && (
             <div className="mt-3 space-y-3">
               <p className="text-[0.8125rem] leading-snug text-muted">ตัวอย่างด้านบนเปลี่ยนตามที่พิมพ์ ใส่ {family ? <><b className="text-ink">{"{จำนวน}"}</b> <b className="text-ink">{"{อีเมล}"}</b> <b className="text-ink">{"{ชื่อ}"}</b> (ทุกชื่อ)</> : <><b className="text-ink">{"{ชื่อ}"}</b> <b className="text-ink">{"{อีเมล}"}</b> <b className="text-ink">{"{รหัส}"}</b> <b className="text-ink">{"{รอบ}"}</b></>} ในข้อความเพื่อแทนด้วยข้อมูลของแต่ละคน เว้นว่างไว้ = ใช้ข้อความเริ่มต้น</p>
+              {!family && <p className="rounded-lg bg-surface-2 px-3 py-2 text-[0.8125rem] leading-relaxed text-muted">ช่อง “ขั้นตอน Check-in” จัดรูปแบบได้: ขึ้นต้นบรรทัดด้วย <b className="text-ink">- </b> = เป็นข้อ · บรรทัดเวลา เช่น <b className="text-ink">13:00–14:30 น.  การแข่งขัน</b> (เว้นวรรค 2 ตัวขึ้นไป) = ตารางกำหนดการ · บรรทัดแรกหลังเว้นบรรทัด = หัวข้อ · ขึ้นต้นว่า <b className="text-ink">หมายเหตุ</b> = ตัวเล็ก · <b className="text-ink">**ข้อความ**</b> = ตัวหนา</p>}
               {(family ? FAMILY_FIELDS : FIELDS).map(([k, label, rows]) => (
                 <div key={k}>
                   <label className="lbl">{label}</label>
