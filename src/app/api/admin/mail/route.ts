@@ -10,7 +10,7 @@ export const maxDuration = 60;
 
 type Sent = { sentAt: string; count: number };
 type Extra = { slot?: string; slotKey?: string; mail?: Sent; mailG?: Record<string, Sent>; mailError?: { at: string; reason: string } } & Record<string, unknown>;
-const BATCH = 12; // ส่งทีละชุดต่อคำขอ (ไม่เกินเวลาของฟังก์ชัน)
+const BATCH = 8; // ส่งทีละชุดต่อคำขอ (ฟังก์ชันอยู่ได้ 60 วินาที: 8 ฉบับ ≈ 20–40 วินาที เผื่อเวลาไว้)
 const GAP_MS = 1500; // เว้นช่วงระหว่างฉบับ ไม่ยิงรัว (ลดโอกาสถูกมองเป็นสแปม)
 const gKey = (g: string) => g.replace(/-/g, ""); // คีย์สถานะการส่งต่อกลุ่มใน extra.mailG
 const sentOf = (x: Extra, g?: string): Sent | undefined => (g ? x.mailG?.[gKey(g)] : x.mail);

@@ -17,14 +17,19 @@ export const mailConfigured = () => !!process.env.MAIL_USER && (!!process.env.MA
 export const mailSender = () => process.env.MAIL_USER ?? "";
 export const siteUrl = () => (process.env.SITE_URL || "https://camt-nextopia.vercel.app").replace(/\/$/, "");
 
+// ใช้การเชื่อมต่อ SMTP ร่วมกัน (pool) ไม่เปิดการเชื่อมต่อ+ล็อกอินใหม่ทุกฉบับ ส่งได้เร็วขึ้นหลายเท่า (เดิมฉบับละ ~3.5 วินาที)
+let cached: ReturnType<typeof nodemailer.createTransport> | null = null;
 function transport() {
   if (process.env.MAIL_DRY_RUN === "1") return nodemailer.createTransport({ jsonTransport: true });
-  return nodemailer.createTransport({
+  if (cached) return cached;
+  cached = nodemailer.createTransport({
     host: process.env.MAIL_HOST || "smtp.gmail.com",
     port: Number(process.env.MAIL_PORT || 465),
     secure: Number(process.env.MAIL_PORT || 465) === 465,
     auth: { user: process.env.MAIL_USER, pass: process.env.MAIL_PASSWORD },
+    pool: true, maxConnections: 1, maxMessages: 100,
   });
+  return cached;
 }
 
 /** ภาพ QR ตั๋ว (PNG) ของรหัสนั้น ใช้แนบอีเมลและแสดงในตัวอีเมล */
