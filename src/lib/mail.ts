@@ -47,7 +47,7 @@ export async function sendMail(opts: { to: string; subject: string; html: string
 /** ข้อความในอีเมลที่แอดมินแก้ได้ผ่านหน้าเว็บ ใส่ {ชื่อ} {อีเมล} {รหัส} {รอบ} ในข้อความได้ */
 export type MailTemplate = {
   subject: string; brandLine: string; title: string; tagline: string;
-  greeting: string; intro: string; qrNote: string; imgHelp: string; checkinSteps: string; loginNote: string; footer: string;
+  greeting: string; intro: string; qrNote: string; checkinSteps: string; footer: string;
   // อีเมลรวม (อีเมลเดียวมีหลายคน): ใช้หัวเรื่อง/ทักทาย/หัว-ท้ายตามอีเมลคนเดียว เพิ่มแค่ข้อความหลักกับคำแนะนำ
   // ใส่ {จำนวน} {อีเมล} {ชื่อ} (ทุกชื่อ) ได้ · familyTips = หนึ่งบรรทัดต่อหนึ่งข้อ
   familyIntro: string; familyTips: string;
@@ -60,16 +60,14 @@ export const DEFAULT_TEMPLATE: MailTemplate = {
   greeting: "สวัสดีคุณ {ชื่อ}",
   intro: "ตั๋วเข้างานของคุณพร้อมแล้ว รอบเยี่ยมชมที่ลงทะเบียน: {รอบ}",
   qrNote: "แสดง QR นี้ให้เจ้าหน้าที่สแกนที่จุดลงทะเบียนในวันงาน",
-  imgHelp: "ไม่เห็นภาพ QR? กด “แสดงรูปภาพ” ที่ด้านบนของอีเมล หรือเปิดไฟล์แนบ ticket-{รหัส}.png",
   checkinSteps: `ขั้นตอนการ Check-in หน้างาน
 - เดินทางมายัง CAMT ด้วยตนเอง ตามวันและรอบเวลาที่ลงทะเบียนไว้ **โดยไม่ต้องไปยังหอประชุมมหาวิทยาลัยเชียงใหม่**
 - แสดง QR Code ที่แนบมาในอีเมลฉบับนี้ ต่อเจ้าหน้าที่ ณ จุดลงทะเบียน เพื่อ Check-in เข้าร่วมกิจกรรม
 
 หมายเหตุ: กรุณาเก็บอีเมลฉบับนี้ไว้ และเตรียม QR Code ให้พร้อมสำหรับแสดงต่อเจ้าหน้าที่ในวันเข้าร่วมกิจกรรม เพื่อความสะดวกรวดเร็วในการ Check-in`,
-  loginNote: "หรือเข้าเว็บ CAMT Nextopia (ตามลิงก์ที่ประกาศในช่องทางของงาน) แล้วเข้าสู่ระบบด้วย Google โดยใช้อีเมล {อีเมล} (ต้องเป็นอีเมลเดียวกับที่ลงทะเบียนไว้) จะเห็นตั๋วใบเดียวกันนี้",
   footer: "วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่",
   familyIntro: "อีเมลฉบับนี้รวมบัตรเข้างานของผู้เข้าร่วมทั้ง {จำนวน} ท่านที่ลงทะเบียนด้วยอีเมล {อีเมล} แต่ละท่านใช้ QR ของตัวเองสแกนที่จุดลงทะเบียนในวันงาน",
-  familyTips: "แนะนำให้แคปภาพหน้าจอ (Screenshot) QR Code ของแต่ละท่านเก็บไว้ในอัลบั้มรูปมือถือ เผื่อสัญญาณอินเทอร์เน็ตหน้างานหนาแน่น\nหรือส่งต่ออีเมลนี้/ส่งต่อภาพ QR เข้า LINE ให้น้องแต่ละคนเปิดจากมือถือตัวเอง\nเข้าเว็บ CAMT Nextopia ด้วย Google อีเมล {อีเมล} จะเห็นบัตรของทุกท่านและสลับดูได้",
+  familyTips: "แนะนำให้แคปภาพหน้าจอ (Screenshot) QR Code ของแต่ละท่านเก็บไว้ในอัลบั้มรูปมือถือ เผื่อสัญญาณอินเทอร์เน็ตหน้างานหนาแน่น\nหรือส่งต่ออีเมลนี้/ส่งต่อภาพ QR เข้า LINE ให้น้องแต่ละคนเปิดจากมือถือตัวเอง",
 };
 export const TEMPLATE_KEYS = Object.keys(DEFAULT_TEMPLATE) as (keyof MailTemplate)[];
 
@@ -144,7 +142,6 @@ export function ticketEmail(
     ...(variant === "full" ? [`ลิงก์: ${url}`, ""] : []),
     ...(variant === "plain" ? [] : [T.qrNote, `(แนบภาพ QR มาในอีเมลนี้ ไฟล์ ticket-${p.code}.png)`, ""]),
     ...stepsText(T.checkinSteps),
-    T.loginNote, "",
     `รหัสตั๋วของคุณ: ${p.code}`, "",
     T.title,
   ].join("\n");
@@ -162,13 +159,11 @@ export function ticketEmail(
 <p style="margin:0 0 14px;font-size:15px;line-height:1.6">${nl2br(T.intro)}</p>
 <div style="text-align:center;margin:0 0 16px">
 <div style="display:inline-block;border:2px solid #f1d9cc;border-radius:16px;padding:10px;background:#fff">
-<img src="${qrSrc}" width="240" height="240" alt="QR ตั๋วเข้างาน" style="display:block;width:240px;height:240px"></div>
-<p style="margin:8px 0 0;font-size:13px;color:#64708a">${nl2br(T.qrNote)}</p>
-<p style="margin:6px 0 0;font-size:12px;line-height:1.5;color:#94a3b8">${nl2br(T.imgHelp)}</p></div>
+<img src="${qrSrc}" width="240" height="240" alt="QR ตั๋วเข้างาน" style="display:block;width:240px;height:240px">
+<div style="margin-top:6px;font-size:13px;color:#64708a">รหัสตั๋ว <b style="font-family:monospace;letter-spacing:.2em;color:#1e2a44">${esc(p.code)}</b></div></div>
+<p style="margin:8px 0 0;font-size:13px;color:#64708a">${nl2br(T.qrNote)}</p></div>
 ${stepsBox(T.checkinSteps)}
-<p style="margin:0 0 6px;font-size:14px;line-height:1.6;color:#475569">${nl2br(T.loginNote)}</p>
 ${variant === "full" ? `<p style="text-align:center;margin:12px 0 16px"><a href="${esc(url)}" style="display:inline-block;background:#ff7a00;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:12px">เปิดตั๋วของฉัน</a></p>` : ""}
-<p style="margin:12px 0 0;text-align:center;font-size:13px;color:#64708a">รหัสตั๋ว <b style="font-family:monospace;letter-spacing:.2em;color:#1e2a44">${esc(p.code)}</b></p>
 </td></tr>
 <tr><td style="padding:14px 24px;background:#f8fafc;text-align:center;font-size:12px;color:#94a3b8">${nl2br(T.footer)}</td></tr>
 </table></td></tr></table></body></html>`;

@@ -3,11 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { confirmDialog, notify } from "@/lib/toast";
 
 type Status = { configured: boolean; sender: string; site: string; includeLink: boolean; withEmail: number; sent: number; pending: number };
-type Tpl = Record<"subject" | "brandLine" | "title" | "tagline" | "greeting" | "intro" | "qrNote" | "imgHelp" | "checkinSteps" | "loginNote" | "footer" | "familyIntro" | "familyTips", string>;
+type Tpl = Record<"subject" | "brandLine" | "title" | "tagline" | "greeting" | "intro" | "qrNote" | "checkinSteps" | "footer" | "familyIntro" | "familyTips", string>;
 const FIELDS: [keyof Tpl, string, number][] = [
   ["subject", "หัวเรื่องอีเมล", 1], ["brandLine", "ข้อความเล็กบนหัว", 1], ["title", "ชื่องาน", 1], ["tagline", "บรรทัดใต้ชื่องาน", 1],
-  ["greeting", "คำทักทาย", 1], ["intro", "ข้อความหลัก", 3], ["qrNote", "ข้อความใต้ภาพ QR", 2], ["imgHelp", "ข้อความเมื่อไม่เห็นภาพ", 2],
-  ["checkinSteps", "ขั้นตอน Check-in หน้างาน / กำหนดการ (กล่องเน้นใต้ QR)", 9], ["loginNote", "ข้อความแนะนำเข้าเว็บ", 3], ["footer", "ท้ายอีเมล", 2],
+  ["greeting", "คำทักทาย", 1], ["intro", "ข้อความหลัก", 3], ["qrNote", "ข้อความใต้ภาพ QR", 2],
+  ["checkinSteps", "ขั้นตอน Check-in หน้างาน / กำหนดการ (กล่องเน้นใต้ QR)", 9], ["footer", "ท้ายอีเมล", 2],
 ];
 // อีเมลรวม (อีเมลเดียวมีหลายคน)
 const FAMILY_FIELDS: [keyof Tpl, string, number][] = [
