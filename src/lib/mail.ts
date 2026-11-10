@@ -64,7 +64,7 @@ export const DEFAULT_TEMPLATE: MailTemplate = {
   intro: "ตั๋วเข้างานของคุณพร้อมแล้ว รอบเยี่ยมชมที่ลงทะเบียน: {รอบ}",
   qrNote: "แสดง QR นี้ให้เจ้าหน้าที่สแกนที่จุดลงทะเบียนในวันงาน",
   checkinSteps: `ขั้นตอนการ Check-in หน้างาน
-- เดินทางมายัง CAMT ด้วยตนเอง ตามวันและรอบเวลาที่ลงทะเบียนไว้ **โดยไม่ต้องไปยังหอประชุมมหาวิทยาลัยเชียงใหม่**
+- เดินทางมายัง CAMT ด้วยตนเอง ตามวันและรอบเวลาที่ลงทะเบียนไว้ **โดยไม่ต้องไปยังหอประชุมมหาวิทยาลัยเชียงใหม่** {แผนที่}
 - แสดง QR Code ที่แนบมาในอีเมลฉบับนี้ ต่อเจ้าหน้าที่ ณ จุดลงทะเบียน เพื่อ Check-in เข้าร่วมกิจกรรม
 
 หมายเหตุ: กรุณาเก็บอีเมลฉบับนี้ไว้ และเตรียม QR Code ให้พร้อมสำหรับแสดงต่อเจ้าหน้าที่ในวันเข้าร่วมกิจกรรม เพื่อความสะดวกรวดเร็วในการ Check-in`,
@@ -90,14 +90,19 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const nl2br = (s: string) => esc(s).replace(/\n/g, "<br>");
 
 /** **ตัวหนา** ในข้อความ (หลัง escape แล้ว) */
-const boldInline = (h: string) => h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const MAP_TOKEN = "{แผนที่}";
+const mapLinkHtml = (u: string) => `<a href="${esc(u)}" style="color:#c2410c;text-decoration:underline;font-weight:700">แผนที่ไป CAMT มช.</a>`;
+/** **ตัวหนา** และ {แผนที่} (ลิงก์ขีดเส้นใต้ “แผนที่ไป CAMT มช.” ต่อท้ายข้อความ) ในข้อความที่ escape แล้ว */
+let _mapHref = MAP_URL;
+const boldInline = (h: string) => h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(MAP_TOKEN).join(mapLinkHtml(_mapHref));
 
 /**
  * ข้อความ "ขั้นตอน Check-in" ที่แอดมินแก้ได้ → HTML กล่องเน้น
  * รูปแบบ: บรรทัดที่ขึ้นต้นด้วย "- " = ข้อ (bullet) · บรรทัดเวลา เช่น "13:00–14:30 น.  รายละเอียด" (เว้นวรรคตั้งแต่ 2 ตัว) = ตารางกำหนดการ
  * บรรทัดที่ขึ้นต้นว่า "หมายเหตุ" = ตัวเล็ก · บรรทัดแรกหลังเว้นบรรทัด = หัวข้อ · **ข้อความ** = ตัวหนา
  */
-export function stepsHtml(raw: string): string {
+export function stepsHtml(raw: string, mapHref = MAP_URL): string {
+  _mapHref = mapHref;
   const lines = raw.replace(/\r/g, "").split("\n").map((l) => l.trim());
   const sched = /^(\d{1,2}[:.]\d{2}\s*[–-]\s*\d{1,2}[:.]\d{2}\s*น?\.?)(?:\s{2,}|\t)(.+)$/;
   let out = "", mode: "" | "ul" | "tb" = "", afterBlank = true;
@@ -123,11 +128,12 @@ export function stepsHtml(raw: string): string {
   close();
   return out;
 }
-const stepsBox = (raw: string) => (raw.trim() ? `<div style="margin:0 0 16px;padding:14px 16px;border:1px solid #fcd9b6;border-left:4px solid #ff7a00;border-radius:12px;background:#fff8f1;text-align:left">${stepsHtml(raw)}</div>` : "");
+const stepsBox = (raw: string, mapHref: string) => (raw.trim() ? `<div style="margin:0 0 16px;padding:14px 16px;border:1px solid #fcd9b6;border-left:4px solid #ff7a00;border-radius:12px;background:#fff8f1;text-align:left">${stepsHtml(raw, safeMap(mapHref))}</div>` : "");
 const safeMap = (u: string) => (/^https?:\/\//i.test(u.trim()) ? u.trim() : MAP_URL);
-const mapButton = (u: string) => `<p style="text-align:center;margin:0 0 16px"><a href="${esc(safeMap(u))}" style="display:inline-block;background:#fff;color:#c2410c;text-decoration:none;font-weight:700;font-size:15px;padding:12px 26px;border:2px solid #ff7a00;border-radius:12px">📍 เปิดแผนที่ไป CAMT มช. (Google Maps)</a></p>`;
-const mapText = (u: string) => [`แผนที่ CAMT มช. (Google Maps): ${safeMap(u)}`, ""];
-const stepsText = (raw: string) => (raw.trim() ? [raw.replace(/\*\*/g, "").trim(), ""] : []);
+// ลิงก์แผนที่แบบข้อความขีดเส้นใต้ (ไม่มีกรอบ) ใต้กล่องขั้นตอน — แสดงเมื่อข้อความขั้นตอนไม่ได้ใส่ {แผนที่} ไว้เอง
+const mapLine = (raw: string, u: string) => (raw.includes(MAP_TOKEN) ? "" : `<p style="text-align:center;margin:0 0 16px;font-size:14px">${mapLinkHtml(safeMap(u))}</p>`);
+const mapText = (raw: string, u: string) => (raw.includes(MAP_TOKEN) ? [] : [`แผนที่ไป CAMT มช.: ${safeMap(u)}`, ""]);
+const stepsText = (raw: string, u: string) => (raw.trim() ? [raw.replace(/\*\*/g, "").split(MAP_TOKEN).join(`(แผนที่: ${safeMap(u)})`).trim(), ""] : []);
 
 /** อีเมลแจ้งผู้สมัคร: ตั๋วเข้างานพร้อมแล้ว พร้อมภาพ QR (ข้อความแก้ได้ผ่านหน้าเว็บ) */
 export function ticketEmail(
@@ -148,8 +154,8 @@ export function ticketEmail(
     T.intro, "",
     ...(variant === "full" ? [`ลิงก์: ${url}`, ""] : []),
     ...(variant === "plain" ? [] : [T.qrNote, `(แนบภาพ QR มาในอีเมลนี้ ไฟล์ ticket-${p.code}.png)`, ""]),
-    ...stepsText(T.checkinSteps),
-    ...mapText(T.mapUrl),
+    ...stepsText(T.checkinSteps, T.mapUrl),
+    ...mapText(T.checkinSteps, T.mapUrl),
     `รหัสตั๋วของคุณ: ${p.code}`, "",
     T.title,
   ].join("\n");
@@ -170,8 +176,8 @@ export function ticketEmail(
 <img src="${qrSrc}" width="240" height="240" alt="QR ตั๋วเข้างาน" style="display:block;width:240px;height:240px">
 <div style="margin-top:6px;font-size:13px;color:#64708a">รหัสตั๋ว <b style="font-family:monospace;letter-spacing:.2em;color:#1e2a44">${esc(p.code)}</b></div></div>
 <p style="margin:8px 0 0;font-size:13px;color:#64708a">${nl2br(T.qrNote)}</p></div>
-${stepsBox(T.checkinSteps)}
-${mapButton(T.mapUrl)}
+${stepsBox(T.checkinSteps, T.mapUrl)}
+${mapLine(T.checkinSteps, T.mapUrl)}
 ${variant === "full" ? `<p style="text-align:center;margin:12px 0 16px"><a href="${esc(url)}" style="display:inline-block;background:#ff7a00;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:12px">เปิดตั๋วของฉัน</a></p>` : ""}
 </td></tr>
 <tr><td style="padding:14px 24px;background:#f8fafc;text-align:center;font-size:12px;color:#94a3b8">${nl2br(T.footer)}</td></tr>
@@ -208,8 +214,8 @@ export function familyTicketEmail(
   const text = [
     greeting, "", intro, "",
     ...people.flatMap((p, i) => [`${i + 1}. ${p.name}`, `   รหัสตั๋ว: ${p.code}`, ...(p.slot ? [`   รอบเยี่ยมชม: ${p.slot}`] : []), ...(variant === "full" ? [`   ลิงก์บัตร: ${ticketLink(p.code)}`] : []), ...(variant === "plain" ? [] : [`   (แนบภาพ QR: ticket-${p.code}.png)`]), ""]),
-    ...stepsText(fill(T.checkinSteps)),
-    ...mapText(T.mapUrl),
+    ...stepsText(fill(T.checkinSteps), T.mapUrl),
+    ...mapText(T.checkinSteps, T.mapUrl),
     ...tips.map((t) => `• ${t}`), "", T.title,
   ].join("\n");
 
@@ -234,8 +240,8 @@ ${variant === "full" ? `<p style="margin:10px 0 0"><a href="${esc(ticketLink(p.c
 <p style="margin:0 0 12px;font-size:16px;font-weight:700">${nl2br(greeting)}</p>
 <p style="margin:0 0 16px;font-size:15px;line-height:1.6">${nl2br(intro)}</p>
 ${cards}
-${stepsBox(fill(T.checkinSteps))}
-${mapButton(T.mapUrl)}
+${stepsBox(fill(T.checkinSteps), T.mapUrl)}
+${mapLine(T.checkinSteps, T.mapUrl)}
 <div style="background:#fff7ed;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.6;color:#7c2d12"><b>คำแนะนำสำหรับผู้ปกครอง</b><ul style="margin:6px 0 0;padding-left:18px">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
 </td></tr>
 <tr><td style="padding:14px 24px;background:#f8fafc;text-align:center;font-size:12px;color:#94a3b8">${nl2br(T.footer)}</td></tr>
