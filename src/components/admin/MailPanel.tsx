@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { confirmDialog, notify } from "@/lib/toast";
 
 type Status = { configured: boolean; sender: string; site: string; includeLink: boolean; withEmail: number; sent: number; pending: number };
-type Tpl = Record<"subject" | "brandLine" | "title" | "tagline" | "greeting" | "intro" | "qrNote" | "imgHelp" | "loginNote" | "footer" | "familySubject" | "familyGreeting" | "familyIntro" | "familyTips", string>;
+type Tpl = Record<"subject" | "brandLine" | "title" | "tagline" | "greeting" | "intro" | "qrNote" | "imgHelp" | "loginNote" | "footer" | "familyIntro" | "familyTips", string>;
 const FIELDS: [keyof Tpl, string, number][] = [
   ["subject", "หัวเรื่องอีเมล", 1], ["brandLine", "ข้อความเล็กบนหัว", 1], ["title", "ชื่องาน", 1], ["tagline", "บรรทัดใต้ชื่องาน", 1],
   ["greeting", "คำทักทาย", 1], ["intro", "ข้อความหลัก", 3], ["qrNote", "ข้อความใต้ภาพ QR", 2], ["imgHelp", "ข้อความเมื่อไม่เห็นภาพ", 2],
@@ -11,7 +11,7 @@ const FIELDS: [keyof Tpl, string, number][] = [
 ];
 // อีเมลรวม (อีเมลเดียวมีหลายคน)
 const FAMILY_FIELDS: [keyof Tpl, string, number][] = [
-  ["familySubject", "หัวเรื่องอีเมลรวม", 1], ["familyGreeting", "คำทักทาย", 1], ["familyIntro", "ข้อความหลัก", 3], ["familyTips", "คำแนะนำสำหรับผู้ปกครอง (หนึ่งบรรทัดต่อหนึ่งข้อ)", 5],
+  ["familyIntro", "ข้อความหลัก (อีเมลรวมหลายคน)", 3], ["familyTips", "คำแนะนำสำหรับผู้ปกครอง (หนึ่งบรรทัดต่อหนึ่งข้อ)", 5],
 ];
 type Item = { id: string; name: string; email: string; status: "sent" | "pending" | "failed"; sentAt: string | null; count: number; error: string | null };
 const fmt = (iso: string) => new Date(iso).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
@@ -28,10 +28,11 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
   const [filter, setFilter] = useState<"all" | "sent" | "pending" | "failed">("all");
   const [more, setMore] = useState(50);
   const [walkin, setWalkin] = useState(false);
-  const [group, setGroup] = useState(""); // "" = ทุกคน (ข้อความกลาง)
+  const [group, setGroup] = useState(groups.length ? "none" : ""); // "none" = ผู้เข้าร่วม (ไม่อยู่กลุ่มใด) · id = กลุ่ม · "" = ทุกคน (ใช้เมื่อยังไม่มีกลุ่มเลย)
+  const isGroup = !!group && group !== "none"; // กลุ่มจริง (มีข้อความของตัวเอง)
   const [custom, setCustom] = useState<boolean | undefined>(undefined); // กลุ่มนี้มีข้อความเฉพาะหรือไม่
   const gq = group ? `&group=${group}` : "";
-  const gLabel = groups.find((g) => g.id === group)?.label;
+  const gLabel = group === "none" ? "ผู้เข้าร่วม" : groups.find((g) => g.id === group)?.label;
   const [frameH, setFrameH] = useState(640);
   const [tpl, setTpl] = useState<Tpl | null>(null);
   const [defaults, setDefaults] = useState<Tpl | null>(null);
@@ -81,12 +82,12 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
     setSavingTpl(true);
     const r = await fetch(`/api/admin/mail/template?x=1${gq}`, { method: "PUT", body: JSON.stringify({ template: tpl }) });
     setSavingTpl(false);
-    if (r.ok) { setTpl((await r.json()).template); if (group) setCustom(true); notify("success", "บันทึกข้อความอีเมลแล้ว", group ? `อีเมลที่ส่งให้กลุ่ม “${gLabel}” จะใช้ข้อความนี้` : "อีเมลที่ส่งต่อจากนี้จะใช้ข้อความใหม่"); }
+    if (r.ok) { setTpl((await r.json()).template); if (isGroup) setCustom(true); notify("success", "บันทึกข้อความอีเมลแล้ว", group ? `อีเมลที่ส่งให้${isGroup ? "กลุ่ม " : ""}“${gLabel}” จะใช้ข้อความนี้` : "อีเมลที่ส่งต่อจากนี้จะใช้ข้อความใหม่"); }
     else notify("error", "บันทึกไม่สำเร็จ", "กรุณาลองใหม่");
   }
 
   async function resetTpl() {
-    if (!(await confirmDialog(group ? "ใช้ข้อความกลางแทนข้อความของกลุ่มนี้?" : "คืนข้อความอีเมลเป็นค่าเริ่มต้น?", "ข้อความที่แก้ไว้จะหายไป", { okLabel: "คืนค่าเริ่มต้น", danger: true }))) return;
+    if (!(await confirmDialog(isGroup ? "ใช้ข้อความของผู้เข้าร่วมแทนข้อความของกลุ่มนี้?" : "คืนข้อความอีเมลเป็นค่าเริ่มต้น?", "ข้อความที่แก้ไว้จะหายไป", { okLabel: "คืนค่าเริ่มต้น", danger: true }))) return;
     const r = await fetch(`/api/admin/mail/template?x=1${gq}`, { method: "PUT", body: JSON.stringify({ reset: true }) });
     if (r.ok) { setTpl((await r.json()).template); notify("success", "คืนค่าเริ่มต้นแล้ว"); await load(); }
   }
@@ -106,7 +107,7 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
     const n = st.pending;
     if (n === 0) { notify("info", "ไม่มีผู้รับ", "ทุกคนได้รับอีเมลแล้ว"); return; }
     const ok = await confirmDialog(
-      group ? `ส่งอีเมลให้กลุ่ม “${gLabel}” ที่ยังไม่ได้รับ?` : "ส่งอีเมลให้ผู้ที่ยังไม่ได้รับ?",
+      group ? `ส่งอีเมลให้${isGroup ? "กลุ่ม " : ""}“${gLabel}” ที่ยังไม่ได้รับ?` : "ส่งอีเมลให้ผู้ที่ยังไม่ได้รับ?",
       `จะส่งถึง ${n.toLocaleString("th-TH")} คน${n > 450 ? " (เกินโควตา Gmail ต่อวัน อาจส่งไม่ครบ)" : ""}`,
       { okLabel: "ส่งอีเมล", highlight: `${n.toLocaleString("th-TH")} คน` },
     );
@@ -135,14 +136,16 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
 
       {groups.length > 0 && (
         <div className="mt-3 rounded-xl border border-line bg-surface-2 p-3">
-          <label className="mb-1 block text-[0.875rem] font-bold">ส่งให้กลุ่ม</label>
+          <label className="mb-1 block text-[0.875rem] font-bold">ส่งให้</label>
           <select value={group} onChange={(e) => { setGroup(e.target.value); setList(null); setPreview(null); setEditing(false); }} disabled={busy}
             className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-[0.9375rem]">
-            <option value="">ทุกคน (ข้อความกลาง)</option>
-            {groups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+            <option value="none">ผู้เข้าร่วม (ไม่อยู่กลุ่มใด)</option>
+            {groups.map((g) => <option key={g.id} value={g.id}>กลุ่ม {g.label}</option>)}
           </select>
           <p className="mt-1 text-[0.8125rem] leading-snug text-muted">
-            {group ? `ตัวเลข สถานะการส่ง และข้อความอีเมลด้านล่างเป็นของกลุ่ม “${gLabel}” ${custom ? "(ใช้ข้อความเฉพาะกลุ่ม)" : "(ยังใช้ข้อความกลาง — แก้ไขแล้วบันทึกเพื่อแยกเฉพาะกลุ่ม)"} · คนที่อยู่หลายกลุ่มจะได้รับอีเมลของแต่ละกลุ่มแยกกัน` : "เลือกกลุ่มเพื่อส่งอีเมลเฉพาะกลุ่มด้วยข้อความของกลุ่มนั้น"}
+            {isGroup
+              ? `ตัวเลข สถานะการส่ง และข้อความอีเมลด้านล่างเป็นของกลุ่ม “${gLabel}” ${custom ? "(ใช้ข้อความเฉพาะกลุ่ม)" : "(ยังใช้ข้อความของผู้เข้าร่วม — แก้ไขแล้วบันทึกเพื่อแยกเฉพาะกลุ่ม)"} · คนที่อยู่หลายกลุ่มจะได้รับอีเมลของแต่ละกลุ่มแยกกัน`
+              : "ผู้เข้าร่วม = คนที่ไม่ได้อยู่กลุ่มใด (เช่น ลงทะเบียนผ่านเว็บ) · แต่ละกลุ่มมีข้อความของตัวเอง เลือกกลุ่มเพื่อส่งและแก้ข้อความของกลุ่มนั้น"}
           </p>
         </div>
       )}
@@ -153,7 +156,7 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
           <button key={label} onClick={() => setFamily(v)} className={`rounded-[10px] border px-3 py-1.5 text-[0.8125rem] font-semibold ${family === v ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>{label}</button>
         ))}
       </div>
-      {family && <p className="mt-1.5 text-[0.8125rem] leading-snug text-muted">ตัวอย่างใช้ชื่อสมมติ 3 คน ระบบจะส่งฉบับนี้อัตโนมัติเมื่ออีเมลเดียวกันมีผู้เข้าร่วมหลายคน · ปุ่มลิงก์ส่วนตัวของแต่ละคนจะแสดงเมื่อเปิดโหมดมีลิงก์ (MAIL_INCLUDE_LINK=1)</p>}
+      {family && <p className="mt-1.5 text-[0.8125rem] leading-snug text-muted">ตัวอย่างใช้ชื่อสมมติ 3 คน ระบบส่งฉบับนี้อัตโนมัติเมื่ออีเมลเดียวกันมีผู้เข้าร่วมหลายคน · หัวเรื่อง คำทักทาย และหัว-ท้ายอีเมลใช้ตามอีเมลคนเดียว (แก้ที่แท็บ “อีเมลคนเดียว”) แก้เพิ่มได้เฉพาะข้อความหลักและคำแนะนำ · ปุ่มลิงก์ส่วนตัวของแต่ละคนจะแสดงเมื่อเปิดโหมดมีลิงก์ (MAIL_INCLUDE_LINK=1)</p>}
       {preview && (
         <div className="mt-3 overflow-hidden rounded-xl border border-line">
           <div className="border-b border-line bg-surface-2 px-3.5 py-2.5">
@@ -176,7 +179,7 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
           </button>
           {editing && (
             <div className="mt-3 space-y-3">
-              <p className="text-[0.8125rem] leading-snug text-muted">ตัวอย่างด้านบนเปลี่ยนตามที่พิมพ์ ใส่ {family ? <><b className="text-ink">{"{จำนวน}"}</b> <b className="text-ink">{"{อีเมล}"}</b> <b className="text-ink">{"{ชื่องาน}"}</b></> : <><b className="text-ink">{"{ชื่อ}"}</b> <b className="text-ink">{"{อีเมล}"}</b> <b className="text-ink">{"{รหัส}"}</b> <b className="text-ink">{"{รอบ}"}</b></>} ในข้อความเพื่อแทนด้วยข้อมูลของแต่ละคน เว้นว่างไว้ = ใช้ข้อความเริ่มต้น</p>
+              <p className="text-[0.8125rem] leading-snug text-muted">ตัวอย่างด้านบนเปลี่ยนตามที่พิมพ์ ใส่ {family ? <><b className="text-ink">{"{จำนวน}"}</b> <b className="text-ink">{"{อีเมล}"}</b> <b className="text-ink">{"{ชื่อ}"}</b> (ทุกชื่อ)</> : <><b className="text-ink">{"{ชื่อ}"}</b> <b className="text-ink">{"{อีเมล}"}</b> <b className="text-ink">{"{รหัส}"}</b> <b className="text-ink">{"{รอบ}"}</b></>} ในข้อความเพื่อแทนด้วยข้อมูลของแต่ละคน เว้นว่างไว้ = ใช้ข้อความเริ่มต้น</p>
               {(family ? FAMILY_FIELDS : FIELDS).map(([k, label, rows]) => (
                 <div key={k}>
                   <label className="lbl">{label}</label>
@@ -189,7 +192,7 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
               ))}
               <div className="flex gap-2">
                 <button onClick={saveTpl} disabled={savingTpl} className="btn !min-h-11 flex-1 !text-[0.875rem]">{savingTpl ? "กำลังบันทึก..." : "บันทึกข้อความ"}</button>
-                <button onClick={resetTpl} className="btn btn-ghost !min-h-11 !px-4 !text-[0.875rem]">{group ? "ใช้ข้อความกลาง" : "คืนค่าเริ่มต้น"}</button>
+                <button onClick={resetTpl} className="btn btn-ghost !min-h-11 !px-4 !text-[0.875rem]">{isGroup ? "ใช้ข้อความของผู้เข้าร่วม" : "คืนค่าเริ่มต้น"}</button>
               </div>
             </div>
           )}

@@ -48,8 +48,9 @@ export async function sendMail(opts: { to: string; subject: string; html: string
 export type MailTemplate = {
   subject: string; brandLine: string; title: string; tagline: string;
   greeting: string; intro: string; qrNote: string; imgHelp: string; loginNote: string; footer: string;
-  // อีเมลรวม (อีเมลเดียวมีหลายคน) ใส่ {จำนวน} {อีเมล} ได้ · familyTips = หนึ่งบรรทัดต่อหนึ่งข้อ
-  familySubject: string; familyGreeting: string; familyIntro: string; familyTips: string;
+  // อีเมลรวม (อีเมลเดียวมีหลายคน): ใช้หัวเรื่อง/ทักทาย/หัว-ท้ายตามอีเมลคนเดียว เพิ่มแค่ข้อความหลักกับคำแนะนำ
+  // ใส่ {จำนวน} {อีเมล} {ชื่อ} (ทุกชื่อ) ได้ · familyTips = หนึ่งบรรทัดต่อหนึ่งข้อ
+  familyIntro: string; familyTips: string;
 };
 export const DEFAULT_TEMPLATE: MailTemplate = {
   subject: "ตั๋วเข้างาน CAMT Nextopia ของคุณพร้อมแล้ว",
@@ -62,8 +63,6 @@ export const DEFAULT_TEMPLATE: MailTemplate = {
   imgHelp: "ไม่เห็นภาพ QR? กด “แสดงรูปภาพ” ที่ด้านบนของอีเมล หรือเปิดไฟล์แนบ ticket-{รหัส}.png",
   loginNote: "หรือเข้าเว็บ CAMT Nextopia (ตามลิงก์ที่ประกาศในช่องทางของงาน) แล้วเข้าสู่ระบบด้วย Google โดยใช้อีเมล {อีเมล} (ต้องเป็นอีเมลเดียวกับที่ลงทะเบียนไว้) จะเห็นตั๋วใบเดียวกันนี้",
   footer: "วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่",
-  familySubject: "[{ชื่องาน}] บัตรเข้างานและ QR Code สำหรับผู้เข้าร่วม {จำนวน} ท่าน",
-  familyGreeting: "สวัสดีค่ะ/ครับ",
   familyIntro: "อีเมลฉบับนี้รวมบัตรเข้างานของผู้เข้าร่วมทั้ง {จำนวน} ท่านที่ลงทะเบียนด้วยอีเมล {อีเมล} แต่ละท่านใช้ QR ของตัวเองสแกนที่จุดลงทะเบียนในวันงาน",
   familyTips: "แนะนำให้แคปภาพหน้าจอ (Screenshot) QR Code ของแต่ละท่านเก็บไว้ในอัลบั้มรูปมือถือ เผื่อสัญญาณอินเทอร์เน็ตหน้างานหนาแน่น\nหรือส่งต่ออีเมลนี้/ส่งต่อภาพ QR เข้า LINE ให้น้องแต่ละคนเปิดจากมือถือตัวเอง\nเข้าเว็บ CAMT Nextopia ด้วย Google อีเมล {อีเมล} จะเห็นบัตรของทุกท่านและสลับดูได้",
 };
@@ -147,9 +146,12 @@ export function familyTicketEmail(
 ) {
   const n = people.length;
   const T = tpl;
-  const fill = (t: string) => t.split("{จำนวน}").join(String(n)).split("{อีเมล}").join(email).split("{ชื่องาน}").join(T.title);
-  const subject = fill(T.familySubject);
-  const greeting = fill(T.familyGreeting);
+  const names = n > 1 ? `${people.slice(0, -1).map((p) => p.name).join(", ")} และ ${people[n - 1].name}` : people[0]?.name ?? "";
+  const vars: [string, string][] = [["{จำนวน}", String(n)], ["{อีเมล}", email], ["{ชื่องาน}", T.title], ["{ชื่อ}", names], ["{รหัส}", people.map((p) => p.code).join(", ")], ["{รอบ}", "ตามบัตรของแต่ละท่าน"]];
+  const fill = (t: string) => vars.reduce((acc, [k, v]) => acc.split(k).join(v), t);
+  // หัวเรื่องและคำทักทายใช้ตามอีเมลคนเดียว (ถ้าหัวเรื่องไม่ได้ใส่ {จำนวน} จะต่อท้ายจำนวนคนให้)
+  const subject = fill(T.subject) + (T.subject.includes("{จำนวน}") ? "" : ` (${n} ท่าน)`);
+  const greeting = fill(T.greeting);
   const intro = fill(T.familyIntro);
   const tips = fill(T.familyTips).split("\n").map((x) => x.trim()).filter(Boolean);
 
