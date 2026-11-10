@@ -30,8 +30,6 @@ export default function AdvisorView({ board, isAdmin, act, reload }: { board: Bo
 
   const active = d ? board.tickets.find((t) => t.desk_key === d.key && IN_DESK.includes(t.status)) ?? null : null;
   const waitingTotal = d ? board.waiting[d.branch] ?? 0 : 0;
-  const inUse = d ? board.tickets.filter((t) => t.branch === d.branch && t.desk_key && IN_DESK.includes(t.status)).length : 0;
-  const branchDesks = d ? board.desks.filter((x) => x.branch === d.branch).length : 0;
   const skipped = d ? board.tickets.filter((t) => t.branch === d.branch && t.status === "skipped") : [];
 
   return (
@@ -68,42 +66,42 @@ export default function AdvisorView({ board, isAdmin, act, reload }: { board: Bo
             <section className="card pad"><Blank emoji="🪑"><b>ยังไม่ได้เลือกโต๊ะ</b><br />เลือกโต๊ะที่รับผิดชอบทางด้านซ้ายก่อน แล้วจึงขอคิวถัดไปได้</Blank></section>
           ) : (
             <section className="card pad">
-              <div className="pane-header">
+              <div className="pane-header center-head">
                 <div><h2 className="section-title" style={{ marginBottom: 5 }}>{d.branch} · โต๊ะ {d.num}</h2><p className="sub" style={{ margin: 0 }}>{branchName(d.branch)}</p></div>
                 <span className={`badge ${d.enabled ? "serving" : "skipped"}`}>{d.enabled ? "เปิดให้บริการ" : "ปิดโต๊ะ"}</span>
               </div>
-              <div className="kpi-grid">
+              <div className="kpi-grid center">
                 <div className="kpi"><small>รอคิวสาขานี้</small><div className="value">{waitingTotal}</div></div>
-                <div className="kpi"><small>โต๊ะกำลังใช้งาน</small><div className="value">{inUse}/{branchDesks}</div></div>
+                <div className="kpi"><small>ผ่านไปแล้ว</small><div className="value">{board.doneCount[d.branch] ?? 0} <span style={{ fontSize: 13, fontWeight: 800 }}>คิว</span></div></div>
                 <div className="kpi"><small>จุดเรียกคิว</small><div className="value">{d.point}</div></div>
               </div>
               {active ? (
-                <div className="slot-summary">
-                  <div className="row between"><small className="highlight">คิวของโต๊ะนี้</small><Badge status={active.status} /></div>
+                <div className="slot-summary center">
+                  <div className="row" style={{ gap: 8, alignItems: "center" }}><small className="highlight">คิวของโต๊ะนี้</small><Badge status={active.status} /></div>
                   <div className="code">{active.code}</div>
                   <p style={{ marginBottom: 4 }}><b>{active.name}</b>{active.school ? ` · ${active.school}` : ""}{active.grade ? ` · ${active.grade}` : ""}</p>
                   <p>{active.status === "requested" ? `ส่งคำขอไปจุดเรียกคิว ${active.point} แล้ว รอเจ้าหน้าที่กด “เรียกแล้ว”` : active.status === "called" ? "เจ้าหน้าที่เรียกแล้ว รอน้องเดินมาที่โต๊ะ" : `กำลังให้คำปรึกษาที่โต๊ะ ${d.num}`}</p>
                   {active.status === "requested" ? (
                     <button className="btn outline" onClick={() => void act("unassign", { id: active.id })}>↩ คืนคิวเข้ารายการรอ</button>
                   ) : active.status === "called" ? (
-                    <div className="button-row">
-                      <button className="btn green" onClick={() => void act("start", { id: active.id })}>✓ น้องมาถึง · เริ่มปรึกษา</button>
+                    <div className="stack">
+                      <button className="btn green big" onClick={() => void act("start", { id: active.id })}>✓ น้องมาถึง · เริ่มปรึกษา</button>
                       <button className="btn danger" onClick={() => void skip(active)}>ไม่มารับคิว · ข้าม</button>
                     </div>
                   ) : (<>
                     <LiveElapsed since={active.started_at} />
-                    <button className="btn primary" onClick={() => void act("finish", { id: active.id })}>✓ ปรึกษาเสร็จสิ้น · ปิดคิว</button>
+                    <button className="btn green big" onClick={() => void act("finish", { id: active.id })}>✓ ปรึกษาเสร็จสิ้น · ปิดคิว</button>
                   </>)}
                 </div>
               ) : (
-                <div className="slot-summary">
+                <div className="slot-summary center">
                   <small>สถานะโต๊ะ</small>
                   <div className="code" style={{ fontSize: 29 }}>ว่าง · พร้อมรับคิว</div>
                   <p>เมื่อกดขอคิว ระบบจะจัดเลขคิวที่รอนานที่สุดของสาขานี้ให้โต๊ะโดยเฉพาะ</p>
-                  <button className="btn primary" disabled={!d.enabled || !waitingTotal} onClick={() => void act("next", { desk: d.key })}>📣 ขอเรียกคิวถัดไป</button>
+                  <button className="btn primary big" disabled={!d.enabled || !waitingTotal} onClick={() => void act("next", { desk: d.key })}>📣 ขอเรียกคิวถัดไป</button>
                 </div>
               )}
-              <div className="tip">ลำดับที่ถูกต้อง: <b>โต๊ะขอคิว → เจ้าหน้าที่เรียกด้วยเสียง → เจ้าหน้าที่กดเรียกแล้ว → รุ่นพี่เริ่มปรึกษา → รุ่นพี่จบคิว</b></div>
+              <div className="tip flow-steps">{["ผู้เข้าร่วมรับคิว", "รุ่นพี่เรียกคิว", "ผู้เรียกคิวประกาศ", "รุ่นพี่ให้คำปรึกษา", "จบคิว"].map((x, i) => <span key={x}>{i + 1}. {x}</span>)}</div>
             </section>
           )}
 

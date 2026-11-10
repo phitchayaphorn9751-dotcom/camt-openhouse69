@@ -41,7 +41,7 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
       <div className="layout">
         <aside className="card pad">
           <h2 className="section-title">เลือกจุดประจำการ</h2>
-          <select className="input" aria-label="จุดประจำการ" value={point} onChange={(e) => choose(e.target.value as "A" | "B")}>
+          <select className="input" style={{ width: "100%" }} aria-label="จุดประจำการ" value={point} onChange={(e) => choose(e.target.value as "A" | "B")}>
             <option value="A">📣 จุด A</option>
             <option value="B">📣 จุด B</option>
           </select>
@@ -55,17 +55,16 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
         <section>
           <div className="card pad">
             <div className="pane-header">
-              <div><h2 className="section-title">📣 จุดเรียกคิว {point}</h2><p className="sub" style={{ margin: 0 }}>คำขอใหม่จากโต๊ะที่รับผิดชอบ เรียงก่อน–หลังตามเวลาที่ขอ</p></div>
+              <div><h2 className="section-title" style={{ margin: 0 }}>📣 จุดเรียกคิว {point}</h2></div>
               <span className="badge requested">{pending.length} รอประกาศ</span>
             </div>
             <div className="list">
-              {pending.length ? pending.map((t, i) => (
-                <article key={t.id} className={`call-card ${i === 0 ? "new" : ""}`}>
-                  <div className="row between"><span className="seq">คำขออันดับ {i + 1}</span><Badge status={t.status} /></div>
+              {pending.length ? pending.map((t) => (
+                <article key={t.id} className="call-card center new">
                   <div className="call-title">{t.code}</div>
-                  <div className="detail">สาขา <b>{t.branch}</b> · <b>โต๊ะ {deskNum(t.desk_key)}</b> · ขอเมื่อ {tstamp(t.requested_at)}<br />{t.name}{t.school ? ` · ${t.school}` : ""}</div>
-                  <div className="tip" style={{ marginBottom: 12 }}>พูดว่า “ขอเชิญคิว {t.code} สาขา {t.branch} ที่โต๊ะ {deskNum(t.desk_key)} ค่ะ/ครับ”</div>
-                  <button className="btn primary" onClick={() => void act("announce", { id: t.id })}>📢 เรียกด้วยเสียงแล้ว · ยืนยัน</button>
+                  <div className="call-branch">สาขา {t.branch} · โต๊ะ {deskNum(t.desk_key)}</div>
+                  <div className="detail">{t.name}{t.school ? ` · ${t.school}` : ""} · ขอเมื่อ {tstamp(t.requested_at)}</div>
+                  <button className="btn green big" onClick={() => void act("announce", { id: t.id })}>📢 เรียกคิวแล้ว · ยืนยัน</button>
                 </article>
               )) : <Blank emoji="🔔"><b>ยังไม่มีคำขอเรียกคิวที่จุด {point}</b><br />เมื่อรุ่นพี่กด “ขอเรียกคิวถัดไป” รายการจะปรากฏที่นี่</Blank>}
             </div>

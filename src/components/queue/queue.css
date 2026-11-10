@@ -71,6 +71,20 @@ html[data-theme="dark"] .qp {
 .qp .btn.outline { background: var(--surface); color: var(--purple); border: 1px solid var(--line); }
 .qp .btn.danger { background: #ffeff1; color: var(--bad); border: 1px solid #fad6dd; }
 .qp .btn.green { background: #0b8663; color: #fff; }
+/* ---- จัดกลางแบบหน้าเรียกคิว/หน้ารุ่นพี่ ---- */
+.qp .center { text-align: center; }
+.qp .center .button-row { justify-content: center; }
+.qp .pane-header.center-head { flex-direction: column; align-items: center; text-align: center; }
+.qp .call-card.center .call-title { font-size: clamp(44px, 12vw, 64px); margin: 8px 0 4px; }
+.qp .call-card.center .call-branch { font-size: 20px; font-weight: 900; color: var(--ink); }
+.qp .call-card.center .detail { margin: 6px 0 16px; }
+.qp .stack { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.qp .btn.big { display: block; width: 100%; max-width: 420px; margin: 0 auto; padding: 17px 22px; font-size: 17px; border-radius: 16px; }
+.qp .flow-steps { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; text-align: center; }
+.qp .flow-steps span {
+  white-space: nowrap; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; font-weight: 800; color: var(--ink); }
+.qp .flow-steps i { font-style: normal; color: var(--muted); font-size: 12px; }
+.qp .slot-summary.center .row { justify-content: center; }
 .qp .btn.small { font-size: 12px; padding: 9px 12px; }
 .qp .button-row { display: flex; gap: 8px; flex-wrap: wrap; }
 html[data-theme="dark"] .qp .btn.danger { background: rgb(248 113 113 / .14); border-color: rgb(248 113 113 / .35); }
