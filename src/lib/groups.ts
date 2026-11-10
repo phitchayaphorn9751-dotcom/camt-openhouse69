@@ -71,3 +71,16 @@ export async function isInGroup(participantId: string, groupId: string): Promise
   const { count } = await db().from("participant_groups").select("participant_id", { count: "exact", head: true }).eq("participant_id", participantId).eq("group_id", groupId);
   return (count ?? 0) > 0;
 }
+
+/** จำนวนคน (ไม่ซ้ำ) ที่อยู่ในกลุ่มอย่างน้อย 1 กลุ่ม และในนั้นเช็คอินแล้วกี่คน — ใช้หาจำนวน "ผู้เข้าร่วมทั่วไป" */
+export async function groupedPeople(): Promise<{ people: number; checked: number }> {
+  const { data, error } = await db().from("participant_groups").select("participant_id, participants!inner(checkins(id))").limit(50000);
+  if (error) return { people: 0, checked: 0 };
+  const seen = new Map<string, boolean>();
+  for (const row of (data ?? []) as unknown as { participant_id: string; participants: { checkins: unknown } | { checkins: unknown }[] }[]) {
+    const p = Array.isArray(row.participants) ? row.participants[0] : row.participants;
+    const ck = p?.checkins;
+    seen.set(row.participant_id, Array.isArray(ck) ? ck.length > 0 : !!ck);
+  }
+  return { people: seen.size, checked: [...seen.values()].filter(Boolean).length };
+}

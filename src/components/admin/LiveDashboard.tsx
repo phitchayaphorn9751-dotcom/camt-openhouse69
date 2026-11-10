@@ -93,7 +93,7 @@ export default function LiveDashboard({ initial, refreshDigest }: { initial: Das
         <section className="card p-4 md:p-5">
           <h2 className="mb-3 text-[1rem] font-extrabold md:text-lg">แยกตามกลุ่ม</h2>
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {s.groups.map((g) => {
+            {[{ id: "none", label: "ผู้เข้าร่วมทั่วไป", color: "#64748b", ...s.general }, ...s.groups].map((g) => {
               const p = pct(g.checkedIn, g.members);
               return (
                 <a key={g.id} href={`/participants?group=${g.id}`} className="block overflow-hidden rounded-xl border border-line bg-surface-2 p-3 hover:border-brand">

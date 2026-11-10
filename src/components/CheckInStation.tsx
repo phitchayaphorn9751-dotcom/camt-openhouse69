@@ -94,7 +94,7 @@ export default function CheckInStation({ initial, groups = [] }: { initial?: { r
         : { type: "warning", msg: "เช็คอินไปแล้ว!", name: j.name, school: j.school, note: `เช็คอินไปแล้วเมื่อ ${time(j.at)} น.`, chips, warn, code: j.code };
     } else if (j.status === "wronggroup") {
       const mine = groups.find((g) => g.id === scopeRef.current)?.label ?? "";
-      r = { type: "error", msg: "ไม่ใช่กลุ่มของจุดนี้", name: j.name, school: j.school, note: `จุดนี้รับเฉพาะกลุ่ม “${mine}” · คนนี้อยู่ในกลุ่ม: ${j.groups.map((g) => g.label).join(", ") || "ยังไม่มีกลุ่ม"}`, chips: [], code: j.code };
+      r = { type: "error", msg: "ไม่ใช่กลุ่มของจุดนี้", name: j.name, school: j.school, note: `จุดนี้รับเฉพาะกลุ่ม “${mine}” · คนนี้อยู่ในกลุ่ม: ${j.groups.map((g) => g.label).join(", ") || "ผู้เข้าร่วมทั่วไป"}`, chips: [], code: j.code };
     } else {
       r = { type: "error", msg: j.status === "invalid" ? "QR ไม่ถูกต้อง" : "ไม่พบรหัสนี้", note: j.status === "invalid" ? "QR นี้ไม่ใช่ตั๋วของงาน หรือถูกแก้ไข" : "ไม่พบรหัสนี้ในระบบ", chips: [] };
     }

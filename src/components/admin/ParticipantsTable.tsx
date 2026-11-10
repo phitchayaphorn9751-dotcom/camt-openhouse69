@@ -152,7 +152,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
         {groups.length > 0 && (
           <select className="field md:max-w-md" value={group} onChange={(e) => { setGroup(e.target.value); setPicked(new Set()); }} aria-label="กรองตามกลุ่ม">
             <option value="">ทุกกลุ่ม</option>
-            <option value="none">ยังไม่มีกลุ่ม</option>
+            <option value="none">ผู้เข้าร่วมทั่วไป (ไม่มีกลุ่ม)</option>
             {groups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
           </select>
         )}
