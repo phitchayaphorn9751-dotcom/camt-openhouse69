@@ -2,6 +2,7 @@ import QRCode from "qrcode";
 import DigitalId from "@/components/DigitalId";
 import ProfileHeader from "@/components/ProfileHeader";
 import ParticipantPage from "@/components/ParticipantPage";
+import PersonSwitch from "@/components/PersonSwitch";
 import PassAccordion from "@/components/PassAccordion";
 import { qrPayload } from "@/lib/code";
 import type { Me } from "@/lib/me";
@@ -24,7 +25,7 @@ export default async function HomeView({ email, p, survey }: { email: string; p:
   return (
     <ParticipantPage
       email={email} p={p}
-      profile={<ProfileHeader code={p.code} name={p.name} school={p.school} level={p.level} grade={p.grade} slot={p.slot} branch={p.interests[0]} />}
+      profile={<>{p.people.length > 1 && <div className="mb-3"><PersonSwitch people={p.people} currentId={p.id} /></div>}<ProfileHeader code={p.code} name={p.name} school={p.school} level={p.level} grade={p.grade} slot={p.slot} branch={p.interests[0]} /></>}
       aside={<DigitalId code={p.code} qr={qr} checkedIn={checkedIn} />}
     >
       <PassAccordion

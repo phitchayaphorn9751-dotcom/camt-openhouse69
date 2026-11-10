@@ -3,11 +3,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { confirmDialog, notify } from "@/lib/toast";
 
 type Status = { configured: boolean; sender: string; site: string; includeLink: boolean; withEmail: number; sent: number; pending: number };
-type Tpl = Record<"subject" | "brandLine" | "title" | "tagline" | "greeting" | "intro" | "qrNote" | "imgHelp" | "loginNote" | "footer", string>;
+type Tpl = Record<"subject" | "brandLine" | "title" | "tagline" | "greeting" | "intro" | "qrNote" | "imgHelp" | "loginNote" | "footer" | "familySubject" | "familyGreeting" | "familyIntro" | "familyTips", string>;
 const FIELDS: [keyof Tpl, string, number][] = [
   ["subject", "หัวเรื่องอีเมล", 1], ["brandLine", "ข้อความเล็กบนหัว", 1], ["title", "ชื่องาน", 1], ["tagline", "บรรทัดใต้ชื่องาน", 1],
   ["greeting", "คำทักทาย", 1], ["intro", "ข้อความหลัก", 3], ["qrNote", "ข้อความใต้ภาพ QR", 2], ["imgHelp", "ข้อความเมื่อไม่เห็นภาพ", 2],
   ["loginNote", "ข้อความแนะนำเข้าเว็บ", 3], ["footer", "ท้ายอีเมล", 2],
+];
+// อีเมลรวม (อีเมลเดียวมีหลายคน)
+const FAMILY_FIELDS: [keyof Tpl, string, number][] = [
+  ["familySubject", "หัวเรื่องอีเมลรวม", 1], ["familyGreeting", "คำทักทาย", 1], ["familyIntro", "ข้อความหลัก", 3], ["familyTips", "คำแนะนำสำหรับผู้ปกครอง (หนึ่งบรรทัดต่อหนึ่งข้อ)", 5],
 ];
 type Item = { id: string; name: string; email: string; status: "sent" | "pending" | "failed"; sentAt: string | null; count: number; error: string | null };
 const fmt = (iso: string) => new Date(iso).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
@@ -32,6 +36,8 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
   const [tpl, setTpl] = useState<Tpl | null>(null);
   const [defaults, setDefaults] = useState<Tpl | null>(null);
   const [editing, setEditing] = useState(false);
+  const [family, setFamily] = useState(false); // ดู/แก้ตัวอย่างอีเมลรวมหลายคน
+  const fq = family ? "&family=1" : "";
   const [savingTpl, setSavingTpl] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [preview, setPreview] = useState<{ subject: string; html: string; to: string; forName: string; real: boolean } | null>(null);
@@ -40,13 +46,13 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
     const w = (walkin ? "&walkin=1" : "") + gq;
     // ดึงพร้อมกันทั้งหมด ไม่รอทีละอัน
     const [r, l, pv, tp] = await Promise.all([
-      fetch(`/api/admin/mail?x=1${w}`), fetch(`/api/admin/mail?list=1${w}`), fetch(`/api/admin/mail/preview?x=1${gq}`), fetch(`/api/admin/mail/template?x=1${gq}`),
+      fetch(`/api/admin/mail?x=1${w}`), fetch(`/api/admin/mail?list=1${w}`), fetch(`/api/admin/mail/preview?x=1${gq}${fq}`), fetch(`/api/admin/mail/template?x=1${gq}`),
     ]);
     if (r.ok) setSt(await r.json());
     if (l.ok) setList((await l.json()).items);
     if (pv.ok) setPreview(await pv.json());
     if (tp.ok) { const j = await tp.json(); setTpl(j.template); setDefaults(j.defaults); setCustom(j.custom); }
-  }, [walkin, gq]);
+  }, [walkin, gq, fq]);
   useEffect(() => { // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
@@ -65,7 +71,7 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
     setTpl(next);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
-      const r = await fetch(`/api/admin/mail/preview?x=1${gq}`, { method: "POST", body: JSON.stringify({ template: next }) });
+      const r = await fetch(`/api/admin/mail/preview?x=1${gq}${fq}`, { method: "POST", body: JSON.stringify({ template: next }) });
       if (r.ok) setPreview(await r.json());
     }, 500);
   }
@@ -142,6 +148,12 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
       )}
 
       {/* ตัวอย่างอีเมลที่จะส่ง แสดงเลยไม่ต้องกดปุ่ม */}
+      <div className="mt-3 flex gap-2">
+        {([[false, "อีเมลคนเดียว"], [true, "อีเมลรวมหลายคน (อีเมลเดียวหลายคน)"]] as const).map(([v, label]) => (
+          <button key={label} onClick={() => setFamily(v)} className={`rounded-[10px] border px-3 py-1.5 text-[0.8125rem] font-semibold ${family === v ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>{label}</button>
+        ))}
+      </div>
+      {family && <p className="mt-1.5 text-[0.8125rem] leading-snug text-muted">ตัวอย่างใช้ชื่อสมมติ 3 คน ระบบจะส่งฉบับนี้อัตโนมัติเมื่ออีเมลเดียวกันมีผู้เข้าร่วมหลายคน · ปุ่มลิงก์ส่วนตัวของแต่ละคนจะแสดงเมื่อเปิดโหมดมีลิงก์ (MAIL_INCLUDE_LINK=1)</p>}
       {preview && (
         <div className="mt-3 overflow-hidden rounded-xl border border-line">
           <div className="border-b border-line bg-surface-2 px-3.5 py-2.5">
@@ -164,8 +176,8 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
           </button>
           {editing && (
             <div className="mt-3 space-y-3">
-              <p className="text-[0.8125rem] leading-snug text-muted">ตัวอย่างด้านบนเปลี่ยนตามที่พิมพ์ ใส่ <b className="text-ink">{"{ชื่อ}"}</b> <b className="text-ink">{"{อีเมล}"}</b> <b className="text-ink">{"{รหัส}"}</b> <b className="text-ink">{"{รอบ}"}</b> ในข้อความเพื่อแทนด้วยข้อมูลของแต่ละคน เว้นว่างไว้ = ใช้ข้อความเริ่มต้น</p>
-              {FIELDS.map(([k, label, rows]) => (
+              <p className="text-[0.8125rem] leading-snug text-muted">ตัวอย่างด้านบนเปลี่ยนตามที่พิมพ์ ใส่ {family ? <><b className="text-ink">{"{จำนวน}"}</b> <b className="text-ink">{"{อีเมล}"}</b> <b className="text-ink">{"{ชื่องาน}"}</b></> : <><b className="text-ink">{"{ชื่อ}"}</b> <b className="text-ink">{"{อีเมล}"}</b> <b className="text-ink">{"{รหัส}"}</b> <b className="text-ink">{"{รอบ}"}</b></>} ในข้อความเพื่อแทนด้วยข้อมูลของแต่ละคน เว้นว่างไว้ = ใช้ข้อความเริ่มต้น</p>
+              {(family ? FAMILY_FIELDS : FIELDS).map(([k, label, rows]) => (
                 <div key={k}>
                   <label className="lbl">{label}</label>
                   {rows === 1 ? (

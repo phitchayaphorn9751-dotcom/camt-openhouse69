@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { emailKey } from "@/lib/email";
+import { peopleOf } from "@/lib/people";
 import { rewardEligible } from "@/lib/survey";
 import { getSurvey, type ParticipantExtra } from "@/lib/survey-server";
 
@@ -9,9 +9,10 @@ type Out = { status: number; body: { ok?: true; claimedAt?: string; error?: stri
 /** บันทึกว่าผู้ใช้รับของที่ระลึกแล้ว (ระบุด้วยอีเมลที่ล็อกอิน): ต้องเช็คอิน+ประเมินแล้ว และรับได้ครั้งเดียว */
 export async function claimReward(email: string): Promise<Out> {
   const sb = db();
-  const { data: p } = await sb
-    .from("participants").select("id, extra, checkins(id)")
-    .eq("email_key", emailKey(email)).order("created_at", { ascending: true }).limit(1).maybeSingle();
+  const { selectedId } = await peopleOf(email);
+  const { data: p } = selectedId
+    ? await sb.from("participants").select("id, extra, checkins(id)").eq("id", selectedId).maybeSingle()
+    : { data: null };
   if (!p) return { status: 404, body: { error: "ไม่พบข้อมูลการลงทะเบียน" } };
 
   const extra = (p.extra ?? {}) as Extra;

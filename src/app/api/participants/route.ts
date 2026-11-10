@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { generateCode } from "@/lib/code";
+import { nameKey } from "@/lib/email";
 import { adminParticipantSchema, toRow } from "@/lib/participant-admin";
 import { queryParticipants } from "@/lib/participants-query";
 
@@ -29,8 +30,8 @@ export async function POST(req: Request) {
   const sb = db();
   const row = toRow(parsed.data);
   if (row.email_key) {
-    const { data: dup } = await sb.from("participants").select("id").eq("email_key", row.email_key).limit(1);
-    if (dup && dup.length > 0) return NextResponse.json({ error: "อีเมลนี้มีผู้เข้าร่วมอยู่แล้ว" }, { status: 409 });
+    const { data: dup } = await sb.from("participants").select("id, name").eq("email_key", row.email_key);
+    if ((dup ?? []).some((d) => nameKey(d.name as string) === nameKey(row.name as string))) return NextResponse.json({ error: "มีผู้เข้าร่วมชื่อนี้ที่ใช้อีเมลนี้อยู่แล้ว" }, { status: 409 });
   }
   for (let i = 0; i < 5; i++) {
     const code = generateCode();

@@ -3,7 +3,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { generateCode } from "@/lib/code";
-import { emailKey } from "@/lib/email";
+import { emailKey, personKey } from "@/lib/email";
+import { nameKey } from "@/lib/email";
 import { ensureGroup } from "@/lib/groups";
 import { slotKey } from "@/lib/slot";
 
@@ -40,12 +41,12 @@ export async function POST(req: Request) {
 
   const errors: { i?: number; reason: string }[] = [];
   const items: { i?: number; status: "created" | "updated" | "unchanged" | "error"; code?: string; reason?: string; groups?: string[] }[] = [];
-  const byKey = new Map<string, Parsed>(); // อีเมลซ้ำในชุดเดียวกัน: แถวหลังชนะ
+  const byKey = new Map<string, Parsed>(); // คน = อีเมล+ชื่อ ซ้ำในชุดเดียวกัน: แถวหลังชนะ (อีเมลเดียวชื่อต่างกัน = คนละคน)
   for (const raw of parsed.data.rows) {
     const r = row.safeParse(raw);
     const i = (raw as { i?: number })?.i;
     if (!r.success) { errors.push({ i, reason: "ข้อมูลไม่ครบหรืออีเมลไม่ถูกต้อง" }); items.push({ i, status: "error", reason: "ข้อมูลไม่ครบหรืออีเมลไม่ถูกต้อง" }); continue; }
-    byKey.set(emailKey(r.data.email), r.data);
+    byKey.set(personKey(r.data.email, r.data.name), r.data);
   }
 
   const sb = db();
@@ -68,13 +69,13 @@ export async function POST(req: Request) {
     if (!g) return NextResponse.json({ error: "ไม่พบกลุ่มที่เลือก" }, { status: 400 });
     defaultGroup = g as { id: string; label: string };
   } else if (parsed.data.groupName) defaultGroup = await groupByLabel(parsed.data.groupName);
-  const idByKey = new Map<string, string>(); // อีเมล (normalize แล้ว) → id ผู้เข้าร่วม (ไว้จัดเข้ากลุ่ม)
-  const keys = [...byKey.keys()];
+  const idByKey = new Map<string, string>(); // คน (อีเมล+ชื่อ) → id ผู้เข้าร่วม (ไว้จัดเข้ากลุ่ม)
+  const keys = [...new Set([...byKey.values()].map((r) => emailKey(r.email)))];
   const { data: existing, error: e1 } = keys.length
-    ? await sb.from("participants").select("id, code, email_key, extra").in("email_key", keys)
+    ? await sb.from("participants").select("id, code, name, email_key, extra").in("email_key", keys)
     : { data: [], error: null };
   if (e1) return NextResponse.json({ error: "query failed" }, { status: 500 });
-  const have = new Map((existing ?? []).map((p) => [p.email_key as string, p]));
+  const have = new Map((existing ?? []).map((p) => [`${p.email_key}|${nameKey(p.name as string)}`, p]));
   for (const [k, p] of have) idByKey.set(k, p.id as string);
 
   const extraOf = (r: Parsed, base: Record<string, unknown> = {}) => ({
@@ -111,16 +112,16 @@ export async function POST(req: Request) {
     while (used.has(code)) code = generateCode();
     used.add(code);
     return {
-      code, name: r.name, email: r.email.toLowerCase(), email_key: k, phone: r.phone ? phoneOf(r.phone) : null,
+      code, name: r.name, email: r.email.toLowerCase(), email_key: emailKey(r.email), phone: r.phone ? phoneOf(r.phone) : null,
       school: r.school || null, source: "form", extra: extraOf(r),
     };
   };
   if (fresh.length) {
     const rows = fresh.map(([k, r]) => mk(k, r));
-    const { data: made, error } = await sb.from("participants").insert(rows).select("id, email_key");
+    const { data: made, error } = await sb.from("participants").insert(rows).select("id, email_key, name");
     if (!error) {
       created = rows.length;
-      for (const m of made ?? []) idByKey.set(m.email_key as string, m.id as string);
+      for (const m of made ?? []) idByKey.set(`${m.email_key}|${nameKey(m.name as string)}`, m.id as string);
       fresh.forEach(([, r], idx) => items.push({ i: r.i, status: "created", code: rows[idx].code }));
     } else {
       // รหัสชนหรือมีข้อมูลซ้ำ: ลงทีละแถวและสุ่มรหัสใหม่เมื่อชน

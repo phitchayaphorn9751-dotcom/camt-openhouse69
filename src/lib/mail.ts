@@ -48,6 +48,8 @@ export async function sendMail(opts: { to: string; subject: string; html: string
 export type MailTemplate = {
   subject: string; brandLine: string; title: string; tagline: string;
   greeting: string; intro: string; qrNote: string; imgHelp: string; loginNote: string; footer: string;
+  // อีเมลรวม (อีเมลเดียวมีหลายคน) ใส่ {จำนวน} {อีเมล} ได้ · familyTips = หนึ่งบรรทัดต่อหนึ่งข้อ
+  familySubject: string; familyGreeting: string; familyIntro: string; familyTips: string;
 };
 export const DEFAULT_TEMPLATE: MailTemplate = {
   subject: "ตั๋วเข้างาน CAMT Nextopia ของคุณพร้อมแล้ว",
@@ -60,6 +62,10 @@ export const DEFAULT_TEMPLATE: MailTemplate = {
   imgHelp: "ไม่เห็นภาพ QR? กด “แสดงรูปภาพ” ที่ด้านบนของอีเมล หรือเปิดไฟล์แนบ ticket-{รหัส}.png",
   loginNote: "หรือเข้าเว็บ CAMT Nextopia (ตามลิงก์ที่ประกาศในช่องทางของงาน) แล้วเข้าสู่ระบบด้วย Google โดยใช้อีเมล {อีเมล} (ต้องเป็นอีเมลเดียวกับที่ลงทะเบียนไว้) จะเห็นตั๋วใบเดียวกันนี้",
   footer: "วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่",
+  familySubject: "[{ชื่องาน}] บัตรเข้างานและ QR Code สำหรับผู้เข้าร่วม {จำนวน} ท่าน",
+  familyGreeting: "สวัสดีค่ะ/ครับ",
+  familyIntro: "อีเมลฉบับนี้รวมบัตรเข้างานของผู้เข้าร่วมทั้ง {จำนวน} ท่านที่ลงทะเบียนด้วยอีเมล {อีเมล} แต่ละท่านใช้ QR ของตัวเองสแกนที่จุดลงทะเบียนในวันงาน",
+  familyTips: "แนะนำให้แคปภาพหน้าจอ (Screenshot) QR Code ของแต่ละท่านเก็บไว้ในอัลบั้มรูปมือถือ เผื่อสัญญาณอินเทอร์เน็ตหน้างานหนาแน่น\nหรือส่งต่ออีเมลนี้/ส่งต่อภาพ QR เข้า LINE ให้น้องแต่ละคนเปิดจากมือถือตัวเอง\nเข้าเว็บ CAMT Nextopia ด้วย Google อีเมล {อีเมล} จะเห็นบัตรของทุกท่านและสลับดูได้",
 };
 export const TEMPLATE_KEYS = Object.keys(DEFAULT_TEMPLATE) as (keyof MailTemplate)[];
 
@@ -69,7 +75,7 @@ export function mergeTemplate(raw: unknown): MailTemplate {
   const out = { ...DEFAULT_TEMPLATE };
   for (const k of TEMPLATE_KEYS) {
     const v = o[k];
-    if (typeof v === "string" && v.trim()) out[k] = v.trim().slice(0, 600);
+    if (typeof v === "string" && v.trim()) out[k] = v.trim().slice(0, k === "familyTips" ? 1500 : 600);
   }
   return out;
 }
@@ -122,4 +128,61 @@ ${variant === "full" ? `<p style="text-align:center;margin:12px 0 16px"><a href=
 <tr><td style="padding:14px 24px;background:#f8fafc;text-align:center;font-size:12px;color:#94a3b8">${nl2br(T.footer)}</td></tr>
 </table></td></tr></table></body></html>`;
   return { subject: T.subject, html: variant === "plain" ? "" : html, text };
+}
+
+/** ลิงก์ส่วนตัวของบัตรแต่ละคน (เปิดดูบัตร+QR ได้เลยโดยไม่ต้องล็อกอิน ลิงก์เซ็นกำกับด้วยลายเซ็นเดียวกับ QR) */
+export const ticketLink = (code: string) => `${siteUrl()}/t/${encodeURIComponent(qrPayload(code))}`;
+export const familyCid = (i: number) => `ticket-qr-${i}@nextopia`;
+
+/**
+ * อีเมลฉบับเดียวสำหรับอีเมลที่ลงทะเบียนหลายคน (ผู้ปกครองสมัครให้ลูกหลายคน):
+ * หัวเรื่องบอกจำนวนคน · การ์ดแยกรายคน (ชื่อ รหัส รอบ QR ใต้ชื่อ) · ลิงก์ส่วนตัวต่อคน (เมื่อ variant = full) · คำแนะนำแคปหน้าจอ/ส่งต่อ LINE
+ * ข้อความหัว-ท้ายใช้ค่าจากเทมเพลต (brandLine/title/tagline/footer) ส่วนเนื้อหารายคนเป็นข้อความตายตัว
+ */
+export function familyTicketEmail(
+  people: { name: string; code: string; slot?: string | null }[],
+  email: string,
+  variant: MailVariant = defaultVariant(),
+  tpl: MailTemplate = DEFAULT_TEMPLATE,
+) {
+  const n = people.length;
+  const T = tpl;
+  const fill = (t: string) => t.split("{จำนวน}").join(String(n)).split("{อีเมล}").join(email).split("{ชื่องาน}").join(T.title);
+  const subject = fill(T.familySubject);
+  const greeting = fill(T.familyGreeting);
+  const intro = fill(T.familyIntro);
+  const tips = fill(T.familyTips).split("\n").map((x) => x.trim()).filter(Boolean);
+
+  const text = [
+    greeting, "", intro, "",
+    ...people.flatMap((p, i) => [`${i + 1}. ${p.name}`, `   รหัสตั๋ว: ${p.code}`, ...(p.slot ? [`   รอบเยี่ยมชม: ${p.slot}`] : []), ...(variant === "full" ? [`   ลิงก์บัตร: ${ticketLink(p.code)}`] : []), ...(variant === "plain" ? [] : [`   (แนบภาพ QR: ticket-${p.code}.png)`]), ""]),
+    ...tips.map((t) => `• ${t}`), "", T.title,
+  ].join("\n");
+
+  const cards = people.map((p, i) => `
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px;border:2px solid #f1d9cc;border-radius:16px"><tr><td style="padding:16px;text-align:center">
+<div style="font-size:12px;color:#64708a">ท่านที่ ${i + 1} จาก ${n}</div>
+<div style="font-size:18px;font-weight:800;margin-top:2px">${esc(p.name)}</div>
+${p.slot ? `<div style="font-size:13px;color:#64708a;margin-top:2px">รอบเยี่ยมชม ${esc(p.slot)}</div>` : ""}
+<div style="margin:12px 0 6px"><img src="cid:${familyCid(i)}" width="200" height="200" alt="QR ของ ${esc(p.name)}" style="display:inline-block;width:200px;height:200px"></div>
+<div style="font-size:13px;color:#64708a">รหัสตั๋ว <b style="font-family:monospace;letter-spacing:.2em;color:#1e2a44">${esc(p.code)}</b></div>
+${variant === "full" ? `<p style="margin:10px 0 0"><a href="${esc(ticketLink(p.code))}" style="display:inline-block;background:#ff7a00;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:10px 22px;border-radius:10px">เปิดบัตรของ ${esc(p.name)}</a></p>` : ""}
+</td></tr></table>`).join("");
+
+  const html = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head><body style="margin:0;background:#f3f4f8;font-family:Sarabun,'Segoe UI',Arial,sans-serif;color:#1e2a44">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border-radius:16px;overflow:hidden">
+<tr><td bgcolor="#ea580c" style="background-color:#ea580c;background-image:linear-gradient(135deg,#ea580c,#f59e0b);padding:24px;text-align:center;color:#fff">
+<div style="font-size:12px;letter-spacing:.2em;opacity:.9">${esc(T.brandLine)}</div>
+<div style="font-size:26px;font-weight:800;margin-top:4px">${esc(T.title)}</div>
+<div style="font-size:13px;margin-top:2px;opacity:.95">${esc(T.tagline)}</div></td></tr>
+<tr><td style="padding:24px">
+<p style="margin:0 0 12px;font-size:16px;font-weight:700">${nl2br(greeting)}</p>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.6">${nl2br(intro)}</p>
+${cards}
+<div style="background:#fff7ed;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.6;color:#7c2d12"><b>คำแนะนำสำหรับผู้ปกครอง</b><ul style="margin:6px 0 0;padding-left:18px">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
+</td></tr>
+<tr><td style="padding:14px 24px;background:#f8fafc;text-align:center;font-size:12px;color:#94a3b8">${nl2br(T.footer)}</td></tr>
+</table></td></tr></table></body></html>`;
+  return { subject, html: variant === "plain" ? "" : html, text };
 }

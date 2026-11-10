@@ -1,7 +1,7 @@
 import { authClient } from "@/lib/supabase-server";
 import { db } from "@/lib/db";
-import { emailKey } from "@/lib/email";
 import { getLang } from "@/lib/i18n-server";
+import { peopleOf } from "@/lib/people";
 import { slotDisplay } from "@/lib/slot";
 
 export type Me = {
@@ -9,6 +9,7 @@ export type Me = {
   participant: {
     id: string; code: string; name: string; school: string | null; slot: string | null; checkedInAt: string | null;
     surveyDone: boolean; rewardClaimedAt: string | null; interests: string[]; level: string | null; grade: string | null;
+    people: { id: string; name: string }[]; // ทุกคนที่ใช้อีเมลนี้ (มากกว่า 1 = ให้สลับดูได้)
   } | null;
 } | null;
 
@@ -20,12 +21,12 @@ export async function getMe(): Promise<Me> {
   if (typeof raw !== "string" || !raw) return null;
   const email = raw.toLowerCase();
 
+  const { people, selectedId } = await peopleOf(email);
+  if (!selectedId) return { email, participant: null };
   const { data: p } = await db()
     .from("participants")
     .select("id, code, name, school, extra, checkins(checked_in_at)")
-    .eq("email_key", emailKey(email))
-    .order("created_at", { ascending: true })
-    .limit(1)
+    .eq("id", selectedId)
     .maybeSingle();
   if (!p) return { email, participant: null };
 
@@ -38,6 +39,7 @@ export async function getMe(): Promise<Me> {
       id: p.id, code: p.code, name: p.name, school: p.school, slot: x.slot ? slotDisplay(x.slot, x.slotKey, lang) : null,
       checkedInAt: c?.checked_in_at ?? null, surveyDone: !!x.survey, rewardClaimedAt: x.reward?.at ?? null,
       interests: Array.isArray(x.interests) ? x.interests : [], level: x.level ?? null, grade: x.grade ?? null,
+      people: people.length > 1 ? people : [],
     },
   };
 }

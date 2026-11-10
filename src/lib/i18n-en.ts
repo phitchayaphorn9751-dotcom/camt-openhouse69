@@ -234,5 +234,7 @@ export const EN: Record<string, string> = {
  "กำลังรับคิว...": "Getting your queue...",
  "รับบัตรคิวสาขา {b} →": "Get {b} queue ticket →",
  "เลือกสาขาก่อน": "Pick a program first",
- "กรุณาเลือกสาขา": "Please pick a program"
+ "กรุณาเลือกสาขา": "Please pick a program",
+ "อีเมลนี้มีผู้เข้าร่วม {n} คน เลือกดูบัตรของแต่ละคน": "{n} attendees use this email — pick a ticket to view",
+ "สลับไม่สำเร็จ": "Could not switch"
 };

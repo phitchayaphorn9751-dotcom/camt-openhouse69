@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { emailKey } from "@/lib/email";
+import { peopleOf } from "@/lib/people";
 import { cached } from "@/lib/memo";
 import { DEFAULT_SURVEY, surveySchema, validateAnswers, type Survey } from "@/lib/survey";
 
@@ -26,9 +26,10 @@ export async function submitSurvey(email: string, rawAnswers: unknown): Promise<
   if (!v.ok) return { status: 400, body: { error: v.error } };
 
   const sb = db();
-  const { data: p } = await sb
-    .from("participants").select("id, extra, checkins(id)")
-    .eq("email_key", emailKey(email)).order("created_at", { ascending: true }).limit(1).maybeSingle();
+  const { selectedId } = await peopleOf(email);
+  const { data: p } = selectedId
+    ? await sb.from("participants").select("id, extra, checkins(id)").eq("id", selectedId).maybeSingle()
+    : { data: null };
   if (!p) return { status: 404, body: { error: "ไม่พบข้อมูลการลงทะเบียน" } };
 
   const checked = Array.isArray(p.checkins) ? p.checkins.length > 0 : !!p.checkins;

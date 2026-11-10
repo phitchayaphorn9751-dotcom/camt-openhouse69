@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parseTable } from "@/lib/csv";
-import { emailKey } from "@/lib/email";
+import { personKey } from "@/lib/email";
 import { detect, EMAIL_RE, FIELDS, type FieldKey } from "@/lib/importMap";
 import { slotDisplay } from "@/lib/slot";
 import Icon from "./Icon";
@@ -73,9 +73,9 @@ export default function ImportWizard() {
     let d = 0;
     for (const r of mapped) {
       if (r.error) continue;
-      const k = emailKey(r.email);
+      const k = personKey(r.email, r.name);
       if (ok.has(k)) d++;
-      ok.set(k, r); // อีเมลซ้ำในไฟล์: แถวหลังชนะ
+      ok.set(k, r); // อีเมลและชื่อซ้ำกันในไฟล์: แถวหลังชนะ (อีเมลเดียวชื่อต่างกัน = คนละคน)
     }
     return { rows: [...ok.values()], invalid: mapped.filter((r) => r.error), dups: d };
   }, [body, headers, m]);
@@ -239,7 +239,7 @@ export default function ImportWizard() {
             <div className="mt-5 flex flex-wrap gap-2 text-[0.8125rem] font-semibold">
               <span className="rounded-md bg-page px-3 py-1.5">ทั้งหมด {body.length.toLocaleString("th-TH")} แถว</span>
               <span className="rounded-md bg-emerald-100 px-3 py-1.5 text-emerald-700">พร้อมนำเข้า {rows.length.toLocaleString("th-TH")} คน</span>
-              {dups > 0 && <span className="rounded-md bg-amber-100 px-3 py-1.5 text-amber-700">อีเมลซ้ำในไฟล์ {dups} (ใช้แถวล่าสุด)</span>}
+              {dups > 0 && <span className="rounded-md bg-amber-100 px-3 py-1.5 text-amber-700">แถวซ้ำ (อีเมลและชื่อเหมือนกัน) {dups} (ใช้แถวล่าสุด) · อีเมลเดียวกันแต่ชื่อต่างกันนับเป็นคนละคน</span>}
               {invalid.length > 0 && <span className="rounded-md bg-red-100 px-3 py-1.5 text-red-700">ข้าม {invalid.length} แถว (ข้อมูลไม่ครบ)</span>}
             </div>
             {invalid.length > 0 && (

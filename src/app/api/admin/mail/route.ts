@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getMailTemplate } from "@/lib/mail-template";
-import { defaultVariant, mailConfigured, mailSender, QR_CID, sendMail, siteUrl, ticketEmail, ticketQrPng } from "@/lib/mail";
+import { defaultVariant, familyCid, familyTicketEmail, mailConfigured, mailSender, QR_CID, sendMail, siteUrl, ticketEmail, ticketQrPng } from "@/lib/mail";
 import { slotDisplay } from "@/lib/slot";
 
 export const maxDuration = 60;
@@ -16,6 +16,7 @@ const gKey = (g: string) => g.replace(/-/g, ""); // คีย์สถานะ�
 const sentOf = (x: Extra, g?: string): Sent | undefined => (g ? x.mailG?.[gKey(g)] : x.mail);
 const validGid = (g: string | null | undefined) => (g && /^[0-9a-f-]{36}$/i.test(g) ? g : undefined);
 const GROUP_EMBED = "pgf:participant_groups!inner(group_id)";
+type Row = { id: string; code: string; name: string; email: string; email_key: string; source: string; extra: unknown };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** สถานะระบบอีเมล + จำนวนผู้รับ (ค่าเริ่มต้นไม่รวม Walk-in ใส่ ?walkin=1 เพื่อรวม) */
@@ -85,7 +86,7 @@ export async function POST(req: Request) {
   }
 
   const sb = db();
-  let q = sb.from("participants").select(`id, code, name, email, source, extra${group ? `, ${GROUP_EMBED}` : ""}` as "*").not("email", "is", null).order("id", { ascending: true });
+  let q = sb.from("participants").select(`id, code, name, email, email_key, source, extra${group ? `, ${GROUP_EMBED}` : ""}` as "*").not("email", "is", null).order("id", { ascending: true });
   if (group) q = q.eq("pgf.group_id", group);
   if (mode === "one") {
     if (!id) return NextResponse.json({ error: "ไม่พบผู้รับ" }, { status: 400 });
@@ -102,29 +103,54 @@ export async function POST(req: Request) {
   const failed: { name: string; reason: string }[] = [];
   let last = after ?? "";
   let first = true;
-  for (const p of data ?? []) {
-    last = p.id;
+  const sb2 = sb;
+  /** คนที่ใช้อีเมลเดียวกัน (ตามเงื่อนไขเดียวกับรอบนี้) เรียงตาม id: คนแรกเป็น "หัวหน้า" ที่ส่งแทนทุกคน */
+  async function familyOf(p: Row): Promise<Row[]> {
+    if (mode === "one") return [p];
+    let fq = sb2.from("participants").select(`id, code, name, email, email_key, source, extra${group ? `, ${GROUP_EMBED}` : ""}` as "*").eq("email_key", p.email_key).order("id", { ascending: true });
+    if (group) fq = fq.eq("pgf.group_id", group);
+    if (!walkin) fq = fq.neq("source", "walkin");
+    if (mode === "pending") fq = group ? fq.is(`extra->mailG->>${gKey(group)}`, null) : fq.is("extra->mail", null);
+    const { data: fam } = await fq.limit(20);
+    const rows = (fam ?? []) as unknown as Row[];
+    return rows.length ? rows : [p];
+  }
+  for (const p0 of (data ?? []) as unknown as Row[]) {
+    last = p0.id;
+    const fam = await familyOf(p0);
+    if (fam[0].id !== p0.id) continue; // คนในครอบครัวเดียวกัน ส่งไปพร้อมหัวหน้าแล้ว
     if (!first && mode !== "one") await sleep(GAP_MS);
     first = false;
-    const extra = (p.extra ?? {}) as Extra;
+    const slotOf = (r: Row) => { const x = (r.extra ?? {}) as Extra; return x.slot ? slotDisplay(x.slot, x.slotKey) : null; };
     try {
-      await sendMail({
-        to: p.email!,
-        ...ticketEmail({ name: p.name, email: p.email!, code: p.code, slot: extra.slot ? slotDisplay(extra.slot, extra.slotKey) : null }, undefined, undefined, tpl),
-        attachments: [{ filename: `ticket-${p.code}.png`, content: await ticketQrPng(p.code), cid: QR_CID, contentType: "image/png", contentDisposition: "inline" }],
-      });
-      const stamp = { sentAt: new Date().toISOString(), count: (sentOf(extra, group)?.count ?? 0) + 1 };
-      const next = (group ? { ...extra, mail: { sentAt: stamp.sentAt, count: (extra.mail?.count ?? 0) + 1 }, mailG: { ...(extra.mailG ?? {}), [gKey(group)]: stamp } } : { ...extra, mail: stamp }) as Extra;
-      delete next.mailError;
-      await sb.from("participants").update({ extra: next }).eq("id", p.id);
-      sent++;
+      if (fam.length === 1) {
+        await sendMail({
+          to: p0.email,
+          ...ticketEmail({ name: p0.name, email: p0.email, code: p0.code, slot: slotOf(p0) }, undefined, undefined, tpl),
+          attachments: [{ filename: `ticket-${p0.code}.png`, content: await ticketQrPng(p0.code), cid: QR_CID, contentType: "image/png", contentDisposition: "inline" }],
+        });
+      } else {
+        const mail = familyTicketEmail(fam.map((r) => ({ name: r.name, code: r.code, slot: slotOf(r) })), p0.email, undefined, tpl);
+        await sendMail({
+          to: p0.email, ...mail,
+          attachments: await Promise.all(fam.map(async (r, i) => ({ filename: `ticket-${r.code}.png`, content: await ticketQrPng(r.code), cid: familyCid(i), contentType: "image/png", contentDisposition: "inline" as const }))),
+        });
+      }
+      for (const r of fam) {
+        const extra = (r.extra ?? {}) as Extra;
+        const stamp = { sentAt: new Date().toISOString(), count: (sentOf(extra, group)?.count ?? 0) + 1 };
+        const next = (group ? { ...extra, mail: { sentAt: stamp.sentAt, count: (extra.mail?.count ?? 0) + 1 }, mailG: { ...(extra.mailG ?? {}), [gKey(group)]: stamp } } : { ...extra, mail: stamp }) as Extra;
+        delete next.mailError;
+        await sb.from("participants").update({ extra: next }).eq("id", r.id);
+      }
+      sent += fam.length;
     } catch (e) {
       const reason = e instanceof Error ? e.message.slice(0, 120) : "ส่งไม่สำเร็จ";
-      failed.push({ name: p.name, reason });
+      failed.push({ name: fam.map((r) => r.name).join(", "), reason });
       // จดสาเหตุไว้ให้ดูในรายการ (ยังนับเป็นยังไม่ส่ง จึงส่งซ้ำได้)
-      await sb.from("participants").update({ extra: { ...extra, mailError: { at: new Date().toISOString(), reason } } }).eq("id", p.id);
+      for (const r of fam) await sb.from("participants").update({ extra: { ...((r.extra ?? {}) as Extra), mailError: { at: new Date().toISOString(), reason } } }).eq("id", r.id);
     }
   }
   const done = mode === "one" || (data ?? []).length < BATCH;
-  return NextResponse.json({ ok: true, sent, failed: failed.length, failures: failed.slice(0, 5), done, last });
+  return NextResponse.json({ ok: true, sent, failed: failed.reduce((a, f) => a + Math.max(1, f.name.split(", ").length), 0), failures: failed.slice(0, 5), done, last });
 }

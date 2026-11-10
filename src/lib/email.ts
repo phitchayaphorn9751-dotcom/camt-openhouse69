@@ -6,3 +6,9 @@ export function emailKey(email: string): string {
   }
   return `${local}@${domain}`;
 }
+
+/** ชื่อแบบมาตรฐานไว้เทียบ: ตัดช่องว่างซ้ำ ไม่สนตัวพิมพ์ */
+export const nameKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** ตัวระบุ "คน" = อีเมล + ชื่อ (อีเมลเดียวกันใช้ได้หลายคนถ้าชื่อต่างกัน) */
+export const personKey = (email: string, name: string) => `${emailKey(email)}|${nameKey(name)}`;
