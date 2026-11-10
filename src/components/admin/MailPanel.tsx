@@ -22,6 +22,7 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
   const [st, setSt] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [total, setTotal] = useState(0); // จำนวนผู้รับทั้งหมดของรอบที่กำลังส่ง (ตัวหารของแถบความคืบหน้า)
   const [testTo, setTestTo] = useState("");
   const [list, setList] = useState<Item[] | null>(null);
   const [showList, setShowList] = useState(false);
@@ -112,7 +113,7 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
       { okLabel: "ส่งอีเมล", highlight: `${n.toLocaleString("th-TH")} คน` },
     );
     if (!ok) return;
-    setBusy(true); setProgress(0);
+    setBusy(true); setProgress(0); setTotal(n);
     let sent = 0, failed = 0, after = "";
     const failures: { name: string; reason: string }[] = [];
     for (let guard = 0; guard < 200; guard++) {
@@ -120,6 +121,8 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
       if (j.error) { notify("error", "ส่งไม่สำเร็จ", j.error); break; }
       sent += j.sent; failed += j.failed; failures.push(...(j.failures ?? []));
       setProgress(Math.min(n, sent + failed));
+      // รีเฟรชตัวเลข "ส่งแล้ว/ยังไม่ส่ง" ระหว่างส่ง ให้ตรงกับความจริง
+      fetch(`/api/admin/mail?x=1${walkin ? "&walkin=1" : ""}${gq}`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setSt(j); }).catch(() => {});
       after = j.last ?? after;
       if (j.done) break;
     }
@@ -220,10 +223,10 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
             ))}
           </div>
 
-          {busy && st.pending > 0 && progress > 0 && (
+          {busy && total > 0 && progress > 0 && (
             <div className="mt-3">
-              <div className="h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-brand transition-all" style={{ width: `${Math.min(100, (progress / Math.max(1, st.pending)) * 100)}%` }} /></div>
-              <p className="mt-1 text-center text-[0.8125rem] text-muted">กำลังส่ง {progress.toLocaleString("th-TH")} / {st.pending.toLocaleString("th-TH")}</p>
+              <div className="h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-brand transition-all" style={{ width: `${Math.min(100, (progress / Math.max(1, total)) * 100)}%` }} /></div>
+              <p className="mt-1 text-center text-[0.8125rem] text-muted">กำลังส่ง {progress.toLocaleString("th-TH")} / {total.toLocaleString("th-TH")}</p>
             </div>
           )}
 
