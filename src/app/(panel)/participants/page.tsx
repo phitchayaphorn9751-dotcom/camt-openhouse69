@@ -23,7 +23,7 @@ export default async function ParticipantsPage({ searchParams }: { searchParams:
       icon="users"
       actions={
         role === "admin" ? (
-          <ExportMenu groups={groups} initial={sp.group ?? ""} />
+          <ExportMenu groups={groups} />
         ) : undefined
       }
       />
