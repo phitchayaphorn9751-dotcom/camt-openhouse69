@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/admin/AdminShell";
-import Icon from "@/components/admin/Icon";
+import ExportMenu from "@/components/admin/ExportMenu";
 import ParticipantsTable from "@/components/admin/ParticipantsTable";
 import { getRole } from "@/lib/auth";
 import { PROVINCES } from "@/lib/provinces";
@@ -23,9 +23,7 @@ export default async function ParticipantsPage({ searchParams }: { searchParams:
       icon="users"
       actions={
         role === "admin" ? (
-          <a href={sp.group && sp.group !== "none" ? `/api/export?group=${encodeURIComponent(sp.group)}` : "/api/export"} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-[0.875rem] font-semibold shadow-sm hover:bg-page">
-            <Icon name="download" size={18} /> Export{sp.group && sp.group !== "none" ? " (กลุ่มนี้)" : ""}
-          </a>
+          <ExportMenu groups={groups} initial={sp.group ?? ""} />
         ) : undefined
       }
       />
