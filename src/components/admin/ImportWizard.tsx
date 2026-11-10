@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { parseTable } from "@/lib/csv";
+import { cleanText, parseTable } from "@/lib/csv";
 import { personKey } from "@/lib/email";
 import { detect, EMAIL_RE, FIELDS, type FieldKey } from "@/lib/importMap";
 import { slotDisplay } from "@/lib/slot";
@@ -54,11 +54,11 @@ export default function ImportWizard() {
     if (!m) return { rows: [] as Mapped[], invalid: [] as Mapped[], dups: 0 };
     const mappedCols = new Set(Object.values(m).filter((v) => v >= 0));
     const mapped: Mapped[] = body.map((r, idx) => {
-      const g = (k: FieldKey) => (m[k] >= 0 ? (r[m[k]] ?? "").trim() : "");
+      const g = (k: FieldKey) => (m[k] >= 0 ? cleanText(r[m[k]] ?? "") : "");
       const form: Record<string, string> = {};
       // คอลัมน์ที่ไม่ได้จับคู่เก็บไว้เป็นข้อมูลเสริมเสมอ
       headers.forEach((h, c) => {
-        const v = (r[c] ?? "").trim();
+        const v = cleanText(r[c] ?? "");
         if (!mappedCols.has(c) && v && h.trim()) form[h.trim().slice(0, 100)] = v.slice(0, 300);
       });
       const name = [g("name"), g("lastName")].filter(Boolean).join(" ").trim();

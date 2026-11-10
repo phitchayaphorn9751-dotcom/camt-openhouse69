@@ -21,7 +21,7 @@ const safeEq = (a: string, b: string) => {
 const sha = (v: string) => createHash("sha256").update(v).digest("hex");
 
 /**
- * ตรวจ PIN: ใช้ค่าที่ตั้งในฐานข้อมูล (settings.pins เก็บเป็นแฮช SHA-256) ก่อน
+ * ตรวจ PIN: ใช้ค่าที่ตั้งในฐานข้อมูล (settings.pins เก็บเป็นแฮช SHA-256 หรือรหัสตรงๆ ก็ได้) ก่อน
  * และยังรับ PIN จาก env (ADMIN_PIN/STAFF_PIN/CALLER_PIN/ADVISOR_PIN) เป็นทางสำรอง เพื่อแอดมินไม่ถูกล็อกออก
  */
 export async function checkPin(pin: string): Promise<Role | null> {
@@ -37,7 +37,10 @@ export async function checkPin(pin: string): Promise<Role | null> {
   const h = sha(pin);
   for (const r of roles) {
     const hash = stored[r];
-    if (typeof hash === "string" && hash && safeEq(hash.toLowerCase(), h)) return r;
+    if (typeof hash === "string" && hash) {
+      // ค่าที่เก็บเป็นแฮช SHA-256 (64 ตัวฐานสิบหก) เทียบแบบแฮช · ค่าอื่นถือเป็นรหัสตัวอักษรตรงๆ (ดูในตารางได้)
+      if (/^[0-9a-f]{64}$/i.test(hash) ? safeEq(hash.toLowerCase(), h) : safeEq(hash, pin)) return r;
+    }
     if (env[r] && safeEq(env[r]!, pin)) return r;
   }
   return null;

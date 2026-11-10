@@ -28,3 +28,6 @@ export function parseTable(input: string): string[][] {
   if (cur !== "" || row.length) pushRow();
   return rows;
 }
+
+/** ล้างอักขระที่มองไม่เห็น (zero-width space/joiner, BOM, soft hyphen) และแปลงช่องว่างพิเศษเป็นช่องว่างธรรมดา แล้วตัดหัวท้าย — ไฟล์จาก Google Form/Excel มักมีติดมาทำให้อีเมลไม่ผ่าน */
+export const cleanText = (v: string) => v.replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "").replace(/[\u00A0\u2007\u202F]/g, " ").trim();

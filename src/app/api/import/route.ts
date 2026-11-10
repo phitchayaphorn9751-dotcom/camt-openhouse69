@@ -3,23 +3,38 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { generateCode } from "@/lib/code";
+import { cleanText } from "@/lib/csv";
 import { emailKey, personKey } from "@/lib/email";
 import { nameKey } from "@/lib/email";
 import { ensureGroup } from "@/lib/groups";
 import { slotKey } from "@/lib/slot";
 
+// ช่องเสริมที่ยาวเกินให้ตัดทิ้งส่วนเกิน ไม่ปฏิเสธทั้งแถว (เช่น ผู้ปกครองใส่เบอร์หลายเบอร์ในช่องเดียว)
+const cut = (n: number) => z.string().optional().default("").transform((v) => v.trim().slice(0, n));
+const FIELD_TH: Record<string, string> = { name: "ชื่อ", email: "อีเมล", phone: "เบอร์", school: "โรงเรียน", province: "จังหวัด", slot: "รอบเวลา", level: "ระดับ", grade: "ชั้น", group: "กลุ่ม", form: "ข้อมูลเพิ่มเติม" };
+
+// ล้างอักขระซ่อนในทุกช่อง (กันไฟล์ที่ผ่านมือ Excel/Sheets มา) ก่อนตรวจข้อมูล
+const cleanRaw = (raw: unknown): unknown => {
+  if (!raw || typeof raw !== "object") return raw;
+  const o: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    o[k] = typeof v === "string" ? cleanText(v) : v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([a, b]) => [cleanText(a), typeof b === "string" ? cleanText(b) : b])) : v;
+  }
+  return o;
+};
+
 const row = z.object({
   i: z.number().int().optional(), // เลขแถวในไฟล์ (ใช้รายงานข้อผิดพลาด)
   name: z.string().trim().min(1).max(160),
   email: z.email().max(200),
-  phone: z.string().trim().max(30).optional().default(""),
-  school: z.string().trim().max(200).optional().default(""),
-  province: z.string().trim().max(60).optional().default(""),
-  slot: z.string().trim().max(120).optional().default(""),
-  level: z.string().trim().max(60).optional().default(""),
-  grade: z.string().trim().max(40).optional().default(""),
-  form: z.record(z.string().max(100), z.string().max(300)).optional(),
-  group: z.string().trim().max(60).optional().default(""), // ชื่อกลุ่มจากคอลัมน์ในไฟล์ (ถ้าจับคู่ไว้)
+  phone: cut(30),
+  school: cut(200),
+  province: cut(60),
+  slot: cut(120),
+  level: cut(60),
+  grade: cut(40),
+  form: z.record(z.string(), z.string()).optional().transform((f) => f && Object.fromEntries(Object.entries(f).slice(0, 60).map(([k, v]) => [k.slice(0, 100), v.slice(0, 300)]))),
+  group: cut(60), // ชื่อกลุ่มจากคอลัมน์ในไฟล์ (ถ้าจับคู่ไว้)
 });
 const body = z.object({
   rows: z.array(z.unknown()).max(300), updateExisting: z.boolean().default(true),
@@ -43,9 +58,13 @@ export async function POST(req: Request) {
   const items: { i?: number; status: "created" | "updated" | "unchanged" | "error"; code?: string; reason?: string; groups?: string[] }[] = [];
   const byKey = new Map<string, Parsed>(); // คน = อีเมล+ชื่อ ซ้ำในชุดเดียวกัน: แถวหลังชนะ (อีเมลเดียวชื่อต่างกัน = คนละคน)
   for (const raw of parsed.data.rows) {
-    const r = row.safeParse(raw);
+    const r = row.safeParse(cleanRaw(raw));
     const i = (raw as { i?: number })?.i;
-    if (!r.success) { errors.push({ i, reason: "ข้อมูลไม่ครบหรืออีเมลไม่ถูกต้อง" }); items.push({ i, status: "error", reason: "ข้อมูลไม่ครบหรืออีเมลไม่ถูกต้อง" }); continue; }
+    if (!r.success) {
+      const f = r.error.issues[0]?.path[0];
+      const reason = f ? `ช่อง “${FIELD_TH[String(f)] ?? String(f)}” ไม่ถูกต้องหรือว่างอยู่` : "ข้อมูลไม่ครบหรืออีเมลไม่ถูกต้อง";
+      errors.push({ i, reason }); items.push({ i, status: "error", reason }); continue;
+    }
     byKey.set(personKey(r.data.email, r.data.name), r.data);
   }
 
