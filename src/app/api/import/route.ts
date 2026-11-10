@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { generateCode } from "@/lib/code";
 import { emailKey } from "@/lib/email";
+import { ensureGroup } from "@/lib/groups";
 import { slotKey } from "@/lib/slot";
 
 const row = z.object({
@@ -17,8 +18,13 @@ const row = z.object({
   level: z.string().trim().max(60).optional().default(""),
   grade: z.string().trim().max(40).optional().default(""),
   form: z.record(z.string().max(100), z.string().max(300)).optional(),
+  group: z.string().trim().max(60).optional().default(""), // ชื่อกลุ่มจากคอลัมน์ในไฟล์ (ถ้าจับคู่ไว้)
 });
-const body = z.object({ rows: z.array(z.unknown()).max(300), updateExisting: z.boolean().default(true) });
+const body = z.object({
+  rows: z.array(z.unknown()).max(300), updateExisting: z.boolean().default(true),
+  groupId: z.string().uuid().optional(), // นำเข้าทั้งชุดเข้ากลุ่มที่มีอยู่
+  groupName: z.string().trim().max(60).optional(), // หรือระบุชื่อกลุ่ม (ไม่มี = สร้างใหม่)
+});
 
 type Parsed = z.infer<typeof row>;
 const phoneOf = (p: string) => {
@@ -33,7 +39,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "bad request" }, { status: 400 });
 
   const errors: { i?: number; reason: string }[] = [];
-  const items: { i?: number; status: "created" | "updated" | "unchanged" | "error"; code?: string; reason?: string }[] = [];
+  const items: { i?: number; status: "created" | "updated" | "unchanged" | "error"; code?: string; reason?: string; groups?: string[] }[] = [];
   const byKey = new Map<string, Parsed>(); // อีเมลซ้ำในชุดเดียวกัน: แถวหลังชนะ
   for (const raw of parsed.data.rows) {
     const r = row.safeParse(raw);
@@ -43,12 +49,33 @@ export async function POST(req: Request) {
   }
 
   const sb = db();
+
+  // กลุ่ม: ถ้าระบุกลุ่ม (ทั้งชุดหรือรายแถว) ตารางกลุ่มต้องพร้อมใช้
+  const wantsGroup = !!(parsed.data.groupId || parsed.data.groupName || [...byKey.values()].some((r) => r.group));
+  if (wantsGroup) {
+    const t = await sb.from("user_groups").select("id").limit(1);
+    if (t.error) return NextResponse.json({ error: "ยังไม่ได้ตั้งค่าตารางกลุ่ม (รันไฟล์ SQL 0005_groups.sql ใน Supabase ก่อน)" }, { status: 500 });
+  }
+  const groupCache = new Map<string, { id: string; label: string } | null>();
+  const groupByLabel = async (label: string) => {
+    const k = label.trim().toLowerCase();
+    if (!groupCache.has(k)) { const g = await ensureGroup(label); groupCache.set(k, g ? { id: g.id, label: g.label } : null); }
+    return groupCache.get(k) ?? null;
+  };
+  let defaultGroup: { id: string; label: string } | null = null;
+  if (parsed.data.groupId) {
+    const { data: g } = await sb.from("user_groups").select("id, label").eq("id", parsed.data.groupId).maybeSingle();
+    if (!g) return NextResponse.json({ error: "ไม่พบกลุ่มที่เลือก" }, { status: 400 });
+    defaultGroup = g as { id: string; label: string };
+  } else if (parsed.data.groupName) defaultGroup = await groupByLabel(parsed.data.groupName);
+  const idByKey = new Map<string, string>(); // อีเมล (normalize แล้ว) → id ผู้เข้าร่วม (ไว้จัดเข้ากลุ่ม)
   const keys = [...byKey.keys()];
   const { data: existing, error: e1 } = keys.length
     ? await sb.from("participants").select("id, code, email_key, extra").in("email_key", keys)
     : { data: [], error: null };
   if (e1) return NextResponse.json({ error: "query failed" }, { status: 500 });
   const have = new Map((existing ?? []).map((p) => [p.email_key as string, p]));
+  for (const [k, p] of have) idByKey.set(k, p.id as string);
 
   const extraOf = (r: Parsed, base: Record<string, unknown> = {}) => ({
     ...base,
@@ -90,9 +117,10 @@ export async function POST(req: Request) {
   };
   if (fresh.length) {
     const rows = fresh.map(([k, r]) => mk(k, r));
-    const { error } = await sb.from("participants").insert(rows);
+    const { data: made, error } = await sb.from("participants").insert(rows).select("id, email_key");
     if (!error) {
       created = rows.length;
+      for (const m of made ?? []) idByKey.set(m.email_key as string, m.id as string);
       fresh.forEach(([, r], idx) => items.push({ i: r.i, status: "created", code: rows[idx].code }));
     } else {
       // รหัสชนหรือมีข้อมูลซ้ำ: ลงทีละแถวและสุ่มรหัสใหม่เมื่อชน
@@ -102,8 +130,8 @@ export async function POST(req: Request) {
         for (let t = 0; t < 4 && !ok; t++) {
           const row = mk(k, r);
           usedCode = row.code;
-          const { error: e } = await sb.from("participants").insert(row);
-          if (!e) ok = true;
+          const { data: one, error: e } = await sb.from("participants").insert(row).select("id").single();
+          if (!e) { ok = true; if (one) idByKey.set(k, one.id as string); }
           else if (e.code !== "23505") break;
         }
         if (ok) { created++; items.push({ i: r.i, status: "created", code: usedCode }); }
@@ -111,5 +139,27 @@ export async function POST(req: Request) {
       }
     }
   }
-  return NextResponse.json({ created, updated, unchanged, errors, items });
+
+  // จัดเข้ากลุ่ม: คนที่มีอยู่แล้วก็ได้เข้ากลุ่มด้วย (คนเดียวลงทะเบียนได้หลายกลุ่ม) ไม่แตะกลุ่มอื่นที่อยู่เดิม
+  let grouped = 0;
+  if (wantsGroup) {
+    const member: { participant_id: string; group_id: string }[] = [];
+    const labelsOf = new Map<number | undefined, string[]>();
+    for (const [k, r] of byKey) {
+      const pid = idByKey.get(k);
+      if (!pid) continue;
+      const gs: { id: string; label: string }[] = [];
+      if (defaultGroup) gs.push(defaultGroup);
+      if (r.group) { const g = await groupByLabel(r.group); if (g && !gs.some((x) => x.id === g.id)) gs.push(g); }
+      for (const g of gs) member.push({ participant_id: pid, group_id: g.id });
+      labelsOf.set(r.i, gs.map((g) => g.label));
+    }
+    if (member.length) {
+      const { error } = await sb.from("participant_groups").upsert(member, { onConflict: "participant_id,group_id", ignoreDuplicates: true });
+      if (error) errors.push({ reason: "จัดเข้ากลุ่มไม่สำเร็จ" });
+      else grouped = member.length;
+    }
+    for (const it of items) if (it.status !== "error") it.groups = labelsOf.get(it.i) ?? [];
+  }
+  return NextResponse.json({ created, updated, unchanged, errors, items, grouped });
 }

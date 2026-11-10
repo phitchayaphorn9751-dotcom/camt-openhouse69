@@ -14,7 +14,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("th-TH", { day: "numer
 type Res = { ok?: boolean; sent: number; failed: number; failures?: { name: string; reason: string }[]; done: boolean; last?: string; error?: string };
 
 /** ส่งอีเมลแจ้งผู้สมัคร: ตั๋วเข้างานพร้อมแล้ว (ลิงก์เว็บ + วิธีล็อกอินรับ QR) */
-export default function MailPanel() {
+export default function MailPanel({ groups = [] }: { groups?: { id: string; label: string; color: string }[] }) {
   const [st, setSt] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -24,6 +24,10 @@ export default function MailPanel() {
   const [filter, setFilter] = useState<"all" | "sent" | "pending" | "failed">("all");
   const [more, setMore] = useState(50);
   const [walkin, setWalkin] = useState(false);
+  const [group, setGroup] = useState(""); // "" = ทุกคน (ข้อความกลาง)
+  const [custom, setCustom] = useState<boolean | undefined>(undefined); // กลุ่มนี้มีข้อความเฉพาะหรือไม่
+  const gq = group ? `&group=${group}` : "";
+  const gLabel = groups.find((g) => g.id === group)?.label;
   const [frameH, setFrameH] = useState(640);
   const [tpl, setTpl] = useState<Tpl | null>(null);
   const [defaults, setDefaults] = useState<Tpl | null>(null);
@@ -33,22 +37,22 @@ export default function MailPanel() {
   const [preview, setPreview] = useState<{ subject: string; html: string; to: string; forName: string; real: boolean } | null>(null);
 
   const load = useCallback(async () => {
-    const w = walkin ? "&walkin=1" : "";
+    const w = (walkin ? "&walkin=1" : "") + gq;
     // ดึงพร้อมกันทั้งหมด ไม่รอทีละอัน
     const [r, l, pv, tp] = await Promise.all([
-      fetch(`/api/admin/mail?x=1${w}`), fetch(`/api/admin/mail?list=1${w}`), fetch("/api/admin/mail/preview"), fetch("/api/admin/mail/template"),
+      fetch(`/api/admin/mail?x=1${w}`), fetch(`/api/admin/mail?list=1${w}`), fetch(`/api/admin/mail/preview?x=1${gq}`), fetch(`/api/admin/mail/template?x=1${gq}`),
     ]);
     if (r.ok) setSt(await r.json());
     if (l.ok) setList((await l.json()).items);
     if (pv.ok) setPreview(await pv.json());
-    if (tp.ok) { const j = await tp.json(); setTpl(j.template); setDefaults(j.defaults); }
-  }, [walkin]);
+    if (tp.ok) { const j = await tp.json(); setTpl(j.template); setDefaults(j.defaults); setCustom(j.custom); }
+  }, [walkin, gq]);
   useEffect(() => { // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
 
   async function post(payload: Record<string, unknown>): Promise<Res> {
-    const r = await fetch("/api/admin/mail", { method: "POST", body: JSON.stringify(payload) });
+    const r = await fetch("/api/admin/mail", { method: "POST", body: JSON.stringify({ ...payload, group: group || undefined }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return { sent: 0, failed: 0, done: true, error: j.error || "ส่งไม่สำเร็จ" };
     return j;
@@ -61,7 +65,7 @@ export default function MailPanel() {
     setTpl(next);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
-      const r = await fetch("/api/admin/mail/preview", { method: "POST", body: JSON.stringify({ template: next }) });
+      const r = await fetch(`/api/admin/mail/preview?x=1${gq}`, { method: "POST", body: JSON.stringify({ template: next }) });
       if (r.ok) setPreview(await r.json());
     }, 500);
   }
@@ -69,15 +73,15 @@ export default function MailPanel() {
   async function saveTpl() {
     if (!tpl) return;
     setSavingTpl(true);
-    const r = await fetch("/api/admin/mail/template", { method: "PUT", body: JSON.stringify({ template: tpl }) });
+    const r = await fetch(`/api/admin/mail/template?x=1${gq}`, { method: "PUT", body: JSON.stringify({ template: tpl }) });
     setSavingTpl(false);
-    if (r.ok) { setTpl((await r.json()).template); notify("success", "บันทึกข้อความอีเมลแล้ว", "อีเมลที่ส่งต่อจากนี้จะใช้ข้อความใหม่"); }
+    if (r.ok) { setTpl((await r.json()).template); if (group) setCustom(true); notify("success", "บันทึกข้อความอีเมลแล้ว", group ? `อีเมลที่ส่งให้กลุ่ม “${gLabel}” จะใช้ข้อความนี้` : "อีเมลที่ส่งต่อจากนี้จะใช้ข้อความใหม่"); }
     else notify("error", "บันทึกไม่สำเร็จ", "กรุณาลองใหม่");
   }
 
   async function resetTpl() {
-    if (!(await confirmDialog("คืนข้อความอีเมลเป็นค่าเริ่มต้น?", "ข้อความที่แก้ไว้จะหายไป", { okLabel: "คืนค่าเริ่มต้น", danger: true }))) return;
-    const r = await fetch("/api/admin/mail/template", { method: "PUT", body: JSON.stringify({ reset: true }) });
+    if (!(await confirmDialog(group ? "ใช้ข้อความกลางแทนข้อความของกลุ่มนี้?" : "คืนข้อความอีเมลเป็นค่าเริ่มต้น?", "ข้อความที่แก้ไว้จะหายไป", { okLabel: "คืนค่าเริ่มต้น", danger: true }))) return;
+    const r = await fetch(`/api/admin/mail/template?x=1${gq}`, { method: "PUT", body: JSON.stringify({ reset: true }) });
     if (r.ok) { setTpl((await r.json()).template); notify("success", "คืนค่าเริ่มต้นแล้ว"); await load(); }
   }
 
@@ -96,7 +100,7 @@ export default function MailPanel() {
     const n = st.pending;
     if (n === 0) { notify("info", "ไม่มีผู้รับ", "ทุกคนได้รับอีเมลแล้ว"); return; }
     const ok = await confirmDialog(
-      "ส่งอีเมลให้ผู้ที่ยังไม่ได้รับ?",
+      group ? `ส่งอีเมลให้กลุ่ม “${gLabel}” ที่ยังไม่ได้รับ?` : "ส่งอีเมลให้ผู้ที่ยังไม่ได้รับ?",
       `จะส่งถึง ${n.toLocaleString("th-TH")} คน${n > 450 ? " (เกินโควตา Gmail ต่อวัน อาจส่งไม่ครบ)" : ""}`,
       { okLabel: "ส่งอีเมล", highlight: `${n.toLocaleString("th-TH")} คน` },
     );
@@ -122,6 +126,20 @@ export default function MailPanel() {
   return (
     <section className="card p-4 md:p-5">
       <h2 className="text-[1rem] font-extrabold text-brand md:text-lg">ส่งอีเมลแจ้งผู้สมัคร</h2>
+
+      {groups.length > 0 && (
+        <div className="mt-3 rounded-xl border border-line bg-surface-2 p-3">
+          <label className="mb-1 block text-[0.875rem] font-bold">ส่งให้กลุ่ม</label>
+          <select value={group} onChange={(e) => { setGroup(e.target.value); setList(null); setPreview(null); setEditing(false); }} disabled={busy}
+            className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-[0.9375rem]">
+            <option value="">ทุกคน (ข้อความกลาง)</option>
+            {groups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+          </select>
+          <p className="mt-1 text-[0.8125rem] leading-snug text-muted">
+            {group ? `ตัวเลข สถานะการส่ง และข้อความอีเมลด้านล่างเป็นของกลุ่ม “${gLabel}” ${custom ? "(ใช้ข้อความเฉพาะกลุ่ม)" : "(ยังใช้ข้อความกลาง — แก้ไขแล้วบันทึกเพื่อแยกเฉพาะกลุ่ม)"} · คนที่อยู่หลายกลุ่มจะได้รับอีเมลของแต่ละกลุ่มแยกกัน` : "เลือกกลุ่มเพื่อส่งอีเมลเฉพาะกลุ่มด้วยข้อความของกลุ่มนั้น"}
+          </p>
+        </div>
+      )}
 
       {/* ตัวอย่างอีเมลที่จะส่ง แสดงเลยไม่ต้องกดปุ่ม */}
       {preview && (
@@ -159,7 +177,7 @@ export default function MailPanel() {
               ))}
               <div className="flex gap-2">
                 <button onClick={saveTpl} disabled={savingTpl} className="btn !min-h-11 flex-1 !text-[0.875rem]">{savingTpl ? "กำลังบันทึก..." : "บันทึกข้อความ"}</button>
-                <button onClick={resetTpl} className="btn btn-ghost !min-h-11 !px-4 !text-[0.875rem]">คืนค่าเริ่มต้น</button>
+                <button onClick={resetTpl} className="btn btn-ghost !min-h-11 !px-4 !text-[0.875rem]">{group ? "ใช้ข้อความกลาง" : "คืนค่าเริ่มต้น"}</button>
               </div>
             </div>
           )}

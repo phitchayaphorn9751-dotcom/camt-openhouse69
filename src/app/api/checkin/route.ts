@@ -3,9 +3,12 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { todayHistory } from "@/lib/checkin-history";
 import { codeCandidates, verifyPayload } from "@/lib/code";
+import { groupsByParticipant } from "@/lib/groups";
 
+type GroupTag = { label: string; color: string };
 type Result =
-  | { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string; slot: string | null; slotKey: string | null }
+  | { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string; slot: string | null; slotKey: string | null; groups: GroupTag[] }
+  | { status: "wronggroup"; name: string; code: string; school: string | null; groups: GroupTag[] }
   | { status: "invalid" | "notfound" };
 
 /** เช็คอินด้วย QR (payload) หรือแมนนวล (participantId / code) — ต้องเป็นสตาฟเท่านั้น */
@@ -16,6 +19,8 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const station = typeof body.station === "string" ? body.station.slice(0, 40) : null;
   const sb = db();
+  // จุดเช็คอินที่ล็อกกลุ่ม: รับเฉพาะสมาชิกกลุ่มนั้น (ไม่ส่งมา = รับทุกกลุ่ม)
+  const scope = typeof body.scopeGroup === "string" && /^[0-9a-f-]{36}$/i.test(body.scopeGroup) ? (body.scopeGroup as string) : null;
 
   let query = sb.from("participants").select("id, code, name, school, source, extra");
   let method: "qr" | "manual" = "qr";
@@ -35,13 +40,16 @@ export async function POST(req: Request) {
   }
 
   // เช็คอินจากรายชื่อ (รู้ id อยู่แล้ว): ค้นข้อมูลกับบันทึกเช็คอินพร้อมกัน ประหยัดไปหนึ่งรอบ
-  const byId = typeof body.participantId === "string" ? (body.participantId as string) : null;
+  const byId = typeof body.participantId === "string" && !scope ? (body.participantId as string) : null;
   const insertFor = (pid: string) => sb.from("checkins").insert({ participant_id: pid, station, staff: role, method }).select("checked_in_at").single();
   const [{ data: p }, early] = await Promise.all([query.maybeSingle(), byId ? insertFor(byId) : Promise.resolve(null)]);
   if (!p) return NextResponse.json<Result>({ status: "notfound" });
 
   const x = (p.extra ?? {}) as { slot?: string; slotKey?: string };
-  const info = { name: p.name, code: p.code, school: p.school, source: p.source, slot: x.slot ?? null, slotKey: x.slotKey ?? null };
+  const gs = (await groupsByParticipant([p.id])).get(p.id) ?? [];
+  const groups = gs.map((g) => ({ label: g.label, color: g.color }));
+  if (scope && !gs.some((g) => g.id === scope)) return NextResponse.json<Result>({ status: "wronggroup", name: p.name, code: p.code, school: p.school, groups });
+  const info = { name: p.name, code: p.code, school: p.school, source: p.source, slot: x.slot ?? null, slotKey: x.slotKey ?? null, groups };
   const { data: ins, error } = early ?? (await insertFor(p.id));
 
   if (!error) return NextResponse.json<Result>({ status: "ok", ...info, at: ins.checked_in_at });

@@ -3,12 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { slotDisplay } from "@/lib/slot";
 import ParticipantEditor, { EMPTY_EDITOR, type EditorData } from "@/components/admin/ParticipantEditor";
+import type { Group } from "@/lib/groups";
 import { confirmDialog, notify } from "@/lib/toast";
 
 type Row = {
   id: string; code: string; name: string; email: string | null; phone: string | null;
   school: string | null; source: string; created_at: string; checkedInAt: string | null;
-  province: string | null; level: string | null; grade: string | null; slot: string | null; slotKey: string | null; surveyDone: boolean; rewardClaimedAt: string | null; mailSentAt: string | null;
+  province: string | null; level: string | null; grade: string | null; slot: string | null; slotKey: string | null; surveyDone: boolean; rewardClaimedAt: string | null; mailSentAt: string | null; groupIds: string[];
 };
 type Slot = { key: string; label: string; count: number };
 const FILTERS = [
@@ -21,30 +22,34 @@ const GRID = "md:grid-cols-[48px_minmax(0,1.2fr)_minmax(0,1fr)_96px_96px_200px]"
  * รายชื่อผู้เข้าร่วมแบบเช็คชื่อ: ค้นหา/กรอง + ปุ่ม "มา" (เช็คอินแมนนวล) และ "ขาด" (ยกเลิกเช็คอิน เฉพาะแอดมิน)
  * ใช้ร่วมกันทั้งสตาฟและแอดมิน
  */
-export default function ParticipantsTable({ loginNext, canUndo, canManage = false, provinces = [], initial }: { loginNext: string; canUndo: boolean; canManage?: boolean; provinces?: string[]; initial?: { rows: unknown[]; slots?: Slot[] } }) {
+export default function ParticipantsTable({ loginNext, canUndo, canManage = false, provinces = [], groups = [], initialGroup = "", initial }: { loginNext: string; canUndo: boolean; canManage?: boolean; provinces?: string[]; groups?: Group[]; initialGroup?: string; initial?: { rows: unknown[]; slots?: Slot[] } }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<string>("all");
   const [slot, setSlot] = useState("");
+  const [group, setGroup] = useState(initialGroup);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [bulkGroup, setBulkGroup] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [slots, setSlots] = useState<Slot[]>(initial?.slots ?? []);
   const [rows, setRows] = useState<Row[]>((initial?.rows ?? []) as Row[]);
   const [loading, setLoading] = useState(!initial);
   const [msg, setMsg] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const slotsLoaded = useRef(!!initial?.slots);
-  const skipFirst = useRef(!!initial);
+  const skipFirst = useRef(!!initial && !initialGroup);
   const [editor, setEditor] = useState<EditorData | null>(null);
   const [sheet, setSheet] = useState<Row | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const r = await fetch(`/api/participants?q=${encodeURIComponent(q)}&filter=${filter}&slot=${encodeURIComponent(slot)}${slotsLoaded.current ? "" : "&slots=1"}&limit=1000`);
+    const r = await fetch(`/api/participants?q=${encodeURIComponent(q)}&filter=${filter}&slot=${encodeURIComponent(slot)}&group=${encodeURIComponent(group)}${slotsLoaded.current ? "" : "&slots=1"}&limit=1000`);
     if (r.status === 401) { router.replace(`/login?next=${loginNext}`); return; }
     const j = await r.json();
     setRows(j.rows ?? []);
     if (j.slots) { setSlots(j.slots); slotsLoaded.current = true; }
     setLoading(false);
-  }, [q, filter, slot, router, loginNext]);
+  }, [q, filter, slot, group, router, loginNext]);
 
   // หน้าเรนเดอร์ข้อมูลเริ่มต้นมาจากเซิร์ฟเวอร์แล้ว จึงข้ามการดึงซ้ำครั้งแรก
   useEffect(() => {
@@ -110,6 +115,22 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
     setBusyId(null);
   }
 
+  const groupOf = (id: string) => groups.find((g) => g.id === id);
+  const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  async function bulk(action: "add" | "remove" | "set") {
+    const g = groupOf(bulkGroup);
+    if (!g || picked.size === 0 || bulkBusy) return;
+    const label = action === "add" ? "เพิ่มเข้ากลุ่ม" : action === "remove" ? "นำออกจากกลุ่ม" : "ย้ายมากลุ่ม";
+    const detail = action === "set" ? "คนที่เลือกจะอยู่กลุ่มนี้กลุ่มเดียว (ออกจากกลุ่มอื่นทั้งหมด)" : action === "remove" ? "นำคนที่เลือกออกจากกลุ่มนี้ (ข้อมูลอื่นไม่หาย)" : "คนที่เลือกจะอยู่ในกลุ่มนี้เพิ่ม (กลุ่มเดิมไม่หาย)";
+    if (!(await confirmDialog(`${label}?`, `${detail} · ${picked.size} คน`, { okLabel: label, highlight: g.label }))) return;
+    setBulkBusy(true);
+    const res = await fetch("/api/admin/groups/members", { method: "POST", body: JSON.stringify({ ids: [...picked], groupId: g.id, action }) });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok) { notify("success", `${label}แล้ว`, `${picked.size} คน · ${g.label}`); setPicked(new Set()); await load(); }
+    else notify("error", "ทำรายการไม่สำเร็จ", j.error);
+    setBulkBusy(false);
+  }
+
   const checkedCount = rows.filter((r) => r.checkedInAt).length;
 
   return (
@@ -128,6 +149,13 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
             </button>
           ))}
         </div>
+        {groups.length > 0 && (
+          <select className="field md:max-w-md" value={group} onChange={(e) => { setGroup(e.target.value); setPicked(new Set()); }} aria-label="กรองตามกลุ่ม">
+            <option value="">ทุกกลุ่ม</option>
+            <option value="none">ยังไม่มีกลุ่ม</option>
+            {groups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+          </select>
+        )}
         {slots.length > 0 && (
           <select className="field md:max-w-md" value={slot} onChange={(e) => setSlot(e.target.value)} aria-label="กรองตามรอบเวลา">
             <option value="">ทุกรอบเวลาเยี่ยมชม</option>
@@ -140,6 +168,26 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
       <p className="px-1 text-[0.8125rem] text-muted">
         {loading ? "กำลังโหลด..." : `พบ ${rows.length.toLocaleString("th-TH")} รายการ · มาแล้ว ${checkedCount.toLocaleString("th-TH")}`}
       </p>
+
+      {canManage && groups.length > 0 && (
+        <div className="card flex flex-wrap items-center gap-2 p-3 text-[0.875rem]">
+          <button className="rounded-lg border border-line px-3 py-1.5 font-semibold" onClick={() => setPicked(picked.size === rows.length ? new Set() : new Set(rows.map((r) => r.id)))}>
+            {picked.size === rows.length && rows.length > 0 ? "ล้างการเลือก" : `เลือกทั้งหมดที่แสดง (${rows.length})`}
+          </button>
+          <span className="text-muted">{picked.size ? `เลือกแล้ว ${picked.size} คน` : "ติ๊กเลือกคน แล้วจัดเข้ากลุ่มได้"}</span>
+          {picked.size > 0 && (
+            <>
+              <select className="field !h-10 !w-auto !py-0" value={bulkGroup} onChange={(e) => setBulkGroup(e.target.value)} aria-label="เลือกกลุ่ม">
+                <option value="">เลือกกลุ่ม...</option>
+                {groups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+              </select>
+              <button disabled={!bulkGroup || bulkBusy} onClick={() => bulk("add")} className="btn !min-h-10 !px-4 !text-[0.8125rem]">เพิ่มเข้ากลุ่ม</button>
+              <button disabled={!bulkGroup || bulkBusy} onClick={() => bulk("set")} className="btn btn-ghost !min-h-10 !px-4 !text-[0.8125rem]">ย้ายมากลุ่มนี้</button>
+              <button disabled={!bulkGroup || bulkBusy} onClick={() => bulk("remove")} className="btn btn-ghost !min-h-10 !px-4 !text-[0.8125rem] !text-red-600">นำออกจากกลุ่ม</button>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="card overflow-hidden">
         <div className={`hidden items-center gap-3 border-b border-line bg-surface-2 px-5 py-3 text-[0.8125rem] font-bold text-muted md:grid ${GRID}`}>
@@ -157,7 +205,15 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
               <span className="hidden text-muted md:block">{i + 1}</span>
 
               <div className="min-w-0">
-                <p className="break-words text-[0.9375rem] font-bold leading-snug md:text-base">{r.name}</p>
+                <p className="flex items-start gap-2 break-words text-[0.9375rem] font-bold leading-snug md:text-base">
+                  {canManage && groups.length > 0 && <input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} aria-label={`เลือก ${r.name}`} className="mt-1 h-4 w-4 shrink-0 accent-[#ff7a00]" />}
+                  <span>{r.name}</span>
+                </p>
+                {r.groupIds.length > 0 && (
+                  <p className="mt-1 flex flex-wrap gap-1">
+                    {r.groupIds.map((id) => { const g = groupOf(id); return g ? <span key={id} className="rounded-full px-2 py-0.5 text-[0.6875rem] font-bold text-white" style={{ background: g.color }}>{g.label}</span> : null; })}
+                  </p>
+                )}
                 {/* มือถือ: โรงเรียน + สถานะเช็คอิน/ประเมินใต้ชื่อ */}
                 {r.school && <p className="mt-0.5 break-words text-[0.8125rem] leading-snug text-muted md:hidden">{r.school}</p>}
                 <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[0.8125rem] md:hidden">
@@ -209,6 +265,7 @@ export default function ParticipantsTable({ loginNext, canUndo, canManage = fals
                 ["เบอร์โทร", sheet.phone ?? ""],
                 ["อีเมล", sheet.email ?? ""],
                 ["รอบเยี่ยมชม", sheet.slot ? slotDisplay(sheet.slot, sheet.slotKey) : ""],
+                ["กลุ่ม", sheet.groupIds.map((id) => groupOf(id)?.label).filter(Boolean).join(" · ")],
                 ["ที่มา", sheet.source === "walkin" ? "Walk-in" : sheet.source === "admin" ? "แอดมินเพิ่ม" : "สมัครล่วงหน้า"],
                 ["เช็คอิน", sheet.checkedInAt ? `${time(sheet.checkedInAt)} น.` : "ขาด"],
                 ["แบบประเมิน", sheet.surveyDone ? "ทำแล้ว" : "ยังไม่ทำ"],

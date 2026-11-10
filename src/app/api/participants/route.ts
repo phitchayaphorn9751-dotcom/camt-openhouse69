@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   try {
     const r = await queryParticipants({
-      q: url.searchParams.get("q") ?? "", filter: url.searchParams.get("filter") ?? "all", slot: url.searchParams.get("slot") ?? "",
+      q: url.searchParams.get("q") ?? "", filter: url.searchParams.get("filter") ?? "all", slot: url.searchParams.get("slot") ?? "", group: url.searchParams.get("group") ?? "",
       limit: Number(url.searchParams.get("limit") ?? 30), wantSlots: url.searchParams.get("slots") === "1",
     });
     return NextResponse.json(r);

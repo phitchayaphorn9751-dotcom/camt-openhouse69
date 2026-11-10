@@ -5,6 +5,7 @@ export type PanelRole = "admin" | "staff" | "advisor" | "caller";
 const ALL: (NavItem & { roles: PanelRole[] })[] = [
   { href: "/admin", label: "Dashboard", short: "ภาพรวม", icon: "dashboard", roles: ["admin", "staff"] },
   { href: "/participants", label: "รายชื่อ", short: "รายชื่อ", icon: "users", roles: ["admin"] },
+  { href: "/admin/groups", label: "กลุ่มผู้ใช้", short: "กลุ่ม", icon: "users", roles: ["admin"] },
   { href: "/scan", label: "เช็คอิน", short: "เช็คอิน", icon: "scan", roles: ["admin", "staff"] },
   { href: "/queue", label: "คิว Clinic", short: "คิว", icon: "queue", roles: ["admin"] },
   { href: "/queue", label: "เรียกคิว", short: "เรียกคิว", icon: "queue", roles: ["caller"] },

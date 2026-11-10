@@ -6,11 +6,12 @@ import PopupCard from "@/components/PopupCard";
 import { dayPeriod } from "@/lib/slot";
 import { confirmDialog, notify } from "@/lib/toast";
 
-type Ok = { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string; slot: string | null; slotKey: string | null };
-type Res = Ok | { status: "invalid" | "notfound" };
+type GroupTag = { label: string; color: string };
+type Ok = { status: "ok" | "duplicate"; name: string; code: string; school: string | null; source: string; at: string; slot: string | null; slotKey: string | null; groups?: GroupTag[] };
+type Res = Ok | { status: "wronggroup"; name: string; code: string; school: string | null; groups: GroupTag[] } | { status: "invalid" | "notfound" };
 type Person = { id: string; code: string; name: string; phone: string | null; school: string | null; source: string; checkedInAt: string | null };
 type Hist = { checked_in_at: string; method: string; station: string | null; participants: { name: string; school: string | null; source: string } | { name: string; school: string | null; source: string }[] | null };
-type Last = { type: "success" | "warning" | "error"; msg: string; name?: string; school?: string | null; note?: string; chips: string[]; warn?: string; code?: string };
+type Last = { type: "success" | "warning" | "error"; msg: string; name?: string; school?: string | null; note?: string; chips: string[]; warn?: string; code?: string; groups?: GroupTag[] };
 
 const todayBkk = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
 const time = (iso: string) =>
@@ -33,7 +34,7 @@ function playSound(type: "success" | "error" | "warning") {
 const REGION_ID = "qr-reader-region";
 
 /** จุดเช็คอิน: ค้นหาด้วยชื่อ / กรอกหรือยิงรหัส / สแกนด้วยกล้อง + ประวัติเช็คอินวันนี้ (อัปเดตอัตโนมัติ) */
-export default function CheckInStation({ initial }: { initial?: { rows: Hist[]; total: number; morning: number; afternoon: number } }) {
+export default function CheckInStation({ initial, groups = [] }: { initial?: { rows: Hist[]; total: number; morning: number; afternoon: number }; groups?: { id: string; label: string; color: string }[] }) {
   const router = useRouter();
   const [last, setLast] = useState<Last | null>(null);
   const [popup, setPopup] = useState(false);
@@ -48,6 +49,13 @@ export default function CheckInStation({ initial }: { initial?: { rows: Hist[]; 
   const [total, setTotal] = useState(initial?.total ?? 0);
   const [split, setSplit] = useState({ morning: initial?.morning ?? 0, afternoon: initial?.afternoon ?? 0 });
   const hadInitial = useRef(!!initial);
+  const [scope, setScope] = useState(""); // "" = รับทุกกลุ่ม
+  const scopeRef = useRef("");
+  useEffect(() => { // จำกลุ่มที่เลือกไว้ในเครื่องนี้ (ไม่ต้องเลือกใหม่ทุกครั้งที่เปิดหน้า)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    try { const v = localStorage.getItem("oh_scan_scope") ?? ""; if (v && groups.some((g) => g.id === v)) { setScope(v); scopeRef.current = v; } } catch {}
+  }, [groups]);
+  function pickScope(v: string) { setScope(v); scopeRef.current = v; try { localStorage.setItem("oh_scan_scope", v); } catch {} }
   const busy = useRef(false);
   const scannerRef = useRef<{ stop: () => Promise<void>; clear: () => void } | null>(null);
   const codeInput = useRef<HTMLInputElement>(null);
@@ -68,7 +76,7 @@ export default function CheckInStation({ initial }: { initial?: { rows: Hist[]; 
   }, [loadHist]);
 
   const post = useCallback(async (body: Record<string, unknown>) => {
-    const r = await fetch("/api/checkin", { method: "POST", body: JSON.stringify(body) });
+    const r = await fetch("/api/checkin", { method: "POST", body: JSON.stringify(scopeRef.current ? { ...body, scopeGroup: scopeRef.current } : body) });
     if (r.status === 401) { router.replace("/login?next=/scan"); return null; }
     return (await r.json()) as Res;
   }, [router]);
@@ -79,10 +87,14 @@ export default function CheckInStation({ initial }: { initial?: { rows: Hist[]; 
     if (j.status === "ok" || j.status === "duplicate") {
       const chips = [dayPeriod(j.at) === "เช้า" ? "เช็คอินช่วงเช้า" : "เช็คอินช่วงบ่าย"];
       if (j.source === "walkin") chips.push("Walk-in");
+      for (const g of j.groups ?? []) chips.push(`กลุ่ม ${g.label}`);
       const warn = j.slotKey && j.slotKey.slice(0, 10) !== todayBkk() ? `⚠ ลงทะเบียนไว้คนละวัน (รอบวันที่ ${j.slotKey.slice(8, 10)}/${j.slotKey.slice(5, 7)})` : undefined;
       r = j.status === "ok"
         ? { type: "success", msg: "เช็คอินสำเร็จ!", name: j.name, school: j.school, chips, warn, code: j.code }
         : { type: "warning", msg: "เช็คอินไปแล้ว!", name: j.name, school: j.school, note: `เช็คอินไปแล้วเมื่อ ${time(j.at)} น.`, chips, warn, code: j.code };
+    } else if (j.status === "wronggroup") {
+      const mine = groups.find((g) => g.id === scopeRef.current)?.label ?? "";
+      r = { type: "error", msg: "ไม่ใช่กลุ่มของจุดนี้", name: j.name, school: j.school, note: `จุดนี้รับเฉพาะกลุ่ม “${mine}” · คนนี้อยู่ในกลุ่ม: ${j.groups.map((g) => g.label).join(", ") || "ยังไม่มีกลุ่ม"}`, chips: [], code: j.code };
     } else {
       r = { type: "error", msg: j.status === "invalid" ? "QR ไม่ถูกต้อง" : "ไม่พบรหัสนี้", note: j.status === "invalid" ? "QR นี้ไม่ใช่ตั๋วของงาน หรือถูกแก้ไข" : "ไม่พบรหัสนี้ในระบบ", chips: [] };
     }
@@ -90,7 +102,7 @@ export default function CheckInStation({ initial }: { initial?: { rows: Hist[]; 
     navigator.vibrate?.(r.type === "success" ? 60 : [80, 60, 80]);
     setLast(r);
     setPopup(r.type !== "success");
-  }, []);
+  }, [groups]);
 
   /** สแกน/กรอกรหัส */
   const scanFlow = useCallback(async (body: Record<string, unknown>) => {
@@ -208,6 +220,16 @@ export default function CheckInStation({ initial }: { initial?: { rows: Hist[]; 
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
+      {groups.length > 0 && (
+        <section className={`card flex flex-wrap items-center gap-x-3 gap-y-2 p-3 md:p-4 ${scope ? "!border-brand" : ""}`}>
+          <label htmlFor="scan-scope" className="text-[0.875rem] font-bold">จุดนี้รับเช็คอิน</label>
+          <select id="scan-scope" value={scope} onChange={(e) => pickScope(e.target.value)} className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-[0.9375rem] md:max-w-xs md:flex-none">
+            <option value="">ทุกกลุ่ม</option>
+            {groups.map((g) => <option key={g.id} value={g.id}>เฉพาะกลุ่ม {g.label}</option>)}
+          </select>
+          {scope && <span className="text-[0.8125rem] text-muted">คนนอกกลุ่มนี้จะเช็คอินที่จุดนี้ไม่ได้</span>}
+        </section>
+      )}
       {/* ค้นหาด้วยชื่อ */}
       <section className="card p-4 md:p-5">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">

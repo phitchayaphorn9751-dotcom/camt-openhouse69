@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { parseTable } from "@/lib/csv";
 import { emailKey } from "@/lib/email";
 import { detect, EMAIL_RE, FIELDS, type FieldKey } from "@/lib/importMap";
@@ -10,10 +10,10 @@ import { notify } from "@/lib/toast";
 const CHUNK = 100;
 const PAGE = 100;
 
-type Mapped = { i: number; name: string; email: string; phone: string; province: string; school: string; level: string; grade: string; slot: string; form: Record<string, string>; error?: string };
+type Mapped = { i: number; name: string; email: string; phone: string; province: string; school: string; level: string; grade: string; slot: string; group: string; form: Record<string, string>; error?: string };
 type Status = "created" | "updated" | "unchanged" | "error" | "invalid";
-type Item = { i?: number; status: "created" | "updated" | "unchanged" | "error"; code?: string; reason?: string };
-type Result = { created: number; updated: number; unchanged: number; errors: { i?: number; reason: string }[]; items: Item[] };
+type Item = { i?: number; status: "created" | "updated" | "unchanged" | "error"; code?: string; reason?: string; groups?: string[] };
+type Result = { created: number; updated: number; unchanged: number; errors: { i?: number; reason: string }[]; items: Item[]; grouped?: number };
 
 const STATUS: Record<Status, { label: string; cls: string }> = {
   created: { label: "สร้างใหม่", cls: "bg-emerald-100 text-emerald-700" },
@@ -37,6 +37,12 @@ export default function ImportWizard() {
   const [showRes, setShowRes] = useState(PAGE);
   const [resFilter, setResFilter] = useState<"all" | Status>("all");
   const [drag, setDrag] = useState(false);
+  const [groups, setGroups] = useState<{ id: string; label: string; color: string }[]>([]);
+  const [groupSel, setGroupSel] = useState(""); // "" = ไม่จัดกลุ่ม · "__new" = สร้างกลุ่มใหม่ · อื่นๆ = id กลุ่ม
+  const [newGroup, setNewGroup] = useState("");
+  useEffect(() => {
+    fetch("/api/admin/groups").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.groups) setGroups(j.groups); }).catch(() => {});
+  }, []);
   const input = useRef<HTMLInputElement>(null);
 
   const table = useMemo(() => (text.trim() ? parseTable(text) : []), [text]);
@@ -61,7 +67,7 @@ export default function ImportWizard() {
       if (!name) error = "ไม่มีชื่อ";
       else if (!email) error = "ไม่มีอีเมล";
       else if (!EMAIL_RE.test(email)) error = "อีเมลไม่ถูกต้อง";
-      return { i: idx + 2, name, email, phone: g("phone"), province: g("province"), school: g("school"), level: g("level"), grade: g("grade"), slot: g("slot"), form, error };
+      return { i: idx + 2, name, email, phone: g("phone"), province: g("province"), school: g("school"), level: g("level"), grade: g("grade"), slot: g("slot"), group: g("group"), form, error };
     });
     const ok = new Map<string, Mapped>();
     let d = 0;
@@ -98,7 +104,9 @@ export default function ImportWizard() {
     try {
       for (let s = 0; s < rows.length; s += CHUNK) {
         const chunk = rows.slice(s, s + CHUNK);
-        const r = await fetch("/api/import", { method: "POST", body: JSON.stringify({ rows: chunk, updateExisting }) });
+        const gBody = groupSel === "__new" ? { groupName: newGroup.trim() } : groupSel ? { groupId: groupSel } : {};
+        const r = await fetch("/api/import", { method: "POST", body: JSON.stringify({ rows: chunk, updateExisting, ...gBody }) });
+        if (!r.ok) { const e = await r.json().catch(() => null); if (e?.error) throw new Error(e.error); }
         if (!r.ok) throw new Error(r.status === 401 ? "หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่" : "นำเข้าไม่สำเร็จ กรุณาลองใหม่");
         const j: Result = await r.json();
         total.created += j.created; total.updated += j.updated; total.unchanged += j.unchanged;
@@ -119,10 +127,10 @@ export default function ImportWizard() {
   const resRows = useMemo(() => {
     if (!result) return [];
     const byI = new Map(result.items.map((it) => [it.i, it]));
-    const out: { r: Mapped; status: Status; code?: string; reason?: string }[] = [];
+    const out: { r: Mapped; status: Status; code?: string; reason?: string; groups?: string[] }[] = [];
     for (const r of rows) {
       const it = byI.get(r.i);
-      out.push({ r, status: it?.status ?? "error", code: it?.code, reason: it?.reason ?? (it ? undefined : "ไม่ได้รับผลตอบกลับ") });
+      out.push({ r, status: it?.status ?? "error", code: it?.code, groups: it?.groups, reason: it?.reason ?? (it ? undefined : "ไม่ได้รับผลตอบกลับ") });
     }
     for (const r of invalid) out.push({ r, status: "invalid", reason: r.error });
     return out.sort((a, b) => a.r.i - b.r.i);
@@ -249,12 +257,25 @@ export default function ImportWizard() {
           <section className="card p-5 md:p-6">
             <h2 className={step}><span className={num}>3</span> นำเข้า</h2>
             <div className="space-y-3 text-[0.875rem]">
+              <div className="rounded-xl border border-line bg-surface-2 p-3">
+                <label className="mb-1 block font-bold">นำเข้าเป็นกลุ่ม</label>
+                <select value={groupSel} onChange={(e) => setGroupSel(e.target.value)} className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 md:w-auto md:min-w-64">
+                  <option value="">ไม่จัดกลุ่ม</option>
+                  {groups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+                  <option value="__new">+ สร้างกลุ่มใหม่…</option>
+                </select>
+                {groupSel === "__new" && (
+                  <input value={newGroup} onChange={(e) => setNewGroup(e.target.value)} maxLength={60} placeholder="ชื่อกลุ่มใหม่"
+                    className="mt-2 block min-h-11 w-full rounded-lg border border-line bg-surface px-3 md:w-64" />
+                )}
+                <p className="mt-1 text-muted">คนที่มีอยู่แล้วจะถูกเพิ่มเข้ากลุ่มนี้ด้วย (คนเดียวอยู่ได้หลายกลุ่ม){m && m.group >= 0 ? " · คอลัมน์ “กลุ่ม” ในไฟล์จะถูกใช้เพิ่มเติมรายแถว" : ""}</p>
+              </div>
               <label className="flex items-start gap-3">
                 <input type="checkbox" className="mt-1 h-5 w-5 accent-[#ff7a00]" checked={updateExisting} onChange={(e) => setUpdateExisting(e.target.checked)} />
                 <span>อัปเดตข้อมูลของคนที่มีอยู่แล้ว (อีเมลเดียวกัน) <span className="text-muted">— รหัส QR เดิมไม่เปลี่ยน ปิดไว้ถ้าต้องการข้ามคนที่มีอยู่</span></span>
               </label>
             </div>
-            <button onClick={run} disabled={running || rows.length === 0} className="btn mt-5 w-full md:w-auto md:min-w-64">
+            <button onClick={run} disabled={running || rows.length === 0 || (groupSel === "__new" && !newGroup.trim())} className="btn mt-5 w-full md:w-auto md:min-w-64">
               {running ? `กำลังนำเข้า... ${progress}/${rows.length}` : `นำเข้า ${rows.length.toLocaleString("th-TH")} คน`}
             </button>
             {running && (
@@ -289,11 +310,11 @@ export default function ImportWizard() {
               <thead className="sticky top-0 z-10 bg-surface-2 text-muted">
                 <tr>
                   <th className={th}>แถว</th><th className={th}>สถานะ</th><th className={th}>ชื่อ-นามสกุล</th><th className={th}>อีเมล</th>
-                  <th className={th}>เบอร์</th><th className={th}>โรงเรียน</th><th className={th}>รอบเวลา</th><th className={th}>รหัส</th>
+                  <th className={th}>เบอร์</th><th className={th}>โรงเรียน</th><th className={th}>รอบเวลา</th><th className={th}>กลุ่ม</th><th className={th}>รหัส</th>
                 </tr>
               </thead>
               <tbody>
-                {shownRes.slice(0, showRes).map(({ r, status, code, reason }) => (
+                {shownRes.slice(0, showRes).map(({ r, status, code, reason, groups: gs }) => (
                   <tr key={r.i} className="border-t border-line align-top">
                     <td className={`${td} text-muted`}>{r.i}</td>
                     <td className={td}>
@@ -305,6 +326,7 @@ export default function ImportWizard() {
                     <td className={td}>{r.phone || "-"}</td>
                     <td className={td}>{[r.school, r.province && `(${r.province})`].filter(Boolean).join(" ") || "-"}</td>
                     <td className={`${td} whitespace-nowrap`}>{r.slot ? slotDisplay(r.slot) : "-"}</td>
+                    <td className={td}>{gs?.length ? gs.join(", ") : "-"}</td>
                     <td className={`${td} whitespace-nowrap font-mono`}>{code ?? "-"}</td>
                   </tr>
                 ))}

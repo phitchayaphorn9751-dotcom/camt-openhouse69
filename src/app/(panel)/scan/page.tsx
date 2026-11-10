@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/admin/AdminShell";
 import CheckInStation from "@/components/CheckInStation";
 import { getRole } from "@/lib/auth";
 import { todayHistory } from "@/lib/checkin-history";
+import { listGroups } from "@/lib/groups";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export default async function ScanPage() {
   if (!role) redirect("/login?next=/scan");
   if (role === "advisor") redirect("/queue/desk");
   if (role === "caller") redirect("/queue/call");
-  const initial = await todayHistory(20).catch(() => undefined);
+  const [initial, groups] = await Promise.all([todayHistory(20).catch(() => undefined), listGroups()]);
   return (
     <>
       <PageHeader
@@ -22,7 +23,7 @@ export default async function ScanPage() {
         </span>
       }
       />
-      <CheckInStation initial={initial} />
+      <CheckInStation initial={initial} groups={groups} />
     </>
   );
 }

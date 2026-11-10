@@ -88,6 +88,27 @@ export default function LiveDashboard({ initial, refreshDigest }: { initial: Das
           </div>
         ))}
       </div>
+
+      {s.groups.length > 0 && (
+        <section className="card p-4 md:p-5">
+          <h2 className="mb-3 text-[1rem] font-extrabold md:text-lg">แยกตามกลุ่ม</h2>
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {s.groups.map((g) => {
+              const p = pct(g.checkedIn, g.members);
+              return (
+                <a key={g.id} href={`/participants?group=${g.id}`} className="block overflow-hidden rounded-xl border border-line bg-surface-2 p-3 hover:border-brand">
+                  <div className="flex items-center gap-2 text-[0.9375rem] font-bold"><i className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.color }} /><span className="truncate">{g.label}</span></div>
+                  <div className="mt-1.5 flex items-baseline gap-1.5">
+                    <span className="text-2xl font-extrabold tabular-nums">{n(g.checkedIn)}</span>
+                    <span className="text-[0.8125rem] text-muted">/ {n(g.members)} คน เข้างานแล้ว ({p}%)</span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(p, p ? 3 : 0)}%`, background: g.color }} /></div>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </>
   );
 }

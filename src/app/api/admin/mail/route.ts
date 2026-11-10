@@ -8,9 +8,14 @@ import { slotDisplay } from "@/lib/slot";
 
 export const maxDuration = 60;
 
-type Extra = { slot?: string; slotKey?: string; mail?: { sentAt: string; count: number }; mailError?: { at: string; reason: string } } & Record<string, unknown>;
+type Sent = { sentAt: string; count: number };
+type Extra = { slot?: string; slotKey?: string; mail?: Sent; mailG?: Record<string, Sent>; mailError?: { at: string; reason: string } } & Record<string, unknown>;
 const BATCH = 12; // ส่งทีละชุดต่อคำขอ (ไม่เกินเวลาของฟังก์ชัน)
 const GAP_MS = 1500; // เว้นช่วงระหว่างฉบับ ไม่ยิงรัว (ลดโอกาสถูกมองเป็นสแปม)
+const gKey = (g: string) => g.replace(/-/g, ""); // คีย์สถานะการส่งต่อกลุ่มใน extra.mailG
+const sentOf = (x: Extra, g?: string): Sent | undefined => (g ? x.mailG?.[gKey(g)] : x.mail);
+const validGid = (g: string | null | undefined) => (g && /^[0-9a-f-]{36}$/i.test(g) ? g : undefined);
+const GROUP_EMBED = "pgf:participant_groups!inner(group_id)";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** สถานะระบบอีเมล + จำนวนผู้รับ (ค่าเริ่มต้นไม่รวม Walk-in ใส่ ?walkin=1 เพื่อรวม) */
@@ -19,22 +24,27 @@ export async function GET(req: Request) {
   // ?list=1 → รายชื่อผู้รับพร้อมสถานะการส่งรายคน (ส่งแล้ว/ยังไม่ส่ง/ล้มเหลว)
   const sp = new URL(req.url).searchParams;
   const withWalkin = sp.get("walkin") === "1";
+  const group = validGid(sp.get("group"));
   if (sp.get("list") === "1") {
-    let lq = db().from("participants").select("id, name, email, source, extra").not("email", "is", null);
+    let lq = db().from("participants").select(`id, name, email, source, extra${group ? `, ${GROUP_EMBED}` : ""}` as "*").not("email", "is", null);
+    if (group) lq = lq.eq("pgf.group_id", group);
     if (!withWalkin) lq = lq.neq("source", "walkin");
     const { data: all } = await lq.order("name", { ascending: true }).limit(20000);
     const items = (all ?? []).map((p) => {
       const x = (p.extra ?? {}) as Extra;
-      return { id: p.id as string, name: p.name as string, email: p.email as string, status: x.mail?.sentAt ? "sent" : x.mailError ? "failed" : "pending", sentAt: x.mail?.sentAt ?? null, count: x.mail?.count ?? 0, error: x.mailError?.reason ?? null };
+      const sm = sentOf(x, group);
+      return { id: p.id as string, name: p.name as string, email: p.email as string, status: sm?.sentAt ? "sent" : x.mailError ? "failed" : "pending", sentAt: sm?.sentAt ?? null, count: sm?.count ?? 0, error: x.mailError?.reason ?? null };
     });
     return NextResponse.json({ items });
   }
-  const { data } = await db().from("participants").select("email, source, extra").limit(20000);
+  let sq = db().from("participants").select(`email, source, extra${group ? `, ${GROUP_EMBED}` : ""}` as "*");
+  if (group) sq = sq.eq("pgf.group_id", group);
+  const { data } = await sq.limit(20000);
   let withEmail = 0, sent = 0, pending = 0;
   for (const p of data ?? []) {
     if (!p.email || (p.source === "walkin" && !withWalkin)) continue;
     withEmail++;
-    if ((p.extra as Extra | null)?.mail?.sentAt) sent++; else pending++;
+    if (sentOf((p.extra ?? {}) as Extra, group)?.sentAt) sent++; else pending++;
   }
   return NextResponse.json({ configured: mailConfigured(), sender: mailSender(), site: siteUrl(), includeLink: defaultVariant() === "full", withEmail, sent, pending });
 }
@@ -43,6 +53,7 @@ const body = z.object({
   mode: z.enum(["pending", "all", "one", "test"]),
   id: z.string().optional(),
   to: z.string().trim().email().optional(),
+  group: z.string().uuid().optional(), // ส่งเฉพาะสมาชิกกลุ่มนี้ (ใช้ข้อความและสถานะการส่งของกลุ่มนั้น)
   after: z.string().optional(), // ใช้ต่อชุด: id ล่าสุดที่ส่งแล้วในรอบนี้ (mode all)
   walkin: z.boolean().optional(), // รวมผู้ที่ลงทะเบียนหน้างาน (Walk-in) ในการส่งกลุ่ม
   variant: z.enum(["auto", "full", "nolink", "plain"]).optional(), // ใช้กับ mode test: เลือกรูปแบบอีเมล (auto = เหมือนที่ส่งจริง)
@@ -54,9 +65,9 @@ export async function POST(req: Request) {
   if (!mailConfigured()) return NextResponse.json({ error: "ยังไม่ได้ตั้งค่าอีเมลผู้ส่ง (MAIL_USER / MAIL_PASSWORD)" }, { status: 503 });
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
-  const { mode, id, to, after, walkin, variant: chosen = "auto" } = parsed.data;
+  const { mode, id, to, after, walkin, group, variant: chosen = "auto" } = parsed.data;
   const variant = chosen === "auto" ? defaultVariant() : chosen;
-  const tpl = await getMailTemplate();
+  const tpl = await getMailTemplate(group);
 
   if (mode === "test") {
     if (!to) return NextResponse.json({ error: "กรุณาระบุอีเมลที่จะส่งทดสอบ" }, { status: 400 });
@@ -74,13 +85,14 @@ export async function POST(req: Request) {
   }
 
   const sb = db();
-  let q = sb.from("participants").select("id, code, name, email, source, extra").not("email", "is", null).order("id", { ascending: true });
+  let q = sb.from("participants").select(`id, code, name, email, source, extra${group ? `, ${GROUP_EMBED}` : ""}` as "*").not("email", "is", null).order("id", { ascending: true });
+  if (group) q = q.eq("pgf.group_id", group);
   if (mode === "one") {
     if (!id) return NextResponse.json({ error: "ไม่พบผู้รับ" }, { status: 400 });
     q = q.eq("id", id);
   } else {
     if (!walkin) q = q.neq("source", "walkin");
-    if (mode === "pending") q = q.is("extra->mail", null);
+    if (mode === "pending") q = group ? q.is(`extra->mailG->>${gKey(group)}`, null) : q.is("extra->mail", null);
     if (after) q = q.gt("id", after);
   }
   const { data, error } = await q.limit(mode === "one" ? 1 : BATCH);
@@ -101,7 +113,8 @@ export async function POST(req: Request) {
         ...ticketEmail({ name: p.name, email: p.email!, code: p.code, slot: extra.slot ? slotDisplay(extra.slot, extra.slotKey) : null }, undefined, undefined, tpl),
         attachments: [{ filename: `ticket-${p.code}.png`, content: await ticketQrPng(p.code), cid: QR_CID, contentType: "image/png", contentDisposition: "inline" }],
       });
-      const next = { ...extra, mail: { sentAt: new Date().toISOString(), count: (extra.mail?.count ?? 0) + 1 } } as Extra;
+      const stamp = { sentAt: new Date().toISOString(), count: (sentOf(extra, group)?.count ?? 0) + 1 };
+      const next = (group ? { ...extra, mail: { sentAt: stamp.sentAt, count: (extra.mail?.count ?? 0) + 1 }, mailG: { ...(extra.mailG ?? {}), [gKey(group)]: stamp } } : { ...extra, mail: stamp }) as Extra;
       delete next.mailError;
       await sb.from("participants").update({ extra: next }).eq("id", p.id);
       sent++;
