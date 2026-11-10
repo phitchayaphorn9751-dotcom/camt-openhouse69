@@ -91,7 +91,7 @@ const nl2br = (s: string) => esc(s).replace(/\n/g, "<br>");
 
 /** **ตัวหนา** ในข้อความ (หลัง escape แล้ว) */
 const MAP_TOKEN = "{แผนที่}";
-const mapLinkHtml = (u: string) => `<a href="${esc(u)}" style="color:#c2410c;text-decoration:underline;font-weight:700">แผนที่ไป CAMT มช.</a>`;
+const mapLinkHtml = (u: string) => `<a href="${esc(u)}" style="color:#c2410c;text-decoration:underline;font-weight:700">📍 แผนที่ไป CAMT มช.</a>`;
 /** **ตัวหนา** และ {แผนที่} (ลิงก์ขีดเส้นใต้ “แผนที่ไป CAMT มช.” ต่อท้ายข้อความ) ในข้อความที่ escape แล้ว */
 let _mapHref = MAP_URL;
 const boldInline = (h: string) => h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(MAP_TOKEN).join(mapLinkHtml(_mapHref));
@@ -131,7 +131,7 @@ export function stepsHtml(raw: string, mapHref = MAP_URL): string {
 const stepsBox = (raw: string, mapHref: string) => (raw.trim() ? `<div style="margin:0 0 16px;padding:14px 16px;border:1px solid #fcd9b6;border-left:4px solid #ff7a00;border-radius:12px;background:#fff8f1;text-align:left">${stepsHtml(raw, safeMap(mapHref))}</div>` : "");
 const safeMap = (u: string) => (/^https?:\/\//i.test(u.trim()) ? u.trim() : MAP_URL);
 // ลิงก์แผนที่แบบข้อความขีดเส้นใต้ (ไม่มีกรอบ) ใต้กล่องขั้นตอน — แสดงเมื่อข้อความขั้นตอนไม่ได้ใส่ {แผนที่} ไว้เอง
-const mapLine = (raw: string, u: string) => (raw.includes(MAP_TOKEN) ? "" : `<p style="text-align:center;margin:0 0 16px;font-size:14px">${mapLinkHtml(safeMap(u))}</p>`);
+const mapLine = (raw: string, u: string) => (raw.includes(MAP_TOKEN) ? "" : `<p style="text-align:center;margin:0 0 18px;font-size:17px">${mapLinkHtml(safeMap(u))}</p>`);
 const mapText = (raw: string, u: string) => (raw.includes(MAP_TOKEN) ? [] : [`แผนที่ไป CAMT มช.: ${safeMap(u)}`, ""]);
 const stepsText = (raw: string, u: string) => (raw.trim() ? [raw.replace(/\*\*/g, "").split(MAP_TOKEN).join(`(แผนที่: ${safeMap(u)})`).trim(), ""] : []);
 

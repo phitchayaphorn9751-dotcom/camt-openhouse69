@@ -260,7 +260,7 @@ export default function ImportWizard() {
               <div className="rounded-xl border border-line bg-surface-2 p-3">
                 <label className="mb-1 block font-bold">นำเข้าเป็นกลุ่ม</label>
                 <select value={groupSel} onChange={(e) => setGroupSel(e.target.value)} className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 md:w-auto md:min-w-64">
-                  <option value="">ไม่จัดกลุ่ม</option>
+                  <option value="">ผู้เข้าร่วม</option>
                   {groups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
                   <option value="__new">+ สร้างกลุ่มใหม่…</option>
                 </select>
@@ -268,7 +268,9 @@ export default function ImportWizard() {
                   <input value={newGroup} onChange={(e) => setNewGroup(e.target.value)} maxLength={60} placeholder="ชื่อกลุ่มใหม่"
                     className="mt-2 block min-h-11 w-full rounded-lg border border-line bg-surface px-3 md:w-64" />
                 )}
-                <p className="mt-1 text-muted">คนที่มีอยู่แล้วจะถูกเพิ่มเข้ากลุ่มนี้ด้วย (คนเดียวอยู่ได้หลายกลุ่ม){m && m.group >= 0 ? " · คอลัมน์ “กลุ่ม” ในไฟล์จะถูกใช้เพิ่มเติมรายแถว" : ""}</p>
+                {(groupSel !== "" || (m && m.group >= 0)) && (
+                  <p className="mt-1 text-muted">{groupSel !== "" ? "คนที่มีอยู่แล้วจะถูกเพิ่มเข้ากลุ่มนี้ด้วย (คนเดียวอยู่ได้หลายกลุ่ม)" : ""}{m && m.group >= 0 ? `${groupSel !== "" ? " · " : ""}คอลัมน์ “กลุ่ม” ในไฟล์จะถูกใช้จัดกลุ่มรายแถว` : ""}</p>
+                )}
               </div>
               <label className="flex items-start gap-3">
                 <input type="checkbox" className="mt-1 h-5 w-5 accent-[#ff7a00]" checked={updateExisting} onChange={(e) => setUpdateExisting(e.target.checked)} />
