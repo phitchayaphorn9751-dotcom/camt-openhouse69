@@ -200,6 +200,7 @@ export default function PrizesManager() {
         )}
         {noUnlimited && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[0.8125rem] text-amber-800">วันนี้ยังไม่มีรางวัลแบบไม่จำกัดจำนวน เมื่อของหมด คนที่กดสุ่มทีหลังจะเห็นข้อความด้านล่าง (“ข้อความเมื่อของรางวัลหมด”)</p>}
         {prizes && shown.length === 0 && !error && <p className="py-6 text-center text-[0.875rem] text-muted">ยังไม่มีของรางวัลในหมวดนี้ · กด “+ เพิ่มของรางวัล” · ถ้ายังไม่เพิ่มเลย ระบบใช้ตั๋วของที่ระลึกแบบเดิม (เจ้าหน้าที่กดปุ่มแดง)</p>}
+        <div className="max-h-[39rem] overflow-y-auto pr-0.5">
         {groups.map((g) => (
           <div key={g.key || "_"} className={tab === "all" ? "mt-4 border-t-2 border-line pt-3 first:mt-0 first:border-t-0 first:pt-0" : ""}>
             {tab === "all" && <h3 className="mb-2 text-[0.9375rem] font-extrabold text-brand">{g.title} <span className="font-semibold text-muted">· {g.items.length} รายการ</span></h3>}
@@ -208,6 +209,7 @@ export default function PrizesManager() {
             </ul>
           </div>
         ))}
+        </div>
       </section>
 
       <section className="card p-4 md:p-5">
@@ -261,7 +263,7 @@ export default function PrizesManager() {
       <section className="card p-4 md:p-5">
         <h2 className="mb-3 text-[1rem] font-extrabold md:text-lg">ผู้ที่สุ่มได้รางวัล {winners.length ? `(${winners.length})` : ""}</h2>
         {winners.length ? (
-          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+          <ul className="max-h-[35rem] divide-y divide-line overflow-y-auto rounded-xl border border-line">
             {winners.map((w) => (
               <li key={w.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
                 <div className="min-w-0">
