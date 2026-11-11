@@ -15,10 +15,29 @@ const remaining = (p: Prize) => (p.stock == null ? Infinity : Math.max(p.stock -
 const effW = (p: Prize) => p.weight ?? (p.stock == null ? 1 : remaining(p));
 const blank: Form = { label: "", weight: "", stock: "", day: "" };
 
+/** หน้าต่างป๊อปอัป: กดพื้นหลังหรือ Esc เพื่อปิด */
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 sm:items-center" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-2xl">
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <h3 className="text-[1.125rem] font-extrabold leading-snug">{title}</h3>
+          <button onClick={onClose} aria-label="ปิด" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-page"><Icon name="close" size={18} /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /**
- * จัดการของรางวัลที่ผู้ใช้สุ่มเอง: วัน (ปฏิทิน) · ชื่อ · จำนวน + น้ำหนักโอกาส (แถวเดียวกัน) · เปิด/ปิด
- * ยอด "สุ่มได้แล้ว" ระบบนับเอง คงเหลือ = จำนวน − สุ่มได้แล้ว จึงเพิ่ม/ลด/แก้ระหว่างแจกได้โดยยอดไม่เพี้ยน
- * โอกาสออกของรางวัลที่สุ่มได้ในวันนั้นรวมกันเป็น 100% · ของหมดแล้วผู้ใช้เห็นข้อความที่แอดมินกรอก
+ * จัดการของรางวัลที่ผู้ใช้สุ่มเอง: ปุ่ม "+ เพิ่มของรางวัล" (ป๊อปอัป) · รายการ: ชื่อ เหลือ/ทั้งหมด โอกาส% สวิตช์เปิด-ปิด ปุ่ม + เติมจำนวน / ปากกาแก้ชื่อ / ถังขยะ (ป๊อปอัปทั้งหมด)
+ * ยอด "สุ่มได้แล้ว" ระบบนับเอง คงเหลือ = จำนวน − สุ่มได้แล้ว · เติมจำนวนจดประวัติ วัน-เวลา-จำนวน · แก้จำนวนต้องผ่าน "เติมจำนวน" เท่านั้น
  */
 export default function PrizesManager() {
   const [prizes, setPrizes] = useState<Prize[] | null>(null);
@@ -27,13 +46,13 @@ export default function PrizesManager() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<Form>(blank);
-  const [edit, setEdit] = useState<({ id: string } & Form) | null>(null);
-  const [tab, setTab] = useState<string>("now"); // now = วันนี้+ทุกวัน · all · none = ทุกวัน · YYYY-MM-DD
   const [showAdd, setShowAdd] = useState(false);
+  const [edit, setEdit] = useState<{ id: string; label: string } | null>(null);
   const [restock, setRestock] = useState<{ id: string; amount: string; note: string } | null>(null);
   const [log, setLog] = useState<LogRow[]>([]);
   const [logReady, setLogReady] = useState(true);
   const [showLog, setShowLog] = useState(true);
+  const [tab, setTab] = useState<string>("now"); // now = วันนี้+ทุกวัน · all · YYYY-MM-DD
   const [msg, setMsg] = useState<string | null>(null); // ข้อความเมื่อของหมด (null = ยังไม่แก้ ใช้ค่าจากเซิร์ฟเวอร์)
   const [msgServer, setMsgServer] = useState("");
 
@@ -47,7 +66,7 @@ export default function PrizesManager() {
     } catch { setPrizes([]); setError("โหลดไม่สำเร็จ"); }
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { void load(); const t = setInterval(() => { if (document.visibilityState === "visible") void load(); }, 6000); return () => clearInterval(t); }, [load]);
+  useEffect(() => { void load(); const t = setInterval(() => { if (document.visibilityState === "visible" && !showAdd && !edit && !restock) void load(); }, 6000); return () => clearInterval(t); }, [load, showAdd, edit, restock]);
 
   const day0 = today();
   // วันที่ที่ใช้คิดโอกาส: แท็บวันที่ = วันนั้น · อื่นๆ = วันนี้
@@ -85,7 +104,7 @@ export default function PrizesManager() {
     if (r.ok) { if (ok) notify("success", ok); await load(); return true; }
     notify("error", "ทำรายการไม่สำเร็จ", j.error); return false;
   }
-  const add = async (e: React.FormEvent) => { e.preventDefault(); if (await call("POST", parse(form), "เพิ่มของรางวัลแล้ว")) setForm({ ...blank, day: form.day }); };
+  const add = async (e: React.FormEvent) => { e.preventDefault(); if (await call("POST", parse(form), "เพิ่มของรางวัลแล้ว")) { setForm({ ...blank, day: form.day }); setShowAdd(false); } };
   /** เติมจำนวน (หรือลดด้วยเลขติดลบ) พร้อมจดประวัติ วัน-เวลา-จำนวน */
   async function doRestock(p: Prize) {
     if (!restock) return;
@@ -96,7 +115,7 @@ export default function PrizesManager() {
     const j = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) { notify("error", "เติมจำนวนไม่สำเร็จ", j.error); return; }
-    notify(j.logged === false ? "warn" : "success", `${amount > 0 ? "เติม" : "ลด"} ${p.label} ${amount > 0 ? "+" : ""}${amount} แล้ว (รวม ${j.stock})`, j.logged === false ? "ยังไม่ได้สร้างตารางประวัติ จึงยังไม่ได้จดประวัติ (ดูคำเตือนด้านล่าง)" : undefined);
+    notify(j.logged === false ? "warn" : "success", `${amount > 0 ? "เติม" : "ลด"} ${p.label} ${amount > 0 ? "+" : ""}${amount} แล้ว (รวม ${j.stock})`, j.logged === false ? "ยังไม่ได้สร้างตารางประวัติ จึงยังไม่ได้จดประวัติ" : undefined);
     setRestock(null); await load();
   }
   async function remove(p: Prize) {
@@ -114,61 +133,42 @@ export default function PrizesManager() {
     if (!(await confirmDialog("นับยอด “สุ่มได้แล้ว” ใหม่?", "ปรับตัวนับของแต่ละรางวัลให้ตรงกับรายชื่อผู้ที่ได้รางวัลจริง (ใช้เมื่อยอดไม่ตรง)", { okLabel: "นับใหม่" }))) return;
     await call("POST", { action: "recount" }, "นับยอดใหม่แล้ว");
   }
-  async function saveMsg() {
-    if (await call("POST", { action: "message", text: msg ?? "" }, "บันทึกข้อความแล้ว")) setMsg(null);
-  }
+  async function saveMsg() { if (await call("POST", { action: "message", text: msg ?? "" }, "บันทึกข้อความแล้ว")) setMsg(null); }
 
   const inp = "min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-[0.9375rem]";
-  const totalPlan = shown.filter((p) => p.active && p.stock != null).reduce((n, p) => n + (p.stock ?? 0), 0);
+  const iconBtn = "grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface hover:bg-page";
   const noUnlimited = (prizes ?? []).filter(liveToday).length > 0 && !(prizes ?? []).some((p) => p.active && p.stock == null && (p.day == null || p.day === day0));
   const msgText = msg ?? msgServer;
+  const restockPrize = restock ? (prizes ?? []).find((p) => p.id === restock.id) : undefined;
 
   const row = (p: Prize) => {
     const rem = remaining(p);
     return (
-      <li key={p.id} className={`px-3.5 py-3 ${p.active ? "" : "bg-surface-2 opacity-70"}`}>
-        {edit?.id === p.id ? (
-          <div className="space-y-2">
-            <div className="grid gap-2 md:grid-cols-[12rem_1fr]">
-              <div className="flex gap-2"><input className={inp} type="date" value={edit.day} onChange={(e) => setEdit({ ...edit, day: e.target.value })} aria-label="วันที่ใช้" />{edit.day && <button className="shrink-0 rounded-xl border border-line px-3 text-[0.8125rem] font-semibold" onClick={() => setEdit({ ...edit, day: "" })}>ล้าง</button>}</div>
-              <input className={inp} value={edit.label} onChange={(e) => setEdit({ ...edit, label: e.target.value })} aria-label="ชื่อรางวัล" />
-            </div>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-[9rem_9rem_auto_auto]">
-              <input className={inp} type="number" min={0} value={edit.stock} onChange={(e) => setEdit({ ...edit, stock: e.target.value })} placeholder="จำนวน (ไม่จำกัด)" aria-label="จำนวน" />
-              <input className={inp} type="number" min={1} value={edit.weight} onChange={(e) => setEdit({ ...edit, weight: e.target.value })} placeholder="น้ำหนัก (ตามที่เหลือ)" aria-label="น้ำหนักโอกาส" />
-              <button className="btn !min-h-11 !px-4" disabled={busy} onClick={async () => { if (await call("PATCH", { id: p.id, ...parse(edit) }, "บันทึกแล้ว")) setEdit(null); }}>บันทึก</button>
-              <button className="btn btn-ghost !min-h-11 !px-4" onClick={() => setEdit(null)}>ยกเลิก</button>
+      <li key={p.id} className={`px-3.5 py-3 ${p.active ? "" : "bg-surface-2 opacity-80"}`}>
+        <div className="flex items-stretch justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[1.0625rem] font-extrabold">{p.label}</p>
+            {p.stock == null ? (
+              <p className="mt-0.5 text-[0.9375rem] text-muted">ไม่จำกัดจำนวน · สุ่มได้แล้ว {p.won}</p>
+            ) : (
+              <p className="mt-0.5 text-[0.9375rem] text-muted">เหลือ <b className={`text-[1.5rem] leading-none ${rem === 0 ? "text-red-600" : "text-ink"}`}>{rem.toLocaleString("th-TH")}</b> จาก <b className="text-ink">{p.stock.toLocaleString("th-TH")}</b> ชิ้น</p>
+            )}
+            <span className={`mt-1.5 inline-block rounded-md px-2.5 py-1 text-[0.8125rem] font-bold ${rem === 0 ? "bg-red-50 text-red-600" : p.active ? "bg-orange-50 text-brand" : "bg-slate-100 text-slate-500"}`}>{rem === 0 ? "หมดแล้ว" : p.active ? `โอกาส ${chance(p).toFixed(1)}%` : "ปิดอยู่ ไม่เข้าสุ่ม"}</span>
+          </div>
+          <div className="flex shrink-0 flex-col items-end justify-between gap-2">
+            <button role="switch" aria-checked={p.active} aria-label={p.active ? "ปิดใช้งานรางวัลนี้" : "เปิดใช้งานรางวัลนี้"} disabled={busy}
+              onClick={() => void call("PATCH", { id: p.id, active: !p.active }, p.active ? "ปิดรางวัลแล้ว" : "เปิดรางวัลแล้ว")}
+              className={`relative h-7 w-12 rounded-full transition-colors ${p.active ? "bg-brand" : "bg-slate-300"}`}>
+              <span className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${p.active ? "translate-x-5" : ""}`} />
+            </button>
+            <div className="flex items-center gap-2">
+              {/* ช่องละ 40px ตายตัว ปุ่มอยู่ตำแหน่งเดิมทุกแถว (ไม่มีปุ่ม = ช่องว่าง) */}
+              <span className="h-10 w-10">{p.stock != null && <button onClick={() => setRestock({ id: p.id, amount: "", note: "" })} aria-label="เติมจำนวน" title="เติมจำนวน" className={`${iconBtn} !border-orange-300 !bg-orange-50 text-brand hover:!bg-orange-100`}><Icon name="plus" size={20} /></button>}</span>
+              <span className="h-10 w-10"><button onClick={() => setEdit({ id: p.id, label: p.label })} aria-label="แก้ไขชื่อ" title="แก้ไขชื่อ" className={iconBtn}><Icon name="pen" size={18} /></button></span>
+              <span className="h-10 w-10">{p.won === 0 && <button onClick={() => void remove(p)} aria-label="ลบ" title="ลบ" className={`${iconBtn} text-red-600`}><Icon name="trash" size={18} /></button>}</span>
             </div>
           </div>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate text-[1rem] font-bold">{p.label} <span className="ml-1 rounded bg-surface-2 px-1.5 py-0.5 text-[0.75rem] font-semibold text-muted">{dayLabel(p.day)}</span>{!p.active && <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-[0.75rem] font-semibold text-slate-600">ปิดใช้งาน</span>}</p>
-              <p className="text-[0.8125rem] text-muted">
-                {p.stock == null ? "ไม่จำกัด" : <>เหลือ <b className="text-ink">{rem}</b> จาก {p.stock}</>} · สุ่มได้แล้ว {p.won} · น้ำหนัก {p.weight ?? "ตามที่เหลือ"}
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <span className={`rounded-md px-2.5 py-1 text-[0.8125rem] font-bold ${rem === 0 ? "bg-red-50 text-red-600" : "bg-orange-50 text-brand"}`}>{rem === 0 ? "หมดแล้ว" : p.active ? `โอกาส ${chance(p).toFixed(1)}%` : "ไม่เข้าสุ่ม"}</span>
-              {p.stock != null && <button disabled={busy} onClick={() => setRestock(restock?.id === p.id ? null : { id: p.id, amount: "", note: "" })} className="rounded-lg border border-orange-300 bg-orange-50 px-3 py-1.5 text-[0.8125rem] font-bold text-brand hover:bg-orange-100">+ เติมจำนวน</button>}
-              <button disabled={busy} onClick={() => void call("PATCH", { id: p.id, active: !p.active }, p.active ? "ปิดใช้งานแล้ว" : "เปิดใช้งานแล้ว")} className="rounded-lg border border-line px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">{p.active ? "ปิด" : "เปิด"}</button>
-              <button onClick={() => setEdit({ id: p.id, label: p.label, weight: p.weight == null ? "" : String(p.weight), stock: p.stock == null ? "" : String(p.stock), day: p.day ?? "" })} className="rounded-lg border border-line px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">แก้ไข</button>
-              {p.won === 0 && <button onClick={() => void remove(p)} aria-label="ลบ" className="grid h-9 w-9 place-items-center rounded-lg border border-line text-red-600 hover:bg-page"><Icon name="trash" size={16} /></button>}
-            </div>
-          </div>
-        )}
-        {restock?.id === p.id && edit?.id !== p.id && (
-          <div className="mt-3 rounded-xl border border-orange-200 bg-orange-50/60 p-3">
-            <p className="mb-2 text-[0.8125rem] font-semibold text-muted">เติมจำนวน “{p.label}” ({dayLabel(p.day)}) · ตอนนี้มี {p.stock} ชิ้น เหลือ {rem} ชิ้น · ระบบจดไว้ว่าเติมวันไหน เวลาไหน เท่าไหร่</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <input autoFocus type="number" value={restock.amount} onChange={(e) => setRestock({ ...restock, amount: e.target.value })} placeholder="จำนวนที่เติม" className={`${inp} !w-36`} aria-label="จำนวนที่เติม" />
-              {[1, 5, 10, 50].map((n) => <button key={n} type="button" onClick={() => setRestock({ ...restock, amount: String((Number(restock.amount) || 0) + n) })} className="rounded-lg border border-line bg-white px-2.5 py-2 text-[0.8125rem] font-semibold hover:bg-page">+{n}</button>)}
-              <input value={restock.note} maxLength={200} onChange={(e) => setRestock({ ...restock, note: e.target.value })} placeholder="หมายเหตุ (ไม่บังคับ)" className={`${inp} min-w-0 flex-1`} aria-label="หมายเหตุ" />
-              <button disabled={busy || !restock.amount} onClick={() => void doRestock(p)} className="btn !min-h-11 !px-5">บันทึกการเติม</button>
-              <button onClick={() => setRestock(null)} className="btn btn-ghost !min-h-11 !px-4">ยกเลิก</button>
-            </div>
-          </div>
-        )}
+        </div>
       </li>
     );
   };
@@ -177,42 +177,13 @@ export default function PrizesManager() {
     <div className="space-y-4">
       {error && <div className="card border-amber-300 p-4 text-[0.875rem] text-amber-800">{error}</div>}
 
-      <section className="card p-4 md:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[1rem] font-extrabold md:text-lg">ของรางวัล</h2>
-          <button onClick={() => setShowAdd((v) => !v)} className="btn !min-h-11 !px-5 !text-[0.9375rem]">{showAdd ? "ปิดฟอร์ม" : "+ เพิ่มของรางวัล"}</button>
-        </div>
-        {showAdd && <div className="mt-3">
-        <div className="mb-3 space-y-0.5 text-[0.8125rem] leading-snug text-muted">
-          <p><b className="text-ink">จำนวน</b> = ชิ้นที่เตรียมไว้ (เว้นว่าง = ไม่จำกัด ใช้เป็นรางวัลปลอบใจ)</p>
-          <p><b className="text-ink">น้ำหนักโอกาส</b> เว้นว่าง = ตามจำนวนที่เหลือ</p>
-          <p>ใส่ของแต่ละวันแยกกันได้ (จำนวนวันที่ 12 กับ 13 ไม่เท่ากัน)</p>
-        </div>
-        <form onSubmit={add} className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-[14rem_1fr]">
-            <label className="block text-[0.875rem] font-bold">วันที่ใช้
-              <div className="mt-1 flex gap-2">
-                <input className={`${inp} font-normal`} type="date" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} />
-                {form.day && <button type="button" onClick={() => setForm({ ...form, day: "" })} className="shrink-0 rounded-xl border border-line px-3 text-[0.8125rem] font-semibold">ล้าง</button>}
-              </div>
-              <span className="mt-1 block text-[0.75rem] font-normal text-muted">{form.day ? dayLabel(form.day) : "ไม่เลือก = ทุกวัน"}</span>
-            </label>
-            <label className="block text-[0.875rem] font-bold">ชื่อรางวัล<input className={`${inp} mt-1 font-normal`} value={form.label} maxLength={80} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="เช่น แฟ้ม" /></label>
-          </div>
-          <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-[10rem_10rem_auto]">
-            <label className="block text-[0.875rem] font-bold">จำนวน<input className={`${inp} mt-1 font-normal`} type="number" min={0} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="ไม่จำกัด" /></label>
-            <label className="block text-[0.875rem] font-bold">น้ำหนักโอกาส<input className={`${inp} mt-1 font-normal`} type="number" min={1} value={form.weight} onChange={(e) => setForm({ ...form, weight: e.target.value })} placeholder="ตามที่เหลือ" /></label>
-            <button disabled={busy || !form.label.trim()} className="btn !min-h-11 col-span-2 md:col-span-1">บันทึกของรางวัล</button>
-          </div>
-        </form>
-        </div>}
-        {!showAdd && <p className="mt-1 text-[0.8125rem] text-muted">กด “+ เพิ่มของรางวัล” เพื่อเพิ่มรายการใหม่ · เติมจำนวนของเดิมกด “+ เติมจำนวน” ที่รายการนั้น (ระบบจดประวัติการเติมให้)</p>}
-      </section>
+      <div className="flex justify-end">
+        <button onClick={() => setShowAdd(true)} className="btn !min-h-12 !px-6 !text-[1rem]">+ เพิ่มของรางวัล</button>
+      </div>
 
       <section className="card p-4 md:p-5">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[1rem] font-extrabold md:text-lg">รายการของรางวัล {prizes ? `(${shown.length})` : ""}</h2>
-          {prizes && prizes.length > 0 && <span className="text-[0.8125rem] text-muted">แผนรวม {totalPlan.toLocaleString("th-TH")} ชิ้น · สุ่มได้แล้ว {shown.reduce((n, p) => n + p.won, 0).toLocaleString("th-TH")}</span>}
         </div>
         <div className="no-scrollbar -mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1">
           {dayTabs.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-[10px] border px-3 py-1.5 text-[0.8125rem] font-semibold ${tab === k ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>{l}</button>)}
@@ -224,7 +195,7 @@ export default function PrizesManager() {
           </div>
         )}
         {noUnlimited && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[0.8125rem] text-amber-800">วันนี้ยังไม่มีรางวัลแบบไม่จำกัดจำนวน เมื่อของหมด คนที่กดสุ่มทีหลังจะเห็นข้อความด้านล่าง (“ข้อความเมื่อของรางวัลหมด”)</p>}
-        {prizes && shown.length === 0 && !error && <p className="py-6 text-center text-[0.875rem] text-muted">ยังไม่มีของรางวัลในหมวดนี้ · เมื่อยังไม่เพิ่มเลย ระบบใช้ตั๋วของที่ระลึกแบบเดิม (เจ้าหน้าที่กดปุ่มแดง) เพิ่มรางวัลแล้วตั๋วจะกลายเป็นปุ่ม “สุ่มรางวัล”</p>}
+        {prizes && shown.length === 0 && !error && <p className="py-6 text-center text-[0.875rem] text-muted">ยังไม่มีของรางวัลในหมวดนี้ · กด “+ เพิ่มของรางวัล” · ถ้ายังไม่เพิ่มเลย ระบบใช้ตั๋วของที่ระลึกแบบเดิม (เจ้าหน้าที่กดปุ่มแดง)</p>}
         {groups.map((g) => (
           <div key={g.key || "_"} className={tab === "all" ? "mt-4 border-t-2 border-line pt-3 first:mt-0 first:border-t-0 first:pt-0" : ""}>
             {tab === "all" && <h3 className="mb-2 text-[0.9375rem] font-extrabold text-brand">{g.title} <span className="font-semibold text-muted">· {g.items.length} รายการ</span></h3>}
@@ -298,6 +269,69 @@ export default function PrizesManager() {
           </ul>
         ) : <p className="py-6 text-center text-[0.875rem] text-muted">ยังไม่มีใครสุ่มได้รางวัล</p>}
       </section>
+
+      {/* ป๊อปอัป: เพิ่มของรางวัล */}
+      {showAdd && (
+        <Modal title="เพิ่มของรางวัล" onClose={() => setShowAdd(false)}>
+          <div className="mb-3 space-y-0.5 text-[0.8125rem] leading-snug text-muted">
+            <p><b className="text-ink">จำนวน</b> = ชิ้นที่เตรียมไว้ (เว้นว่าง = ไม่จำกัด ใช้เป็นรางวัลปลอบใจ)</p>
+            <p><b className="text-ink">น้ำหนักโอกาส</b> เว้นว่าง = ตามจำนวนที่เหลือ</p>
+            <p>ใส่ของแต่ละวันแยกกันได้ (จำนวนวันที่ 12 กับ 13 ไม่เท่ากัน)</p>
+          </div>
+          <form onSubmit={add} className="space-y-3">
+            <label className="block text-[0.875rem] font-bold">วันที่ใช้
+              <div className="mt-1 flex gap-2">
+                <input className={`${inp} font-normal`} type="date" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} />
+                {form.day && <button type="button" onClick={() => setForm({ ...form, day: "" })} className="shrink-0 rounded-xl border border-line px-3 text-[0.8125rem] font-semibold">ล้าง</button>}
+              </div>
+              <span className="mt-1 block text-[0.75rem] font-normal text-muted">{form.day ? dayLabel(form.day) : "ไม่เลือก = ทุกวัน"}</span>
+            </label>
+            <label className="block text-[0.875rem] font-bold">ชื่อรางวัล<input className={`${inp} mt-1 font-normal`} value={form.label} maxLength={80} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="เช่น แฟ้ม" autoFocus /></label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-[0.875rem] font-bold">จำนวน<input className={`${inp} mt-1 font-normal`} type="number" min={0} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="ไม่จำกัด" /></label>
+              <label className="block text-[0.875rem] font-bold">น้ำหนักโอกาส<input className={`${inp} mt-1 font-normal`} type="number" min={1} value={form.weight} onChange={(e) => setForm({ ...form, weight: e.target.value })} placeholder="ตามที่เหลือ" /></label>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button disabled={busy || !form.label.trim()} className="btn !min-h-11 flex-1">บันทึกของรางวัล</button>
+              <button type="button" onClick={() => setShowAdd(false)} className="btn btn-ghost !min-h-11 !px-5">ยกเลิก</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* ป๊อปอัป: เติมจำนวน (จดประวัติ วัน-เวลา-จำนวน) */}
+      {restock && restockPrize && (
+        <Modal title={`เติมจำนวน: ${restockPrize.label}`} onClose={() => setRestock(null)}>
+          <p className="mb-3 text-[0.875rem] text-muted">ตอนนี้เตรียมไว้ <b className="text-ink">{restockPrize.stock}</b> ชิ้น · เหลือ <b className="text-ink">{remaining(restockPrize)}</b> ชิ้น · ระบบจดไว้ว่าเติมวันไหน เวลาไหน เท่าไหร่</p>
+          <label className="block text-[0.875rem] font-bold">จำนวนที่เติม
+            <input autoFocus type="number" value={restock.amount} onChange={(e) => setRestock({ ...restock, amount: e.target.value })} placeholder="เช่น 10 (ติดลบ = ลดจำนวน)" className={`${inp} mt-1 font-normal`} />
+          </label>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {[1, 5, 10, 50].map((n) => <button key={n} type="button" onClick={() => setRestock({ ...restock, amount: String((Number(restock.amount) || 0) + n) })} className="rounded-lg border border-line px-3 py-2 text-[0.875rem] font-semibold hover:bg-page">+{n}</button>)}
+          </div>
+          <label className="mt-3 block text-[0.875rem] font-bold">หมายเหตุ (ไม่บังคับ)
+            <input value={restock.note} maxLength={200} onChange={(e) => setRestock({ ...restock, note: e.target.value })} placeholder="เช่น ได้รับของเพิ่มจากผู้สนับสนุน" className={`${inp} mt-1 font-normal`} />
+          </label>
+          <div className="mt-4 flex gap-2">
+            <button disabled={busy || !restock.amount} onClick={() => void doRestock(restockPrize)} className="btn !min-h-11 flex-1">บันทึกการเติม</button>
+            <button onClick={() => setRestock(null)} className="btn btn-ghost !min-h-11 !px-5">ยกเลิก</button>
+          </div>
+        </Modal>
+      )}
+
+      {/* ป๊อปอัป: แก้ไขชื่อ (แก้จำนวนไม่ได้ ต้องใช้ปุ่มเติมจำนวน) */}
+      {edit && (
+        <Modal title="แก้ไขชื่อของรางวัล" onClose={() => setEdit(null)}>
+          <label className="block text-[0.875rem] font-bold">ชื่อรางวัล
+            <input autoFocus className={`${inp} mt-1 font-normal`} value={edit.label} maxLength={80} onChange={(e) => setEdit({ ...edit, label: e.target.value })} />
+          </label>
+          <p className="mt-2 text-[0.8125rem] text-muted">แก้ได้เฉพาะชื่อ ถ้าจะเพิ่ม/ลดจำนวน ใช้ปุ่ม + เติมจำนวน (ระบบจดประวัติให้)</p>
+          <div className="mt-4 flex gap-2">
+            <button disabled={busy || !edit.label.trim()} onClick={async () => { if (await call("PATCH", { id: edit.id, label: edit.label.trim() }, "แก้ไขชื่อแล้ว")) setEdit(null); }} className="btn !min-h-11 flex-1">บันทึก</button>
+            <button onClick={() => setEdit(null)} className="btn btn-ghost !min-h-11 !px-5">ยกเลิก</button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
