@@ -18,7 +18,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("th-TH", { day: "numer
 type Res = { ok?: boolean; sent: number; failed: number; failures?: { name: string; reason: string }[]; done: boolean; last?: string; error?: string };
 
 /** ส่งอีเมลแจ้งผู้สมัคร: ตั๋วเข้างานพร้อมแล้ว (ลิงก์เว็บ + วิธีล็อกอินรับ QR) */
-export default function MailPanel({ groups = [] }: { groups?: { id: string; label: string; color: string }[] }) {
+export default function MailPanel({ groups = [], lockGroup }: { groups?: { id: string; label: string; color: string }[]; lockGroup?: string }) {
   const [st, setSt] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -29,7 +29,7 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
   const [filter, setFilter] = useState<"all" | "sent" | "pending" | "failed">("all");
   const [more, setMore] = useState(50);
   const [walkin, setWalkin] = useState(false);
-  const [group, setGroup] = useState(groups.length ? "none" : ""); // "none" = ผู้เข้าร่วม (ไม่อยู่กลุ่มใด) · id = กลุ่ม · "" = ทุกคน (ใช้เมื่อยังไม่มีกลุ่มเลย)
+  const [group, setGroup] = useState(lockGroup ?? (groups.length ? "none" : "")); // "none" = ผู้เข้าร่วม (ไม่อยู่กลุ่มใด) · id = กลุ่ม · "" = ทุกคน (ใช้เมื่อยังไม่มีกลุ่มเลย)
   const isGroup = !!group && group !== "none"; // กลุ่มจริง (มีข้อความของตัวเอง)
   const [custom, setCustom] = useState<boolean | undefined>(undefined); // กลุ่มนี้มีข้อความเฉพาะหรือไม่
   const gq = group ? `&group=${group}` : "";
@@ -137,7 +137,7 @@ export default function MailPanel({ groups = [] }: { groups?: { id: string; labe
     <section className="card p-4 md:p-5">
       <h2 className="text-[1rem] font-extrabold text-brand md:text-lg">ส่งอีเมลแจ้งผู้สมัคร</h2>
 
-      {groups.length > 0 && (
+      {groups.length > 0 && lockGroup === undefined && (
         <div className="mt-3 rounded-xl border border-line bg-surface-2 p-3">
           <label className="mb-1 block text-[0.875rem] font-bold">ส่งให้</label>
           <select value={group} onChange={(e) => { setGroup(e.target.value); setList(null); setPreview(null); setEditing(false); }} disabled={busy}
