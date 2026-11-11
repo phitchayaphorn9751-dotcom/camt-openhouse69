@@ -102,7 +102,7 @@ function RatingChart({ vals }: { vals: number[] }) {
 
 /** เลือกข้อเดียว: แผนภูมิวงกลมพร้อมคำอธิบาย */
 function Donut({ q, vals }: { q: Question; vals: string[] }) {
-  const opts = q.options ?? [];
+  const opts = (q.options ?? []).filter((o) => !o.startsWith("## "));
   const counts = opts.map((o) => vals.filter((v) => v === o).length);
   const total = counts.reduce((a, b) => a + b, 0);
   let acc = 0;
@@ -133,7 +133,7 @@ function Donut({ q, vals }: { q: Question; vals: string[] }) {
 
 /** เลือกหลายข้อ: แท่งแนวนอน */
 function HBars({ q, vals }: { q: Question; vals: string[][] }) {
-  const opts = q.options ?? [];
+  const opts = (q.options ?? []).filter((o) => !o.startsWith("## "));
   const counts = opts.map((o) => vals.filter((v) => v.includes(o)).length);
   const max = Math.max(...counts, 1);
   return (
@@ -251,7 +251,7 @@ function ByPerson({ qs, rows }: { qs: Question[]; rows: Resp[] }) {
                 <p style={{ background: "#f4f6fa", borderRadius: 6, padding: "10px 14px", whiteSpace: "pre-wrap" }}>{String(v)}</p>
               ) : (
                 <div className="space-y-2">
-                  {(q.options ?? []).map((o) => {
+                  {(q.options ?? []).filter((o) => !o.startsWith("## ")).map((o) => {
                     const on = Array.isArray(v) ? v.includes(o) : v === o;
                     return (
                       <div key={o} className="flex items-center gap-3" style={{ opacity: on ? 1 : 0.55 }}>

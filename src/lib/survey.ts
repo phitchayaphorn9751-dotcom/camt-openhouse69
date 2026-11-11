@@ -18,7 +18,11 @@ export const questionSchema = z.object({
   options: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
   /** หัวข้อส่วน (ไม่บังคับ) — ข้อที่ต่อกันและหัวข้อเดียวกันจะแสดงรวมเป็นกลุ่ม */
   section: z.string().trim().max(80).optional(),
+  /** หัวข้อย่อยในส่วนเดียวกัน (แสดงเป็นแถบคั่นในการ์ดข้อให้ดาว) */
+  group: z.string().trim().max(80).optional(),
 });
+/** ตัวเลือกที่ขึ้นต้นด้วย "## " คือหัวข้อคั่นกลุ่ม ไม่ใช่ตัวเลือกที่เลือกได้ */
+export const isHead = (o: string) => o.startsWith("## ");
 export const surveySchema = z.object({
   enabled: z.boolean().default(false),
   title: z.string().trim().max(120).default("แบบประเมินความพึงพอใจ"),
@@ -59,10 +63,10 @@ export function validateAnswers(s: Survey, raw: unknown): { ok: true; answers: A
       if (!Number.isInteger(n) || n < 1 || n > 5) return { ok: false, error: "คะแนนไม่ถูกต้อง" };
       answers[q.id] = n;
     } else if (q.type === "single") {
-      if (typeof v !== "string" || !(q.options ?? []).includes(v)) return { ok: false, error: "ตัวเลือกไม่ถูกต้อง" };
+      if (typeof v !== "string" || !(q.options ?? []).includes(v) || isHead(v)) return { ok: false, error: "ตัวเลือกไม่ถูกต้อง" };
       answers[q.id] = v;
     } else if (q.type === "multi") {
-      if (!Array.isArray(v) || v.some((x) => typeof x !== "string" || !(q.options ?? []).includes(x))) return { ok: false, error: "ตัวเลือกไม่ถูกต้อง" };
+      if (!Array.isArray(v) || v.some((x) => typeof x !== "string" || !(q.options ?? []).includes(x) || isHead(x))) return { ok: false, error: "ตัวเลือกไม่ถูกต้อง" };
       answers[q.id] = [...new Set(v as string[])];
     } else {
       if (typeof v !== "string") return { ok: false, error: "ข้อความไม่ถูกต้อง" };

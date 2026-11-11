@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import { Mark, TypeHint } from "@/components/Mark";
-import type { Answers, Question, Survey } from "@/lib/survey";
+import { isHead, type Answers, type Question, type Survey } from "@/lib/survey";
 import { notify } from "@/lib/toast";
 
 /** แบบประเมินฝั่งผู้ใช้: ให้ดาว / เลือกข้อเดียว / เลือกหลายข้อ / ข้อความ */
@@ -61,8 +61,12 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
           )}
           {b.group ? (
             <section className="card divide-y divide-line p-0">
-              {b.group.map(({ q }) => (
-                <div key={q.id} className="flex items-center justify-between gap-3 px-4 py-3">
+              {b.group.map(({ q, i }) => (
+                <div key={q.id}>
+                  {q.group && (i === 0 || survey.questions[i - 1].group !== q.group || survey.questions[i - 1].section !== q.section) && (
+                    <p className="bg-surface-2 px-4 py-2 text-[0.8125rem] font-bold uppercase tracking-wide text-muted">{q.group}</p>
+                  )}
+                <div className="flex items-center justify-between gap-3 px-4 py-3">
                   <p className="min-w-0 flex-1 text-[0.9375rem] font-semibold leading-snug">{q.label}{q.required && <span className="text-red-500"> *</span>}</p>
                   <div className="flex shrink-0 gap-0.5" role="radiogroup" aria-label={q.label}>
                     {[1, 2, 3, 4, 5].map((n) => (
@@ -73,6 +77,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
                       >★</button>
                     ))}
                   </div>
+                </div>
                 </div>
               ))}
             </section>
@@ -100,7 +105,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
 
           {q.type === "single" && (
             <div className="mt-3 space-y-2">
-              {(q.options ?? []).map((o) => (
+              {(q.options ?? []).map((o) => isHead(o) ? <p key={o} className="px-1 pt-2 text-[0.8125rem] font-bold uppercase tracking-wide text-muted">{o.slice(3)}</p> : (
                 <button key={o} type="button" onClick={() => set(q.id, o)} className={chip(a[q.id] === o)}>
                   <Mark kind="single" checked={a[q.id] === o} />
                   {o}
@@ -112,6 +117,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
           {q.type === "multi" && (
             <div className="mt-3 space-y-2">
               {(q.options ?? []).map((o) => {
+                if (isHead(o)) return <p key={o} className="px-1 pt-2 text-[0.8125rem] font-bold uppercase tracking-wide text-muted">{o.slice(3)}</p>;
                 const on = ((a[q.id] as string[] | undefined) ?? []).includes(o);
                 return (
                   <button key={o} type="button" onClick={() => toggle(q.id, o)} className={chip(on)}>

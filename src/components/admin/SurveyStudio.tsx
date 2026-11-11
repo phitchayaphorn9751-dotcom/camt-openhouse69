@@ -243,6 +243,14 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
                         placeholder="หัวข้อส่วน (ไม่บังคับ) เช่น บูธ 5 สาขา — ข้อที่ต่อกันและหัวข้อเดียวกันจะรวมเป็นกลุ่ม"
                         onChange={(e) => patch(q.id, { section: e.target.value })} aria-label="หัวข้อส่วน"
                       />
+                      {q.type === "rating" && (
+                        <input
+                          className="field mt-2 !h-10 !text-[0.875rem]" value={q.group ?? ""} maxLength={80}
+                          placeholder="หัวข้อย่อย (ไม่บังคับ) เช่น กลุ่ม Experience Studio"
+                          onChange={(e) => patch(q.id, { group: e.target.value })} aria-label="หัวข้อย่อย"
+                        />
+                      )}
+                      {needsOptions(q.type) && <p className="mt-2 text-[0.75rem] text-muted">เคล็ดลับ: ตัวเลือกที่ขึ้นต้นด้วย “## ” จะเป็นหัวข้อคั่นกลุ่ม (เลือกไม่ได้)</p>}
                       <div className="mt-5 space-y-1.5">
                         {needsOptions(q.type) && (
                           <>
@@ -284,7 +292,7 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
                         <TypeHint type={q.type} />
                       </div>
                       <div className="mt-3 space-y-2 text-[0.875rem]">
-                        {needsOptions(q.type) && (q.options ?? []).filter(Boolean).map((o, k) => (
+                        {needsOptions(q.type) && (q.options ?? []).filter(Boolean).filter((o) => !o.startsWith("## ")).map((o, k) => (
                           <div key={k} className="flex items-center gap-3">
                             <Mark kind={q.type === "multi" ? "multi" : "single"} />{o}
                           </div>
