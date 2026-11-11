@@ -49,7 +49,11 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
       <Hero kicker="FOR QUEUE CALLERS" title="หน้าจุดเรียกคิวหน้าห้อง" />
       <div className="layout">
         <aside className="card pad">
-          <h2 className="section-title">คำขอของทุกจุด</h2>
+          <h2 className="section-title">เลือกจุดประจำการ</h2>
+          <select className="input" style={{ width: "100%" }} aria-label="จุดประจำการ" value={point} onChange={(e) => choose(e.target.value)}>
+            {board.points.map((p) => <option key={p.id} value={p.id}>📣 {p.name}</option>)}
+          </select>
+          <div className="hr" />
           {board.points.map((p) => (
             <div key={p.id} style={{ marginBottom: 12 }}>
               <div className="point-heading"><span className="sub" style={{ margin: 0 }}>คำขอ{p.name}</span><span className="point-label">{req(p).length} คิว</span></div>
@@ -61,13 +65,10 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
         </aside>
         <section>
           <div className="card pad">
-            <div className="point-pick">
-              <select className="input" aria-label="เลือกจุดประจำการ" value={point} onChange={(e) => choose(e.target.value)}>
-                {board.points.map((p) => <option key={p.id} value={p.id}>📣 {p.name}</option>)}
-              </select>
+            <div className="pane-header">
+              <div><h2 className="section-title" style={{ margin: 0 }}>📣 {current?.name ?? "จุดเรียกคิว"}</h2><p className="sub" style={{ margin: "4px 0 0" }}>สาขา {current?.branches.join(", ") || "—"}</p></div>
               <span className="badge requested">{pending.length} รอประกาศ</span>
             </div>
-            <p className="sub" style={{ margin: "0 0 12px" }}>ดูแลสาขา {current?.branches.join(", ") || "—"}</p>
             <div className={pending.length ? "call-grid" : "list"}>
               {pending.length ? pending.map((t) => (
                 <article key={t.id} className="call-card center bcard" style={bstyle(t.branch)}>
