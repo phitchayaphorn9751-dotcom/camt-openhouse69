@@ -238,6 +238,11 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
                         </select></div>
                       </div>
 
+                      <input
+                        className="field mt-4 !h-10 !text-[0.875rem]" value={q.section ?? ""} maxLength={80}
+                        placeholder="หัวข้อส่วน (ไม่บังคับ) เช่น บูธ 5 สาขา — ข้อที่ต่อกันและหัวข้อเดียวกันจะรวมเป็นกลุ่ม"
+                        onChange={(e) => patch(q.id, { section: e.target.value })} aria-label="หัวข้อส่วน"
+                      />
                       <div className="mt-5 space-y-1.5">
                         {needsOptions(q.type) && (
                           <>

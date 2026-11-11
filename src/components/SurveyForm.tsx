@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import { Mark, TypeHint } from "@/components/Mark";
-import type { Answers, Survey } from "@/lib/survey";
+import type { Answers, Question, Survey } from "@/lib/survey";
 import { notify } from "@/lib/toast";
 
 /** แบบประเมินฝั่งผู้ใช้: ให้ดาว / เลือกข้อเดียว / เลือกหลายข้อ / ข้อความ */
@@ -39,13 +39,46 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
     router.refresh();
   }
 
+  // รวมข้อให้ดาวที่ต่อกัน + หัวข้อส่วนเดียวกัน เป็นการ์ดเดียว
+  const blocks: { i: number; section?: string; q?: Question; group?: { q: Question; i: number }[] }[] = [];
+  survey.questions.forEach((q, i) => {
+    const last = blocks[blocks.length - 1];
+    if (q.type === "rating" && q.section) {
+      if (last?.group && last.section === q.section) last.group.push({ q, i });
+      else blocks.push({ i, section: q.section, group: [{ q, i }] });
+    } else blocks.push({ i, section: q.section, q });
+  });
+
   const chip = (on: boolean) =>
     `flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-[0.9375rem] transition-colors ${on ? "border-brand bg-orange-50 font-semibold text-brand" : "border-line bg-surface"}`;
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      {survey.questions.map((q, i) => (
-        <section key={q.id} className="card p-4">
+      {blocks.map((b, bi) => (
+        <div key={bi} className="space-y-3">
+          {b.section && (b.i === 0 || survey.questions[b.i - 1].section !== b.section) && (
+            <h2 className="px-1 pt-2 text-[1.0625rem] font-bold text-brand">{b.section}</h2>
+          )}
+          {b.group ? (
+            <section className="card divide-y divide-line p-0">
+              {b.group.map(({ q }) => (
+                <div key={q.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <p className="min-w-0 flex-1 text-[0.9375rem] font-semibold leading-snug">{q.label}{q.required && <span className="text-red-500"> *</span>}</p>
+                  <div className="flex shrink-0 gap-0.5" role="radiogroup" aria-label={q.label}>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n} type="button" role="radio" aria-checked={a[q.id] === n} aria-label={t("{n} ดาว", { n })}
+                        onClick={() => set(q.id, n)}
+                        className={`px-0.5 text-[1.75rem] leading-none transition-transform active:scale-90 ${Number(a[q.id] ?? 0) >= n ? "text-amber-400" : "text-slate-300"}`}
+                      >★</button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </section>
+          ) : (
+            (() => { const q = b.q!; const i = b.i; return (
+        <section className="card p-4">
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
             <p className="min-w-0 font-semibold leading-snug">{i + 1}. {q.label}{q.required && <span className="text-red-500"> *</span>}</p>
             <TypeHint type={q.type} />
@@ -97,6 +130,9 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
             />
           )}
         </section>
+            ); })()
+          )}
+        </div>
       ))}
 
       {err && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-[0.875rem] font-semibold text-red-600">{err}</p>}

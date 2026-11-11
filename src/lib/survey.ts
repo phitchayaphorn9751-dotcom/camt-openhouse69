@@ -16,6 +16,8 @@ export const questionSchema = z.object({
   label: z.string().trim().min(1).max(300),
   required: z.boolean().default(true),
   options: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
+  /** หัวข้อส่วน (ไม่บังคับ) — ข้อที่ต่อกันและหัวข้อเดียวกันจะแสดงรวมเป็นกลุ่ม */
+  section: z.string().trim().max(80).optional(),
 });
 export const surveySchema = z.object({
   enabled: z.boolean().default(false),

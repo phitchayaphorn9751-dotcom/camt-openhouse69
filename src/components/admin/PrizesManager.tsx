@@ -13,6 +13,14 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
 const remaining = (p: Prize) => (p.stock == null ? Infinity : Math.max(p.stock - p.won, 0));
 const effW = (p: Prize) => p.weight ?? (p.stock == null ? 1 : remaining(p));
+/** สีกรอบ "เหลือ x/y": เขียว = ปกติ · เหลือง = เหลือไม่เกิน 10% ของจำนวนเต็ม · แดง = หมด · เทา = ไม่จำกัดจำนวน */
+const stockTone = (p: Prize) => {
+  if (p.stock == null) return "border-line bg-surface-2 text-ink";
+  const rem = remaining(p);
+  if (rem === 0) return "border-red-300 bg-red-50 text-red-600";
+  if (rem <= p.stock * 0.1) return "border-amber-300 bg-amber-50 text-amber-700";
+  return "border-emerald-300 bg-emerald-50 text-emerald-700";
+};
 const blank: Form = { label: "", weight: "", stock: "", day: "" };
 
 /** หน้าต่างป๊อปอัป: กดพื้นหลังหรือ Esc เพื่อปิด */
@@ -146,10 +154,10 @@ export default function PrizesManager() {
         <div className="flex items-stretch justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="min-w-0 truncate text-[1.0625rem] font-extrabold">{p.label}</p>
+              <p className="min-w-0 max-w-full break-words text-[1.0625rem] font-extrabold">{p.label}</p>
               <span className={`shrink-0 rounded-md px-2.5 py-1 text-[0.8125rem] font-bold ${rem === 0 ? "bg-red-50 text-red-600" : p.active ? "bg-orange-50 text-brand" : "bg-slate-100 text-slate-500"}`}>{rem === 0 ? "หมดแล้ว" : p.active ? `โอกาส ${chance(p).toFixed(1)}%` : "ปิดอยู่"}</span>
             </div>
-            <span className={`mt-2 inline-block rounded-lg border px-3 py-1.5 text-[1rem] font-extrabold ${rem === 0 ? "border-red-200 bg-red-50 text-red-600" : "border-line bg-surface-2 text-ink"}`}>
+            <span className={`mt-2 inline-block rounded-lg border px-3 py-1.5 text-[1rem] font-extrabold ${stockTone(p)}`}>
               {p.stock == null ? `ไม่จำกัด · แจกแล้ว ${p.won.toLocaleString("th-TH")}` : `เหลือ ${rem.toLocaleString("th-TH")}/${p.stock.toLocaleString("th-TH")}`}
             </span>
           </div>
