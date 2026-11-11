@@ -76,3 +76,31 @@ export async function releasePrize(id: string): Promise<void> {
     if (data && data.length) return;
   }
 }
+
+/** จดประวัติการเติม/ปรับจำนวน (ตารางประวัติยังไม่ถูกสร้าง = ข้าม ไม่ขวางการทำงาน คืน false) */
+export async function logStock(row: { prize_id: string; label: string; delta: number; stock_after: number | null; note?: string | null }): Promise<boolean> {
+  if (row.delta === 0) return true;
+  const { error } = await db().from("prize_stock_log").insert({ ...row, note: row.note?.trim().slice(0, 200) || null });
+  return !error;
+}
+
+/**
+ * เติมจำนวนรางวัล (amount ติดลบ = ลด ไม่ต่ำกว่า 0) แบบกันสองคนเติมพร้อมกันแล้วยอดทับกัน (compare-and-swap บนคอลัมน์ stock)
+ * พร้อมจดประวัติ วัน-เวลา-จำนวน — คืนจำนวนรวมใหม่ และสถานะการจดประวัติ
+ */
+export async function restockPrize(id: string, amount: number, note?: string | null): Promise<{ ok: true; stock: number; logged: boolean } | { ok: false; status: number; error: string }> {
+  const sb = db();
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const { data: p } = await sb.from("prizes").select("id, label, stock").eq("id", id).maybeSingle();
+    if (!p) return { ok: false, status: 404, error: "ไม่พบรางวัลนี้" };
+    if (p.stock == null) return { ok: false, status: 409, error: "รางวัลนี้ไม่จำกัดจำนวน ไม่ต้องเติม" };
+    const next = Math.max(0, p.stock + amount);
+    const { data: done } = await sb.from("prizes").update({ stock: next }).eq("id", p.id).eq("stock", p.stock).select("id");
+    if (done && done.length) {
+      const logged = await logStock({ prize_id: p.id, label: p.label as string, delta: next - p.stock, stock_after: next, note });
+      bustPrizes();
+      return { ok: true, stock: next, logged };
+    }
+  }
+  return { ok: false, status: 409, error: "มีการแก้ไขพร้อมกัน กรุณาลองใหม่" };
+}

@@ -6,7 +6,9 @@ import { confirmDialog, notify } from "@/lib/toast";
 type Prize = { id: string; label: string; weight: number | null; stock: number | null; won: number; day: string | null; active: boolean };
 type Winner = { id: string; code: string; name: string; school: string | null; prize: string; prizeId: string; drawnAt: string; redeemedAt: string | null };
 type Form = { label: string; weight: string; stock: string; day: string };
+type LogRow = { id: string; prize_id: string | null; label: string; delta: number; stock_after: number | null; note: string | null; created_at: string };
 const dayLabel = (d: string | null) => (d == null ? "ทุกวัน" : new Date(`${d}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short" }));
+const when = (iso: string) => new Date(iso).toLocaleString("th-TH", { day: "numeric", month: "short", year: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 const time = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
 const remaining = (p: Prize) => (p.stock == null ? Infinity : Math.max(p.stock - p.won, 0));
@@ -27,6 +29,11 @@ export default function PrizesManager() {
   const [form, setForm] = useState<Form>(blank);
   const [edit, setEdit] = useState<({ id: string } & Form) | null>(null);
   const [tab, setTab] = useState<string>("now"); // now = วันนี้+ทุกวัน · all · none = ทุกวัน · YYYY-MM-DD
+  const [showAdd, setShowAdd] = useState(false);
+  const [restock, setRestock] = useState<{ id: string; amount: string; note: string } | null>(null);
+  const [log, setLog] = useState<LogRow[]>([]);
+  const [logReady, setLogReady] = useState(true);
+  const [showLog, setShowLog] = useState(true);
   const [msg, setMsg] = useState<string | null>(null); // ข้อความเมื่อของหมด (null = ยังไม่แก้ ใช้ค่าจากเซิร์ฟเวอร์)
   const [msgServer, setMsgServer] = useState("");
 
@@ -35,7 +42,7 @@ export default function PrizesManager() {
       const r = await fetch("/api/admin/prizes", { cache: "no-store" });
       const j = await r.json();
       if (!r.ok) throw new Error();
-      setPrizes(j.prizes ?? []); setWinners(j.winners ?? []); setActual(j.actual ?? {}); setError(j.error ?? "");
+      setPrizes(j.prizes ?? []); setWinners(j.winners ?? []); setActual(j.actual ?? {}); setError(j.error ?? ""); setLog(j.log ?? []); setLogReady(j.logReady !== false);
       if (typeof j.soldOutMessage === "string") setMsgServer(j.soldOutMessage);
     } catch { setPrizes([]); setError("โหลดไม่สำเร็จ"); }
   }, []);
@@ -79,7 +86,19 @@ export default function PrizesManager() {
     notify("error", "ทำรายการไม่สำเร็จ", j.error); return false;
   }
   const add = async (e: React.FormEvent) => { e.preventDefault(); if (await call("POST", parse(form), "เพิ่มของรางวัลแล้ว")) setForm({ ...blank, day: form.day }); };
-  const bump = (p: Prize, n: number) => call("PATCH", { id: p.id, stock: Math.max(0, (p.stock ?? 0) + n) }, `เพิ่มจำนวน ${p.label} ${n > 0 ? "+" : ""}${n} แล้ว`);
+  /** เติมจำนวน (หรือลดด้วยเลขติดลบ) พร้อมจดประวัติ วัน-เวลา-จำนวน */
+  async function doRestock(p: Prize) {
+    if (!restock) return;
+    const amount = Number(restock.amount);
+    if (!Number.isInteger(amount) || amount === 0) { notify("warn", "ใส่จำนวนที่จะเติม", "เป็นเลขเต็ม เช่น 10 (ติดลบ = ลดจำนวน)"); return; }
+    setBusy(true);
+    const r = await fetch("/api/admin/prizes", { method: "POST", body: JSON.stringify({ action: "restock", id: p.id, amount, note: restock.note }) });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) { notify("error", "เติมจำนวนไม่สำเร็จ", j.error); return; }
+    notify(j.logged === false ? "warn" : "success", `${amount > 0 ? "เติม" : "ลด"} ${p.label} ${amount > 0 ? "+" : ""}${amount} แล้ว (รวม ${j.stock})`, j.logged === false ? "ยังไม่ได้สร้างตารางประวัติ จึงยังไม่ได้จดประวัติ (ดูคำเตือนด้านล่าง)" : undefined);
+    setRestock(null); await load();
+  }
   async function remove(p: Prize) {
     if (!(await confirmDialog("ลบของรางวัลนี้?", "ลบได้เฉพาะรางวัลที่ยังไม่มีใครสุ่มได้ ถ้าสุ่มได้ไปแล้วให้ปิดใช้งานแทน", { highlight: p.label, okLabel: "ลบ", danger: true }))) return;
     const r = await fetch(`/api/admin/prizes?id=${p.id}`, { method: "DELETE" });
@@ -131,10 +150,22 @@ export default function PrizesManager() {
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <span className={`rounded-md px-2.5 py-1 text-[0.8125rem] font-bold ${rem === 0 ? "bg-red-50 text-red-600" : "bg-orange-50 text-brand"}`}>{rem === 0 ? "หมดแล้ว" : p.active ? `โอกาส ${chance(p).toFixed(1)}%` : "ไม่เข้าสุ่ม"}</span>
-              {p.stock != null && [1, 5, 10].map((n) => <button key={n} disabled={busy} onClick={() => void bump(p, n)} className="rounded-lg border border-line px-2.5 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">+{n}</button>)}
+              {p.stock != null && <button disabled={busy} onClick={() => setRestock(restock?.id === p.id ? null : { id: p.id, amount: "", note: "" })} className="rounded-lg border border-orange-300 bg-orange-50 px-3 py-1.5 text-[0.8125rem] font-bold text-brand hover:bg-orange-100">+ เติมจำนวน</button>}
               <button disabled={busy} onClick={() => void call("PATCH", { id: p.id, active: !p.active }, p.active ? "ปิดใช้งานแล้ว" : "เปิดใช้งานแล้ว")} className="rounded-lg border border-line px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">{p.active ? "ปิด" : "เปิด"}</button>
               <button onClick={() => setEdit({ id: p.id, label: p.label, weight: p.weight == null ? "" : String(p.weight), stock: p.stock == null ? "" : String(p.stock), day: p.day ?? "" })} className="rounded-lg border border-line px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">แก้ไข</button>
               {p.won === 0 && <button onClick={() => void remove(p)} aria-label="ลบ" className="grid h-9 w-9 place-items-center rounded-lg border border-line text-red-600 hover:bg-page"><Icon name="trash" size={16} /></button>}
+            </div>
+          </div>
+        )}
+        {restock?.id === p.id && edit?.id !== p.id && (
+          <div className="mt-3 rounded-xl border border-orange-200 bg-orange-50/60 p-3">
+            <p className="mb-2 text-[0.8125rem] font-semibold text-muted">เติมจำนวน “{p.label}” ({dayLabel(p.day)}) · ตอนนี้มี {p.stock} ชิ้น เหลือ {rem} ชิ้น · ระบบจดไว้ว่าเติมวันไหน เวลาไหน เท่าไหร่</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <input autoFocus type="number" value={restock.amount} onChange={(e) => setRestock({ ...restock, amount: e.target.value })} placeholder="จำนวนที่เติม" className={`${inp} !w-36`} aria-label="จำนวนที่เติม" />
+              {[1, 5, 10, 50].map((n) => <button key={n} type="button" onClick={() => setRestock({ ...restock, amount: String((Number(restock.amount) || 0) + n) })} className="rounded-lg border border-line bg-white px-2.5 py-2 text-[0.8125rem] font-semibold hover:bg-page">+{n}</button>)}
+              <input value={restock.note} maxLength={200} onChange={(e) => setRestock({ ...restock, note: e.target.value })} placeholder="หมายเหตุ (ไม่บังคับ)" className={`${inp} min-w-0 flex-1`} aria-label="หมายเหตุ" />
+              <button disabled={busy || !restock.amount} onClick={() => void doRestock(p)} className="btn !min-h-11 !px-5">บันทึกการเติม</button>
+              <button onClick={() => setRestock(null)} className="btn btn-ghost !min-h-11 !px-4">ยกเลิก</button>
             </div>
           </div>
         )}
@@ -147,7 +178,11 @@ export default function PrizesManager() {
       {error && <div className="card border-amber-300 p-4 text-[0.875rem] text-amber-800">{error}</div>}
 
       <section className="card p-4 md:p-5">
-        <h2 className="mb-2 text-[1rem] font-extrabold md:text-lg">เพิ่มของรางวัล</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-[1rem] font-extrabold md:text-lg">ของรางวัล</h2>
+          <button onClick={() => setShowAdd((v) => !v)} className="btn !min-h-11 !px-5 !text-[0.9375rem]">{showAdd ? "ปิดฟอร์ม" : "+ เพิ่มของรางวัล"}</button>
+        </div>
+        {showAdd && <div className="mt-3">
         <div className="mb-3 space-y-0.5 text-[0.8125rem] leading-snug text-muted">
           <p><b className="text-ink">จำนวน</b> = ชิ้นที่เตรียมไว้ (เว้นว่าง = ไม่จำกัด ใช้เป็นรางวัลปลอบใจ)</p>
           <p><b className="text-ink">น้ำหนักโอกาส</b> เว้นว่าง = ตามจำนวนที่เหลือ</p>
@@ -167,9 +202,11 @@ export default function PrizesManager() {
           <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-[10rem_10rem_auto]">
             <label className="block text-[0.875rem] font-bold">จำนวน<input className={`${inp} mt-1 font-normal`} type="number" min={0} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="ไม่จำกัด" /></label>
             <label className="block text-[0.875rem] font-bold">น้ำหนักโอกาส<input className={`${inp} mt-1 font-normal`} type="number" min={1} value={form.weight} onChange={(e) => setForm({ ...form, weight: e.target.value })} placeholder="ตามที่เหลือ" /></label>
-            <button disabled={busy || !form.label.trim()} className="btn !min-h-11 col-span-2 md:col-span-1">เพิ่ม</button>
+            <button disabled={busy || !form.label.trim()} className="btn !min-h-11 col-span-2 md:col-span-1">บันทึกของรางวัล</button>
           </div>
         </form>
+        </div>}
+        {!showAdd && <p className="mt-1 text-[0.8125rem] text-muted">กด “+ เพิ่มของรางวัล” เพื่อเพิ่มรายการใหม่ · เติมจำนวนของเดิมกด “+ เติมจำนวน” ที่รายการนั้น (ระบบจดประวัติการเติมให้)</p>}
       </section>
 
       <section className="card p-4 md:p-5">
@@ -211,6 +248,34 @@ export default function PrizesManager() {
           <button onClick={() => void saveMsg()} disabled={busy || msg == null || msg === msgServer} className="btn !min-h-11 !px-5">บันทึกข้อความ</button>
           {msg != null && msg !== msgServer && <span className="text-[0.8125rem] text-amber-700">ยังไม่ได้บันทึก</span>}
         </div>
+      </section>
+
+      <section className="card p-4 md:p-5">
+        <button onClick={() => setShowLog((v) => !v)} className="flex w-full items-center justify-between text-left">
+          <h2 className="text-[1rem] font-extrabold md:text-lg">ประวัติการเติมของ {log.length ? `(${log.length})` : ""}</h2>
+          <span className="text-[0.8125rem] font-semibold text-brand">{showLog ? "ซ่อน" : "ดู"}</span>
+        </button>
+        {showLog && (
+          <div className="mt-3">
+            {!logReady && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[0.8125rem] text-amber-800">ยังไม่ได้สร้างตารางประวัติ (รันไฟล์ SQL <code>0008_prize_stock_log.sql</code> ใน Supabase) ระบบยังเติมจำนวนได้ แต่ยังไม่จดประวัติ</p>}
+            {log.length ? (
+              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+                {log.map((l) => (
+                  <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-[0.9375rem] font-bold">{l.label}</p>
+                      <p className="text-[0.8125rem] text-muted">{when(l.created_at)}{l.note ? ` · ${l.note}` : ""}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className={`text-[1rem] font-extrabold ${l.delta > 0 ? "text-emerald-600" : "text-red-600"}`}>{l.delta > 0 ? "+" : ""}{l.delta.toLocaleString("th-TH")}</p>
+                      {l.stock_after != null && <p className="text-[0.75rem] text-muted">รวมเป็น {l.stock_after.toLocaleString("th-TH")}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : logReady ? <p className="py-6 text-center text-[0.875rem] text-muted">ยังไม่มีประวัติ (จดตั้งแต่เติมจำนวนครั้งแรกหลังจากนี้)</p> : null}
+          </div>
+        )}
       </section>
 
       <section className="card p-4 md:p-5">
