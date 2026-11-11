@@ -34,11 +34,12 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
     else steps.push({ title: q.section, items: [{ q, i }] });
   });
   const [step, setStep] = useState(0);
+  const [reached, setReached] = useState(0);
   const cur = steps[Math.min(step, steps.length - 1)];
   const lastStep = step >= steps.length - 1;
 
   function top() { if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" }); }
-  function go(n: number) { setErr(""); setStep(n); top(); }
+  function go(n: number) { setErr(""); setStep(n); setReached((r) => Math.max(r, n)); top(); }
   function missingIn(items: { q: Question }[]) { return items.find(({ q }) => q.required && isEmpty(q))?.q; }
 
   function next() {
@@ -83,14 +84,31 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
   return (
     <form onSubmit={submit} className="survey-light space-y-3 rounded-2xl bg-brand-soft p-3 md:p-5">
       <div className="card p-4">
-        <div className="flex items-center justify-between gap-3 text-[0.8125rem] font-bold text-muted">
-          <span>{t("ขั้นที่ {n} จาก {m}", { n: step + 1, m: steps.length })}</span>
-          <span>{Math.round((step / steps.length) * 100)}%</span>
+        <ol className="flex items-center" aria-label={t("ขั้นที่ {n} จาก {m}", { n: step + 1, m: steps.length })}>
+          {steps.map((st, k) => {
+            const done = k < step || (k < reached && k !== step);
+            const on = k === step;
+            const canGo = k <= reached || preview;
+            return (
+              <li key={k} className={`flex items-center ${k < steps.length - 1 ? "flex-1" : ""}`}>
+                <button
+                  type="button" disabled={!canGo} onClick={() => go(k)} aria-current={on ? "step" : undefined} aria-label={st.title ?? String(k + 1)}
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 text-[1rem] font-extrabold transition-colors ${
+                    on ? "border-[#ff7a00] bg-gradient-to-br from-[#ff7a00] to-[#ff5500] text-white shadow-[0_0_0_4px_rgba(255,122,0,.18)]"
+                    : done ? "border-emerald-500 bg-emerald-500 text-white"
+                    : "border-slate-300 bg-white text-slate-400"} ${canGo && !on ? "cursor-pointer hover:brightness-95" : ""}`}
+                >
+                  {done && !on ? "✓" : k + 1}
+                </button>
+                {k < steps.length - 1 && <span className={`mx-1.5 h-1 flex-1 rounded-full ${k < step ? "bg-emerald-500" : "bg-slate-200"}`} />}
+              </li>
+            );
+          })}
+        </ol>
+        <div className="mt-4 flex items-baseline justify-between gap-3">
+          {cur.title ? <h2 className="min-w-0 text-[1.125rem] font-extrabold leading-snug text-brand">{cur.title}</h2> : <span />}
+          <span className="shrink-0 text-[0.8125rem] font-bold text-muted">{step + 1}/{steps.length}</span>
         </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={step + 1}>
-          <div className="h-full rounded-full bg-gradient-to-r from-[#ff7a00] to-[#ff5500] transition-all duration-300" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
-        </div>
-        {cur.title && <h2 className="mt-3 text-[1.125rem] font-extrabold leading-snug text-brand">{cur.title}</h2>}
       </div>
       {blocks.map((b, bi) => (
         <div key={`${step}-${bi}`} className="space-y-3">
