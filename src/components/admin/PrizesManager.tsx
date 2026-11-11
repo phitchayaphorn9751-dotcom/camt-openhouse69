@@ -142,7 +142,7 @@ export default function PrizesManager() {
   async function saveMsg() { if (await call("POST", { action: "message", text: msg ?? "" }, "บันทึกข้อความแล้ว")) setMsg(null); }
 
   const inp = "min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-[0.9375rem]";
-  const iconBtn = "grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface hover:bg-page";
+  const iconBtn = "grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface hover:bg-page";
   const noUnlimited = (prizes ?? []).filter(liveToday).length > 0 && !(prizes ?? []).some((p) => p.active && p.stock == null && (p.day == null || p.day === day0));
   const msgText = msg ?? msgServer;
   const restockPrize = restock ? (prizes ?? []).find((p) => p.id === restock.id) : undefined;
@@ -150,29 +150,27 @@ export default function PrizesManager() {
   const row = (p: Prize) => {
     const rem = remaining(p);
     return (
-      <li key={p.id} className={`px-3.5 py-3 ${p.active ? "" : "bg-surface-2 opacity-80"}`}>
-        <div className="flex items-stretch justify-between gap-3">
+      <li key={p.id} className={`px-3.5 py-2.5 ${p.active ? "" : "bg-surface-2 opacity-80"}`}>
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="min-w-0 max-w-full break-words text-[1.0625rem] font-extrabold">{p.label}</p>
-              <span className={`shrink-0 rounded-md px-2.5 py-1 text-[0.8125rem] font-bold ${rem === 0 ? "bg-red-50 text-red-600" : p.active ? "bg-orange-50 text-brand" : "bg-slate-100 text-slate-500"}`}>{rem === 0 ? "หมดแล้ว" : p.active ? `โอกาส ${chance(p).toFixed(1)}%` : "ปิดอยู่"}</span>
+            <p className="min-w-0 max-w-full break-words text-[0.9375rem] font-bold leading-snug">{p.label}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <span className={`rounded-md border px-2 py-0.5 text-[0.8125rem] font-bold ${stockTone(p)}`}>
+                {p.stock == null ? `ไม่จำกัด · แจกแล้ว ${p.won.toLocaleString("th-TH")}` : `เหลือ ${rem.toLocaleString("th-TH")}/${p.stock.toLocaleString("th-TH")}`}
+              </span>
+              <span className={`rounded-md px-2 py-0.5 text-[0.8125rem] font-semibold ${rem === 0 ? "bg-red-50 text-red-600" : p.active ? "bg-orange-50 text-brand" : "bg-slate-100 text-slate-500"}`}>{rem === 0 ? "หมดแล้ว" : p.active ? `โอกาส ${chance(p).toFixed(1)}%` : "ปิดอยู่"}</span>
             </div>
-            <span className={`mt-2 inline-block rounded-lg border px-3 py-1.5 text-[1rem] font-extrabold ${stockTone(p)}`}>
-              {p.stock == null ? `ไม่จำกัด · แจกแล้ว ${p.won.toLocaleString("th-TH")}` : `เหลือ ${rem.toLocaleString("th-TH")}/${p.stock.toLocaleString("th-TH")}`}
-            </span>
           </div>
-          <div className="flex shrink-0 flex-col items-end justify-between gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button role="switch" aria-checked={p.active} aria-label={p.active ? "ปิดใช้งานรางวัลนี้" : "เปิดใช้งานรางวัลนี้"} disabled={busy}
               onClick={() => void call("PATCH", { id: p.id, active: !p.active }, p.active ? "ปิดรางวัลแล้ว" : "เปิดรางวัลแล้ว")}
-              className={`relative h-7 w-12 rounded-full transition-colors ${p.active ? "bg-brand" : "bg-slate-300"}`}>
-              <span className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${p.active ? "translate-x-5" : ""}`} />
+              className={`relative mr-1 h-6 w-10 rounded-full transition-colors ${p.active ? "bg-brand" : "bg-slate-300"}`}>
+              <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${p.active ? "translate-x-4" : ""}`} />
             </button>
-            <div className="flex items-center gap-2">
-              {/* ช่องละ 40px ตายตัว ปุ่มอยู่ตำแหน่งเดิมทุกแถว (ไม่มีปุ่ม = ช่องว่าง) */}
-              <span className="h-10 w-10">{p.stock != null && <button onClick={() => setRestock({ id: p.id, amount: "", note: "" })} aria-label="เติมจำนวน" title="เติมจำนวน" className={`${iconBtn} !border-orange-300 !bg-orange-50 text-brand hover:!bg-orange-100`}><Icon name="plus" size={20} /></button>}</span>
-              <span className="h-10 w-10"><button onClick={() => setEdit({ id: p.id, label: p.label })} aria-label="แก้ไขชื่อ" title="แก้ไขชื่อ" className={iconBtn}><Icon name="pen" size={18} /></button></span>
-              <span className="h-10 w-10">{p.won === 0 && <button onClick={() => void remove(p)} aria-label="ลบ" title="ลบ" className={`${iconBtn} text-red-600`}><Icon name="trash" size={18} /></button>}</span>
-            </div>
+            {/* ช่องละ 36px ตายตัว ปุ่มอยู่ตำแหน่งเดิมทุกแถว (ไม่มีปุ่ม = ช่องว่าง) */}
+            <span className="h-9 w-9">{p.stock != null && <button onClick={() => setRestock({ id: p.id, amount: "", note: "" })} aria-label="เติมจำนวน" title="เติมจำนวน" className={`${iconBtn} !border-orange-300 !bg-orange-50 text-brand hover:!bg-orange-100`}><Icon name="plus" size={18} /></button>}</span>
+            <span className="h-9 w-9"><button onClick={() => setEdit({ id: p.id, label: p.label })} aria-label="แก้ไขชื่อ" title="แก้ไขชื่อ" className={iconBtn}><Icon name="pen" size={16} /></button></span>
+            <span className="h-9 w-9">{p.won === 0 && <button onClick={() => void remove(p)} aria-label="ลบ" title="ลบ" className={`${iconBtn} text-red-600`}><Icon name="trash" size={16} /></button>}</span>
           </div>
         </div>
       </li>
@@ -184,7 +182,7 @@ export default function PrizesManager() {
       {error && <div className="card border-amber-300 p-4 text-[0.875rem] text-amber-800">{error}</div>}
 
       <div className="flex justify-end">
-        <button onClick={() => setShowAdd(true)} className="btn !min-h-12 !px-6 !text-[1rem]">+ เพิ่มของรางวัล</button>
+        <button onClick={() => setShowAdd(true)} className="btn !min-h-11 !px-5 !text-[0.9375rem]">+ เพิ่มของรางวัล</button>
       </div>
 
       <section className="card p-4 md:p-5">
