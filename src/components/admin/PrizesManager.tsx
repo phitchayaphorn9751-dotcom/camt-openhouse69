@@ -71,7 +71,6 @@ export default function PrizesManager() {
   const day0 = today();
   // วันที่ที่ใช้คิดโอกาส: แท็บวันที่ = วันนั้น · อื่นๆ = วันนี้
   const viewDay = /^\d{4}-\d{2}-\d{2}$/.test(tab) ? tab : day0;
-  const live = useCallback((p: Prize) => p.active && (p.day == null || p.day === viewDay) && remaining(p) > 0, [viewDay]);
   const liveToday = useCallback((p: Prize) => p.active && (p.day == null || p.day === day0) && remaining(p) > 0, [day0]);
   // โอกาสออกของแต่ละรางวัล = น้ำหนัก / ผลรวมน้ำหนักของรางวัลที่สุ่มได้ในวันนั้น (รวมกันเป็น 100%)
   const chanceOn = useCallback((p: Prize, d: string) => {
@@ -80,7 +79,6 @@ export default function PrizesManager() {
     return ok(p) && total ? (effW(p) / total) * 100 : 0;
   }, [prizes]);
   const chance = (p: Prize) => chanceOn(p, tab === "all" ? (p.day ?? day0) : viewDay); // แท็บ "ทั้งหมด": คิดตามวันของรางวัลนั้น (ของทุกวัน = วันนี้)
-  const chanceTotal = (prizes ?? []).some(live) ? 100 : 0;
 
   const dayTabs = useMemo(() => {
     const days = [...new Set((prizes ?? []).map((p) => p.day).filter((d): d is string => !!d))].sort();
@@ -147,13 +145,13 @@ export default function PrizesManager() {
       <li key={p.id} className={`px-3.5 py-3 ${p.active ? "" : "bg-surface-2 opacity-80"}`}>
         <div className="flex items-stretch justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[1.0625rem] font-extrabold">{p.label}</p>
-            {p.stock == null ? (
-              <p className="mt-0.5 text-[0.9375rem] text-muted">ไม่จำกัดจำนวน · สุ่มได้แล้ว {p.won}</p>
-            ) : (
-              <p className="mt-0.5 text-[0.9375rem] text-muted">เหลือ <b className={`text-[1.5rem] leading-none ${rem === 0 ? "text-red-600" : "text-ink"}`}>{rem.toLocaleString("th-TH")}</b> จาก <b className="text-ink">{p.stock.toLocaleString("th-TH")}</b> ชิ้น</p>
-            )}
-            <span className={`mt-1.5 inline-block rounded-md px-2.5 py-1 text-[0.8125rem] font-bold ${rem === 0 ? "bg-red-50 text-red-600" : p.active ? "bg-orange-50 text-brand" : "bg-slate-100 text-slate-500"}`}>{rem === 0 ? "หมดแล้ว" : p.active ? `โอกาส ${chance(p).toFixed(1)}%` : "ปิดอยู่ ไม่เข้าสุ่ม"}</span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="min-w-0 truncate text-[1.0625rem] font-extrabold">{p.label}</p>
+              <span className={`shrink-0 rounded-md px-2.5 py-1 text-[0.8125rem] font-bold ${rem === 0 ? "bg-red-50 text-red-600" : p.active ? "bg-orange-50 text-brand" : "bg-slate-100 text-slate-500"}`}>{rem === 0 ? "หมดแล้ว" : p.active ? `โอกาส ${chance(p).toFixed(1)}%` : "ปิดอยู่"}</span>
+            </div>
+            <span className={`mt-2 inline-block rounded-lg border px-3 py-1.5 text-[1rem] font-extrabold ${rem === 0 ? "border-red-200 bg-red-50 text-red-600" : "border-line bg-surface-2 text-ink"}`}>
+              {p.stock == null ? `ไม่จำกัด · แจกแล้ว ${p.won.toLocaleString("th-TH")}` : `เหลือ ${rem.toLocaleString("th-TH")}/${p.stock.toLocaleString("th-TH")}`}
+            </span>
           </div>
           <div className="flex shrink-0 flex-col items-end justify-between gap-2">
             <button role="switch" aria-checked={p.active} aria-label={p.active ? "ปิดใช้งานรางวัลนี้" : "เปิดใช้งานรางวัลนี้"} disabled={busy}
@@ -204,11 +202,6 @@ export default function PrizesManager() {
             </ul>
           </div>
         ))}
-        {prizes && prizes.length > 0 && (
-          <p className="mt-3 text-right text-[0.875rem] font-bold">
-            โอกาสรวมของรางวัลที่สุ่มได้ ({viewDay === day0 ? "วันนี้" : dayLabel(viewDay)}) <span className={chanceTotal ? "text-emerald-600" : "text-red-600"}>{chanceTotal ? "100%" : "0% (ไม่มีของให้สุ่ม)"}</span>
-          </p>
-        )}
       </section>
 
       <section className="card p-4 md:p-5">
