@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/admin/AdminShell";
 import ImportWizard from "@/components/admin/ImportWizard";
+import CampaignPanel from "@/components/admin/CampaignPanel";
 import MailPanel from "@/components/admin/MailPanel";
 import { getRole } from "@/lib/auth";
 import { listGroups } from "@/lib/groups";
@@ -16,6 +17,7 @@ export default async function ImportPage() {
       <PageHeader title="นำเข้าผู้สมัคร" subtitle="นำรายชื่อจาก Google Form เข้าระบบ" icon="upload" />
       <ImportWizard />
       <MailPanel groups={groups} />
+      <CampaignPanel groups={groups} />
     </>
   );
 }

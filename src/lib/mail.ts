@@ -36,6 +36,9 @@ function transport() {
 export const ticketQrPng = (code: string) => QRCode.toBuffer(qrPayload(code), { width: 560, margin: 2, errorCorrectionLevel: "M", type: "png" });
 export const ticketQrDataUrl = (code: string) => QRCode.toDataURL(qrPayload(code), { width: 560, margin: 2, errorCorrectionLevel: "M" });
 export const QR_CID = "ticket-qr@nextopia";
+/** ภาพ QR ของลิงก์ใดๆ (เช่น ลิงก์ LINE OpenChat) */
+export const urlQrPng = (url: string) => QRCode.toBuffer(url, { width: 560, margin: 2, errorCorrectionLevel: "M", type: "png" });
+export const urlQrDataUrl = (url: string) => QRCode.toDataURL(url, { width: 560, margin: 2, errorCorrectionLevel: "M" });
 
 /** รูปแบบอีเมลสำหรับทดสอบหาสาเหตุสแปม: full = ครบ / nolink = ไม่มีลิงก์เว็บ / plain = ข้อความล้วน (ไม่มี HTML ไม่มีภาพ ไม่มีลิงก์) */
 export type MailVariant = "full" | "nolink" | "plain";
@@ -91,8 +94,8 @@ export function mergeTemplate(raw: unknown): MailTemplate {
   return out;
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-const nl2br = (s: string) => esc(s).replace(/\n/g, "<br>");
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+export const nl2br = (s: string) => esc(s).replace(/\n/g, "<br>");
 
 /** **ตัวหนา** ในข้อความ (หลัง escape แล้ว) */
 const MAP_TOKEN = "{แผนที่}";
