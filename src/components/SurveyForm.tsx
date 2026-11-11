@@ -21,14 +21,42 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
       return { ...prev, [id]: cur.includes(opt) ? cur.filter((x) => x !== opt) : [...cur, opt] };
     });
 
+  const isEmpty = (q: Question) => {
+    const v = a[q.id];
+    return v == null || v === "" || (Array.isArray(v) && v.length === 0);
+  };
+
+  // แบ่งเป็นขั้น: ข้อที่ต่อกันและอยู่ส่วน (section) เดียวกันรวมเป็น 1 ขั้น
+  const steps: { title?: string; items: { q: Question; i: number }[] }[] = [];
+  survey.questions.forEach((q, i) => {
+    const last = steps[steps.length - 1];
+    if (last && last.title === q.section) last.items.push({ q, i });
+    else steps.push({ title: q.section, items: [{ q, i }] });
+  });
+  const [step, setStep] = useState(0);
+  const cur = steps[Math.min(step, steps.length - 1)];
+  const lastStep = step >= steps.length - 1;
+
+  function top() { if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" }); }
+  function go(n: number) { setErr(""); setStep(n); top(); }
+  function missingIn(items: { q: Question }[]) { return items.find(({ q }) => q.required && isEmpty(q))?.q; }
+
+  function next() {
+    const m = preview ? undefined : missingIn(cur.items);
+    if (m) { setErr(t("กรุณาตอบข้อ “{q}”", { q: m.label })); return; }
+    go(step + 1);
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (preview) return;
-    const missing = survey.questions.find((q) => {
-      const v = a[q.id];
-      return q.required && (v == null || v === "" || (Array.isArray(v) && v.length === 0));
-    });
-    if (missing) { setErr(t("กรุณาตอบข้อ “{q}”", { q: missing.label })); return; }
+    if (!lastStep) { next(); return; }
+    const missing = survey.questions.find((q) => q.required && isEmpty(q));
+    if (missing) {
+      const at = steps.findIndex((st) => st.items.some((x) => x.q.id === missing.id));
+      if (at >= 0 && at !== step) setStep(at);
+      setErr(t("กรุณาตอบข้อ “{q}”", { q: missing.label })); return;
+    }
     setBusy(true); setErr("");
     const r = await fetch("/api/survey/submit", { method: "POST", body: JSON.stringify({ answers: a }) });
     const j = await r.json().catch(() => ({}));
@@ -39,26 +67,33 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
     router.refresh();
   }
 
-  // รวมข้อให้ดาวที่ต่อกัน + หัวข้อส่วนเดียวกัน เป็นการ์ดเดียว
-  const blocks: { i: number; section?: string; q?: Question; group?: { q: Question; i: number }[] }[] = [];
-  survey.questions.forEach((q, i) => {
+  // ภายในขั้นเดียว: รวมข้อให้ดาวที่ต่อกันเป็นการ์ดเดียว
+  const blocks: { i: number; q?: Question; group?: { q: Question; i: number }[] }[] = [];
+  cur.items.forEach(({ q, i }) => {
     const last = blocks[blocks.length - 1];
     if (q.type === "rating" && q.section) {
-      if (last?.group && last.section === q.section) last.group.push({ q, i });
-      else blocks.push({ i, section: q.section, group: [{ q, i }] });
-    } else blocks.push({ i, section: q.section, q });
+      if (last?.group) last.group.push({ q, i });
+      else blocks.push({ i, group: [{ q, i }] });
+    } else blocks.push({ i, q });
   });
 
   const chip = (on: boolean) =>
     `flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-[0.9375rem] transition-colors ${on ? "border-brand bg-orange-50 font-semibold text-brand" : "border-line bg-surface"}`;
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="survey-light space-y-3 rounded-2xl bg-brand-soft p-3 md:p-5">
+      <div className="card p-4">
+        <div className="flex items-center justify-between gap-3 text-[0.8125rem] font-bold text-muted">
+          <span>{t("ขั้นที่ {n} จาก {m}", { n: step + 1, m: steps.length })}</span>
+          <span>{Math.round((step / steps.length) * 100)}%</span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={step + 1}>
+          <div className="h-full rounded-full bg-gradient-to-r from-[#ff7a00] to-[#ff5500] transition-all duration-300" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+        </div>
+        {cur.title && <h2 className="mt-3 text-[1.125rem] font-extrabold leading-snug text-brand">{cur.title}</h2>}
+      </div>
       {blocks.map((b, bi) => (
-        <div key={bi} className="space-y-3">
-          {b.section && (b.i === 0 || survey.questions[b.i - 1].section !== b.section) && (
-            <h2 className="px-1 pt-2 text-[1.0625rem] font-bold text-brand">{b.section}</h2>
-          )}
+        <div key={`${step}-${bi}`} className="space-y-3">
           {b.group ? (
             <section className="card divide-y divide-line p-0">
               {b.group.map(({ q, i }) => (
@@ -142,7 +177,14 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
       ))}
 
       {err && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-[0.875rem] font-semibold text-red-600">{err}</p>}
-      <button className="btn w-full" disabled={busy || preview}>{preview ? t("ส่งแบบประเมินและรับตั๋วรางวัล (ตัวอย่าง)") : busy ? t("กำลังส่ง...") : t("ส่งแบบประเมินและรับตั๋วรางวัล")}</button>
+      <div className="flex gap-3">
+        {step > 0 && <button type="button" onClick={() => go(step - 1)} className="btn btn-ghost !w-auto px-5">← {t("ย้อนกลับ")}</button>}
+        {lastStep ? (
+          <button className="btn flex-1" disabled={busy || preview}>{preview ? t("ส่งแบบประเมินและรับตั๋วรางวัล (ตัวอย่าง)") : busy ? t("กำลังส่ง...") : t("ส่งและรับตั๋วรางวัล")}</button>
+        ) : (
+          <button type="button" onClick={next} className="btn flex-1">{t("ถัดไป")} →</button>
+        )}
+      </div>
     </form>
   );
 }

@@ -440,3 +440,17 @@ html[data-theme="dark"] .step-badge { color: #fff; }
 
 /* คำขวัญ "DESIGN YOUR FUTURE": ฟอนต์เทคโน Orbitron + ส้มทองพระอาทิตย์อัสดงเรืองแสง */
 .tagline-tech { font-family: var(--font-orbitron), var(--font-inter), sans-serif; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #ff9a2e; text-shadow: 0 0 12px rgb(255 100 0 / .65); }
+
+/* แบบประเมิน: บังคับโทนสว่างเหมือนหน้าแอดมินเสมอ (แม้เปิดโหมดมืด) */
+.survey-light {
+  --brand-soft: #fff0e6;
+  --ink: #141a33; --body: #475569; --muted: #68728f; --surface: #ffffff; --surface-2: #f4f6fc; --field: #f4f6fb;
+  --line: #e2e6f3; --shadow: 0 1px 3px rgb(30 42 68 / .12), 0 1px 2px rgb(30 42 68 / .08);
+  --color-slate-200: #e2e8f0; --color-slate-300: #cbd5e1;
+  --color-orange-50: #fff7ed; --color-orange-200: #fed7aa;
+  --color-red-50: #fef2f2; --color-red-200: #fecaca; --color-red-500: #ef4444; --color-red-600: #dc2626;
+  color-scheme: light; color: var(--ink);
+}
+html[data-theme="dark"] .survey-light .card { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid var(--line); box-shadow: var(--shadow); }
+html[data-theme="dark"] .survey-light .btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
+html[data-theme="dark"] .survey-light .field { background: var(--field); color: var(--ink); border-color: var(--line); }
