@@ -1,0 +1,88 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { requireRole } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { bustPrizes, listPrizes } from "@/lib/prizes";
+import { voidPrize } from "@/lib/reward-server";
+
+export const dynamic = "force-dynamic";
+const unauthorized = () => NextResponse.json({ error: "unauthorized" }, { status: 401 });
+const noStore = { headers: { "Cache-Control": "no-store" } };
+const fields = z.object({
+  label: z.string().trim().min(1).max(80),
+  weight: z.number().int().min(1).max(100000).nullable(), // null = ตามจำนวนที่เหลือ (หยิบจากถุง)
+  stock: z.number().int().min(0).max(100000).nullable(), // null = ไม่จำกัด (รางวัลปลอบใจ)
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), // null = ทุกวัน
+  active: z.boolean(),
+});
+
+type X = { prize?: { id: string; label: string; at: string }; reward?: { at: string } };
+
+/** รายการของรางวัล + ผู้ที่สุ่มได้ + ยอดที่นับจริงจากรายชื่อ (ไว้เทียบกับตัวนับ won) — เฉพาะแอดมิน */
+export async function GET() {
+  if (!(await requireRole("admin"))) return unauthorized();
+  const sb = db();
+  const t = await sb.from("prizes").select("id").limit(1);
+  if (t.error) return NextResponse.json({ error: "ยังไม่ได้สร้างตารางของรางวัล (รันไฟล์ SQL 0007_prizes.sql ใน Supabase ก่อน)", prizes: [], winners: [], actual: {} }, { status: 200, ...noStore });
+  const [prizes, { data }] = await Promise.all([listPrizes(), sb.from("participants").select("id, code, name, school, extra").not("extra->prize", "is", null).limit(10000)]);
+  const labelOf = new Map(prizes.map((p) => [p.id, p.label]));
+  const winners = ((data ?? []) as unknown as { id: string; code: string; name: string; school: string | null; extra: X }[])
+    .map((r) => ({ id: r.id, code: r.code, name: r.name, school: r.school, prize: labelOf.get(r.extra.prize!.id) ?? r.extra.prize!.label, prizeId: r.extra.prize!.id, drawnAt: r.extra.prize!.at, redeemedAt: r.extra.reward?.at ?? null }))
+    .sort((a, b) => b.drawnAt.localeCompare(a.drawnAt));
+  const actual: Record<string, number> = {};
+  for (const w of winners) actual[w.prizeId] = (actual[w.prizeId] ?? 0) + 1;
+  return NextResponse.json({ prizes, winners, actual }, noStore);
+}
+
+/** เพิ่มรางวัล · หรือ {action:"recount"} นับยอด "สุ่มได้แล้ว" ใหม่จากรายชื่อผู้ได้รางวัลจริง (แก้ยอดเพี้ยน) */
+export async function POST(req: Request) {
+  if (!(await requireRole("admin"))) return unauthorized();
+  const body = await req.json().catch(() => null);
+  const sb = db();
+  if (body?.action === "recount") {
+    const { data } = await sb.from("participants").select("extra").not("extra->prize", "is", null).limit(10000);
+    const actual: Record<string, number> = {};
+    for (const r of (data ?? []) as unknown as { extra: X }[]) { const id = r.extra.prize?.id; if (id) actual[id] = (actual[id] ?? 0) + 1; }
+    for (const p of await listPrizes()) await sb.from("prizes").update({ won: actual[p.id] ?? 0 }).eq("id", p.id);
+    bustPrizes();
+    return NextResponse.json({ ok: true });
+  }
+  const b = fields.omit({ active: true }).safeParse(body);
+  if (!b.success) return NextResponse.json({ error: "กรอกชื่อรางวัล และจำนวน (เว้นว่าง = ไม่จำกัด) น้ำหนักโอกาส (เว้นว่าง = ตามจำนวนที่เหลือ)" }, { status: 400 });
+  const { count } = await sb.from("prizes").select("id", { count: "exact", head: true });
+  const { error } = await sb.from("prizes").insert({ ...b.data, sort: count ?? 0 });
+  if (error) return NextResponse.json({ error: "เพิ่มไม่สำเร็จ" }, { status: 500 });
+  bustPrizes();
+  return NextResponse.json({ ok: true });
+}
+
+/** แก้รางวัล: ชื่อ/จำนวน/น้ำหนัก/วัน/เปิด-ปิด — แก้ได้ระหว่างแจก มีผลกับการสุ่มครั้งถัดไป ไม่แตะยอดที่สุ่มได้ไปแล้ว */
+export async function PATCH(req: Request) {
+  if (!(await requireRole("admin"))) return unauthorized();
+  const b = fields.partial().extend({ id: z.string().uuid() }).safeParse(await req.json().catch(() => null));
+  if (!b.success) return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
+  const { id, ...patch } = b.data;
+  const { error } = await db().from("prizes").update(patch).eq("id", id);
+  if (error) return NextResponse.json({ error: "บันทึกไม่สำเร็จ" }, { status: 500 });
+  bustPrizes();
+  return NextResponse.json({ ok: true });
+}
+
+/** ลบรางวัล (?id=) เฉพาะที่ยังไม่มีใครสุ่มได้ (ที่สุ่มได้แล้วให้ปิดใช้งานแทน เก็บประวัติไว้) หรือยกเลิกรางวัลของผู้ที่สุ่มได้ ({participantId}) */
+export async function DELETE(req: Request) {
+  if (!(await requireRole("admin"))) return unauthorized();
+  const id = new URL(req.url).searchParams.get("id");
+  const sb = db();
+  if (id) {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "bad request" }, { status: 400 });
+    const { data: p } = await sb.from("prizes").select("won").eq("id", id).maybeSingle();
+    if (p && p.won > 0) return NextResponse.json({ error: "ลบไม่ได้ เพราะมีคนสุ่มได้รางวัลนี้แล้ว — ให้ปิดใช้งานแทน" }, { status: 409 });
+    const { error } = await sb.from("prizes").delete().eq("id", id);
+    if (error) return NextResponse.json({ error: "ลบไม่สำเร็จ" }, { status: 500 });
+    bustPrizes();
+    return NextResponse.json({ ok: true });
+  }
+  const b = z.object({ participantId: z.string().uuid() }).safeParse(await req.json().catch(() => null));
+  if (!b.success) return NextResponse.json({ error: "bad request" }, { status: 400 });
+  return (await voidPrize(b.data.participantId)) ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "ยกเลิกไม่สำเร็จ" }, { status: 500 });
+}

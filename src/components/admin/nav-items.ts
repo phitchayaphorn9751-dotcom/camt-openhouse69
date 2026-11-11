@@ -11,6 +11,7 @@ const ALL: (NavItem & { roles: PanelRole[] })[] = [
   { href: "/queue", label: "เรียกคิว", short: "เรียกคิว", icon: "queue", roles: ["caller"] },
   { href: "/queue", label: "โต๊ะปรึกษา", short: "โต๊ะ", icon: "queue", roles: ["advisor"] },
   { href: "/admin/survey", label: "แบบประเมิน", short: "ประเมิน", icon: "clipboard", roles: ["admin"] },
+  { href: "/admin/prizes", label: "ของรางวัล", short: "รางวัล", icon: "gift", roles: ["admin"] },
   { href: "/admin/import", label: "นำเข้า", short: "นำเข้า", icon: "upload", roles: ["admin"] },
 ];
 

@@ -30,7 +30,7 @@ export default async function HomeView({ email, p, survey }: { email: string; p:
     >
       <PassAccordion
         flow={{ checkedIn, surveyEnabled: survey.enabled, surveyDone: p.surveyDone, claimed: !!p.rewardClaimedAt }}
-        code={p.code} qr={qr} claimedAt={p.rewardClaimedAt}
+        code={p.code} qr={qr} claimedAt={p.rewardClaimedAt} prize={p.prize} prizesOn={p.prizesOn}
         queue={queue}
       />
     </ParticipantPage>

@@ -362,6 +362,19 @@ html { font-size: clamp(15px, 3.8vw, 16px); }
 .reward-btn:active { transform: scale(.92); }
 .reward-btn:disabled { animation: none; opacity: .85; }
 @keyframes reward-pulse { 0% { box-shadow: 0 6px 16px rgb(127 29 29 / .5), 0 0 0 0 rgb(255 255 255 / .7); } 70%, 100% { box-shadow: 0 6px 16px rgb(127 29 29 / .5), 0 0 0 16px rgb(255 255 255 / 0); } }
+/* ฉีกตั๋ว: ตั๋วแยกเป็นสองซีกตามรอยหยัก แล้วดึงออกจากกัน */
+.tear-wrap { position: relative; }
+.tear-half { position: absolute; inset: 0; will-change: transform, opacity; }
+.tear-l { clip-path: polygon(0 0, 53% 0, 48% 10%, 55% 22%, 47% 34%, 54% 46%, 48% 58%, 55% 70%, 47% 82%, 54% 92%, 50% 100%, 0 100%); animation: tear-left .95s cubic-bezier(.5, 0, .75, .4) .15s 1 both; transform-origin: 0 100%; }
+.tear-r { clip-path: polygon(53% 0, 100% 0, 100% 100%, 50% 100%, 54% 92%, 47% 82%, 55% 70%, 48% 58%, 54% 46%, 47% 34%, 55% 22%, 48% 10%); animation: tear-right .95s cubic-bezier(.5, 0, .75, .4) .15s 1 both; transform-origin: 100% 100%; }
+@keyframes tear-left { 0% { transform: none; opacity: 1; } 25% { transform: translateX(-4%) rotate(-2deg); } 100% { transform: translateX(-70%) translateY(18%) rotate(-16deg); opacity: 0; } }
+@keyframes tear-right { 0% { transform: none; opacity: 1; } 25% { transform: translateX(4%) rotate(2deg); } 100% { transform: translateX(70%) translateY(18%) rotate(16deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tear-l, .tear-r { animation-duration: .01s; animation-delay: 0s; } }
+/* สุ่มรางวัล: ไอคอนหมุนระหว่างสุ่ม และเฉลยรางวัลเด้งขึ้น */
+.prize-spin { animation: prize-spin .55s linear infinite; }
+@keyframes prize-spin { to { transform: rotate(360deg); } }
+.prize-pop { animation: prize-pop .6s cubic-bezier(.2, .9, .3, 1.3) 1 both; }
+@keyframes prize-pop { 0% { opacity: 0; transform: scale(.4); } 70% { transform: scale(1.12); } 100% { opacity: 1; transform: scale(1); } }
 .stamp-slam { animation: stamp-slam .55s cubic-bezier(.2, .9, .3, 1.2) 1 both; }
 @keyframes stamp-slam {
   0% { opacity: 0; transform: translate(-50%, -50%) rotate(-30deg) scale(3.2); }

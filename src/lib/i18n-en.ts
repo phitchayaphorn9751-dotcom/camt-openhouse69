@@ -236,5 +236,17 @@ export const EN: Record<string, string> = {
  "เลือกสาขาก่อน": "Pick a program first",
  "กรุณาเลือกสาขา": "Please pick a program",
  "อีเมลนี้มีผู้เข้าร่วม {n} คน เลือกดูบัตรของแต่ละคน": "{n} attendees use this email — pick a ticket to view",
- "สลับไม่สำเร็จ": "Could not switch"
+ "สลับไม่สำเร็จ": "Could not switch",
+ "คุณได้รับ": "You got",
+ "สุ่มรับรางวัลของคุณ": "Draw your prize",
+ "กำลังสุ่มรางวัล…": "Drawing your prize…",
+ "สุ่มรางวัล": "Draw prize",
+ "แสดงตั๋วนี้ให้เจ้าหน้าที่ แล้วให้เจ้าหน้าที่กดปุ่มแดงเพื่อฉีกตั๋ว": "Show this ticket to a staff member — they will tap the red button to tear it",
+ "เจ้าหน้าที่กดเพื่อฉีกตั๋ว/ประทับตรารับของ (เจ้าหน้าที่กดเท่านั้น)": "Staff only: tap to tear the ticket / stamp as received",
+ "สุ่มรางวัลไม่สำเร็จ": "Could not draw a prize",
+ "แสดงตั๋วให้เจ้าหน้าที่ฉีกตั๋ว": "Show the ticket to staff to tear it",
+ "กดสุ่มรางวัลของคุณ": "Tap to draw your prize",
+ "ต้องกดสุ่มรางวัลก่อน": "Please draw your prize first",
+ "ขณะนี้ของรางวัลหมดแล้ว กรุณาติดต่อเจ้าหน้าที่": "Prizes have run out — please see a staff member",
+ "ยังไม่ถึงขั้นตอนสุ่มรางวัล (ต้องเช็คอินและทำแบบประเมินก่อน)": "Not yet — please check in and complete the survey first"
 };
