@@ -168,7 +168,7 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
   return (
     <div className="rounded-2xl bg-brand-soft p-3 pb-24 md:p-6 lg:pb-6">
       {/* แถบควบคุม */}
-      <div className="sticky top-[61px] z-20 -mx-3 -mt-3 mb-4 flex flex-wrap items-center gap-3 rounded-t-2xl border-b border-orange-100 bg-white/95 px-4 py-2.5 backdrop-blur md:-mx-6 md:-mt-6 md:px-6 lg:top-16">
+      <div className="sticky top-0 z-30 -mx-3 -mt-3 mb-4 flex flex-wrap items-center gap-3 rounded-t-2xl border-b border-orange-100 bg-white px-4 py-2.5 shadow-sm md:-mx-6 md:-mt-6 md:px-6">
         <div className="flex gap-1">
           {([["q", "คำถาม"], ["r", `คำตอบ (${responses})`]] as const).map(([k, label]) => (
             <button key={k} onClick={() => setTab(k)}
