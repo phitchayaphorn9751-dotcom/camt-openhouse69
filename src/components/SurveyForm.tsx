@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import { isHead, type Answers, type Question, type Survey } from "@/lib/survey";
-import { notify } from "@/lib/toast";
+import { confirmDialog, notify } from "@/lib/toast";
 
 /** แบบประเมินฝั่งผู้ใช้: ให้ดาว / เลือกข้อเดียว / เลือกหลายข้อ / ข้อความ */
 export default function SurveyForm({ survey, preview = false }: { survey: Survey; preview?: boolean }) {
@@ -57,6 +57,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
       if (at >= 0 && at !== step) setStep(at);
       setErr(t("กรุณาตอบข้อ “{q}”", { q: missing.label })); return;
     }
+    if (!(await confirmDialog(t("ยืนยันส่งแบบประเมิน?"), t("ส่งแล้วจะแก้ไขคำตอบไม่ได้"), { okLabel: t("ส่งเลย") }))) return;
     setBusy(true); setErr("");
     const r = await fetch("/api/survey/submit", { method: "POST", body: JSON.stringify({ answers: a }) });
     const j = await r.json().catch(() => ({}));
@@ -79,17 +80,17 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
 
   const DOTS = ["#ff5e00", "#22d3ee", "#e879f9", "#a3e635"];
   const split = (label: string) => { const k = label.indexOf(" — "); return k < 0 ? [label, ""] : [label.slice(0, k), label.slice(k + 3)]; };
-  const Name = ({ label, strong = true }: { label: string; strong?: boolean }) => {
+  const Name = ({ label, strong = true, req = false }: { label: string; strong?: boolean; req?: boolean }) => {
     const [n, d] = split(label);
     return (
       <span className="min-w-0 text-left">
-        <span className={`block text-[0.9375rem] leading-snug text-white ${strong ? "font-semibold" : ""}`}>{n}</span>
-        {d && <span className="mt-0.5 block text-[0.75rem] leading-snug text-slate-400">{d}</span>}
+        <span className={`block text-[0.9375rem] leading-snug sv-ink ${strong ? "font-semibold" : ""}`}>{n}{req && <span className="text-orange-500"> *</span>}</span>
+        {d && <span className="mt-0.5 block text-[0.75rem] leading-snug sv-mute">{d}</span>}
       </span>
     );
   };
   const Group = ({ k, children }: { k: number; children: React.ReactNode }) => (
-    <p className="flex items-center gap-2 pt-1 text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">
+    <p className="flex items-center gap-2 pt-1 text-[0.75rem] font-semibold uppercase tracking-wider sv-mute">
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: DOTS[k % DOTS.length] }} />{children}
     </p>
   );
@@ -97,25 +98,26 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
   const percent = Math.round(((step + 1) / steps.length) * 100);
 
   return (
-    <form onSubmit={submit} className="sv-card rounded-3xl p-5 text-slate-100 md:p-8">
+    <form onSubmit={submit} className="sv-card rounded-3xl p-5 md:p-8 sv-ink">
       <div className="mb-6">
         <div className="mb-2.5 flex items-center justify-between text-xs font-medium">
           <span className="font-semibold tracking-wide text-orange-400">{t("ขั้นที่ {n} จาก {m}", { n: step + 1, m: steps.length })}</span>
-          <span className="text-slate-400">{percent}%</span>
+          <span className="sv-mute">{percent}%</span>
         </div>
-        <div className="h-1.5 w-full overflow-hidden rounded-full border border-slate-700/40 bg-slate-800/90 p-0.5" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+        <div className="h-1.5 w-full overflow-hidden rounded-full sv-track p-0.5" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
           <div className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-300" style={{ width: `${percent}%` }} />
         </div>
-        <ol className="mt-3 flex items-center justify-center gap-2">
+        <ol className="mt-4 flex items-center">
           {steps.map((st, k) => (
-            <li key={k}>
+            <li key={k} className={`flex items-center ${k < steps.length - 1 ? "flex-1" : ""}`}>
               <button
                 type="button" disabled={k > reached && !preview} onClick={() => go(k)} aria-label={st.title ?? String(k + 1)} aria-current={k === step ? "step" : undefined}
-                className={`grid h-8 w-8 place-items-center rounded-full border text-[0.8125rem] font-extrabold transition ${
+                className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 text-[1rem] font-extrabold transition ${
                   k === step ? "border-orange-500 bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-[0_0_14px_rgba(255,94,0,.55)]"
-                  : k < step ? "border-emerald-400 bg-emerald-500/90 text-white"
-                  : "border-slate-600 bg-slate-800/80 text-slate-400"} disabled:cursor-not-allowed`}
+                  : k < step ? "border-emerald-500 bg-emerald-500 text-white"
+                  : "sv-dot-off"} disabled:cursor-not-allowed`}
               >{k < step ? "✓" : k + 1}</button>
+              {k < steps.length - 1 && <span className={`mx-2 h-0.5 flex-1 rounded-full ${k < step ? "bg-emerald-500" : "sv-line-off"}`} />}
             </li>
           ))}
         </ol>
@@ -123,8 +125,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
 
       {cur.title && (
         <div className="mb-6">
-          <div className="mb-1 text-[0.6875rem] font-bold uppercase tracking-widest text-orange-400">STEP {step + 1}</div>
-          <h2 className="text-lg font-bold leading-snug text-white md:text-xl">{cur.title}</h2>
+          <h2 className="text-lg font-bold leading-snug sv-ink md:text-xl"><span className="mr-2 text-[0.8125rem] font-bold uppercase tracking-widest text-orange-500">STEP {step + 1}</span>{cur.title}</h2>
         </div>
       )}
 
@@ -138,13 +139,13 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
                     {q.group && (i === 0 || survey.questions[i - 1].group !== q.group || survey.questions[i - 1].section !== q.section) && (
                       <Group k={[...new Set(b.group!.map((x) => x.q.group))].indexOf(q.group)}>{q.group}</Group>
                     )}
-                    <div className="sv-item flex items-center justify-between gap-3 rounded-2xl p-3.5">
-                      <p className="min-w-0 flex-1"><Name label={q.label} /><Req q={q} /></p>
-                      <div className="flex shrink-0 gap-0.5" role="radiogroup" aria-label={q.label}>
+                    <div className="sv-item flex flex-col gap-2 rounded-2xl p-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                      <p className="min-w-0 flex-1"><Name label={q.label} req={q.required} /></p>
+                      <div className="flex w-full shrink-0 justify-between gap-0.5 sm:w-auto sm:justify-start" role="radiogroup" aria-label={q.label}>
                         {[1, 2, 3, 4, 5].map((n) => (
                           <button
                             key={n} type="button" role="radio" aria-checked={a[q.id] === n} aria-label={t("{n} ดาว", { n })} onClick={() => set(q.id, n)}
-                            className={`px-0.5 text-[1.75rem] leading-none transition active:scale-90 ${Number(a[q.id] ?? 0) >= n ? "text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,.6)]" : "text-slate-600"}`}
+                            className={`px-0.5 text-[1.75rem] leading-none transition active:scale-90 ${Number(a[q.id] ?? 0) >= n ? "text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,.6)]" : "sv-star-off"}`}
                           >★</button>
                         ))}
                       </div>
@@ -155,20 +156,20 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
             ) : (() => { const q = b.q!; const i = b.i; let gk = -1; return (
               <section className="space-y-2.5">
                 <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 font-semibold leading-snug text-white">{i + 1}. {q.label}<Req q={q} /></p>
+                  <p className="min-w-0 font-semibold leading-snug sv-ink">{i + 1}. {q.label}<Req q={q} /></p>
                   {(q.type === "single" || q.type === "multi") && (
-                    <span className="shrink-0 whitespace-nowrap rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-[0.75rem] text-slate-400">
+                    <span className="shrink-0 whitespace-nowrap rounded-full sv-pill px-2.5 py-1 text-[0.75rem] sv-mute">
                       {q.type === "single" ? t("เลือกได้ 1 ข้อ") : t("เลือกได้หลายข้อ")}
                     </span>
                   )}
-                  {q.type === "rating" && <span className="shrink-0 whitespace-nowrap text-[0.75rem] text-slate-400">{t("ให้คะแนน 1–5 ดาว")}</span>}
+                  {q.type === "rating" && <span className="shrink-0 whitespace-nowrap text-[0.75rem] sv-mute">{t("ให้คะแนน 1–5 ดาว")}</span>}
                 </div>
 
                 {q.type === "rating" && (
                   <div className="sv-item flex justify-between gap-1 rounded-2xl p-2" role="radiogroup" aria-label={q.label}>
                     {[1, 2, 3, 4, 5].map((n) => (
                       <button key={n} type="button" role="radio" aria-checked={a[q.id] === n} aria-label={t("{n} ดาว", { n })} onClick={() => set(q.id, n)}
-                        className={`flex-1 py-1.5 text-4xl leading-none transition active:scale-90 ${Number(a[q.id] ?? 0) >= n ? "text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,.6)]" : "text-slate-600"}`}>★</button>
+                        className={`flex-1 py-1.5 text-4xl leading-none transition active:scale-90 ${Number(a[q.id] ?? 0) >= n ? "text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,.6)]" : "sv-star-off"}`}>★</button>
                     ))}
                   </div>
                 )}
@@ -197,7 +198,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
         ))}
       </div>
 
-      {err && <p className="mt-5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-center text-[0.875rem] font-semibold text-red-300">{err}</p>}
+      {err && <p className="mt-5 rounded-xl sv-err px-4 py-3 text-center text-[0.875rem] font-semibold">{err}</p>}
       <div className="mt-6 space-y-3">
         {lastStep ? (
           <button className="sv-btn flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold text-white md:text-base" disabled={busy || preview}>
@@ -209,7 +210,7 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
           </button>
         )}
         {step > 0 && (
-          <button type="button" onClick={() => go(step - 1)} className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/60 py-3 text-xs font-medium text-slate-400 transition hover:bg-slate-800/80 hover:text-white md:text-sm">
+          <button type="button" onClick={() => go(step - 1)} className="flex w-full items-center justify-center gap-1.5 rounded-2xl sv-back py-3 text-xs font-medium transition md:text-sm">
             <span aria-hidden>←</span><span>{t("ย้อนกลับ")}</span>
           </button>
         )}
