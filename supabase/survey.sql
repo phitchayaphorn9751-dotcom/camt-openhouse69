@@ -15,7 +15,7 @@ insert into settings (key, value) values ('survey', $json$
   {
    "id": "q_b_1",
    "type": "rating",
-   "label": "Animation and Visual Effects",
+   "label": "Animation and Visual Effects — โชว์ Showreel, Playground & โมเดล 3D Printing",
    "section": "ส่วนที่ 2 ให้ดาวแต่ละบูธ / กิจกรรม",
    "group": "กลุ่ม 5 สาขาวิชา",
    "required": true
@@ -23,7 +23,7 @@ insert into settings (key, value) values ('survey', $json$
   {
    "id": "q_b_2",
    "type": "rating",
-   "label": "Digital Game",
+   "label": "Digital Game — Quest Mode, PC Games, VR & Racing Simulator",
    "section": "ส่วนที่ 2 ให้ดาวแต่ละบูธ / กิจกรรม",
    "group": "กลุ่ม 5 สาขาวิชา",
    "required": true
@@ -31,7 +31,7 @@ insert into settings (key, value) values ('survey', $json$
   {
    "id": "q_b_3",
    "type": "rating",
-   "label": "Modern Management and Information Technology (MMIT)",
+   "label": "Modern Management and Information Technology (MMIT) — Career Match & Business Management Battle บอร์ดเกม",
    "section": "ส่วนที่ 2 ให้ดาวแต่ละบูธ / กิจกรรม",
    "group": "กลุ่ม 5 สาขาวิชา",
    "required": true
@@ -39,7 +39,7 @@ insert into settings (key, value) values ('survey', $json$
   {
    "id": "q_b_4",
    "type": "rating",
-   "label": "Software Engineering (SE)",
+   "label": "Software Engineering (SE) — Reboot the Core ไหวพริบโค้ดดิ้ง & Project Showcase",
    "section": "ส่วนที่ 2 ให้ดาวแต่ละบูธ / กิจกรรม",
    "group": "กลุ่ม 5 สาขาวิชา",
    "required": true
@@ -47,7 +47,7 @@ insert into settings (key, value) values ('survey', $json$
   {
    "id": "q_b_5",
    "type": "rating",
-   "label": "Digital Industry Integration (DII)",
+   "label": "Digital Industry Integration (DII) — Company Match ผสานอุตสาหกรรมดิจิทัล & Innovation",
    "section": "ส่วนที่ 2 ให้ดาวแต่ละบูธ / กิจกรรม",
    "group": "กลุ่ม 5 สาขาวิชา",
    "required": true
@@ -63,7 +63,7 @@ insert into settings (key, value) values ('survey', $json$
   {
    "id": "q_b_7",
    "type": "rating",
-   "label": "CGRAPH Studio — เรียนรู้การสร้าง Art Toy",
+   "label": "CGRAPH Studio — เรียนรู้การสร้างสรรค์ Art Toy สู่ผลงานจริง",
    "section": "ส่วนที่ 2 ให้ดาวแต่ละบูธ / กิจกรรม",
    "group": "กลุ่ม Experience Studio",
    "required": true
@@ -71,7 +71,7 @@ insert into settings (key, value) values ('survey', $json$
   {
    "id": "q_b_8",
    "type": "rating",
-   "label": "NAPLAB Game Studio — โลก VR & พัฒนาเกม",
+   "label": "NAPLAB Game Studio — สัมผัสโลก VR & เวิร์กช็อปพัฒนาเกมจริง",
    "section": "ส่วนที่ 2 ให้ดาวแต่ละบูธ / กิจกรรม",
    "group": "กลุ่ม Experience Studio",
    "required": true
@@ -79,7 +79,7 @@ insert into settings (key, value) values ('survey', $json$
   {
    "id": "q_b_9",
    "type": "rating",
-   "label": "Portfolio Clinic — ปรึกษาพอร์ตฟอลิโอเจาะลึก",
+   "label": "Portfolio Clinic — ปรึกษารุ่นพี่ทั้ง 5 สาขา ติวเทคนิคทำพอร์ตแบบเจาะลึก",
    "section": "ส่วนที่ 2 ให้ดาวแต่ละบูธ / กิจกรรม",
    "group": "กลุ่ม Special Event",
    "required": true
@@ -87,7 +87,7 @@ insert into settings (key, value) values ('survey', $json$
   {
    "id": "q_b_10",
    "type": "rating",
-   "label": "Fortal Interactive — Phygital XR Arena",
+   "label": "Fortal Interactive — สนามรบเกม Phygital VR Arena สุดล้ำ",
    "section": "ส่วนที่ 2 ให้ดาวแต่ละบูธ / กิจกรรม",
    "group": "กลุ่ม Special Event",
    "required": true
@@ -95,7 +95,7 @@ insert into settings (key, value) values ('survey', $json$
   {
    "id": "q_b_11",
    "type": "rating",
-   "label": "CAMT Cosplay Club — โชว์และถ่ายภาพคอสเพลย์",
+   "label": "CAMT Cosplay Club — โชว์สุดพิเศษ & ถ่ายภาพร่วมกับเหล่าคอสเพลย์",
    "section": "ส่วนที่ 2 ให้ดาวแต่ละบูธ / กิจกรรม",
    "group": "กลุ่ม Special Event",
    "required": true
@@ -107,19 +107,19 @@ insert into settings (key, value) values ('survey', $json$
    "section": "ส่วนที่ 3 บูธที่ประทับใจที่สุด",
    "options": [
     "## กลุ่ม 5 สาขาวิชา",
-    "Animation and Visual Effects",
-    "Digital Game",
-    "Modern Management and Information Technology (MMIT)",
-    "Software Engineering (SE)",
-    "Digital Industry Integration (DII)",
+    "Animation and Visual Effects — โชว์ Showreel, Playground & โมเดล 3D Printing",
+    "Digital Game — Quest Mode, PC Games, VR & Racing Simulator",
+    "Modern Management and Information Technology (MMIT) — Career Match & Business Management Battle บอร์ดเกม",
+    "Software Engineering (SE) — Reboot the Core ไหวพริบโค้ดดิ้ง & Project Showcase",
+    "Digital Industry Integration (DII) — Company Match ผสานอุตสาหกรรมดิจิทัล & Innovation",
     "## กลุ่ม Experience Studio",
     "ICAT Studio — ทดลองเล่นเกม & เบื้องหลัง Whisper of Anima",
-    "CGRAPH Studio — เรียนรู้การสร้าง Art Toy",
-    "NAPLAB Game Studio — โลก VR & พัฒนาเกม",
+    "CGRAPH Studio — เรียนรู้การสร้างสรรค์ Art Toy สู่ผลงานจริง",
+    "NAPLAB Game Studio — สัมผัสโลก VR & เวิร์กช็อปพัฒนาเกมจริง",
     "## กลุ่ม Special Event",
-    "Portfolio Clinic — ปรึกษาพอร์ตฟอลิโอเจาะลึก",
-    "Fortal Interactive — Phygital XR Arena",
-    "CAMT Cosplay Club — โชว์และถ่ายภาพคอสเพลย์"
+    "Portfolio Clinic — ปรึกษารุ่นพี่ทั้ง 5 สาขา ติวเทคนิคทำพอร์ตแบบเจาะลึก",
+    "Fortal Interactive — สนามรบเกม Phygital VR Arena สุดล้ำ",
+    "CAMT Cosplay Club — โชว์สุดพิเศษ & ถ่ายภาพร่วมกับเหล่าคอสเพลย์"
    ],
    "required": true
   },
