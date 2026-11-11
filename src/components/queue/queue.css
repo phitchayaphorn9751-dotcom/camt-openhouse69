@@ -292,3 +292,18 @@ html[data-theme="dark"] .qp .b-DG { --branch-soft: rgb(42 166 108 / .16); --bran
   .qp .report-breakdown { grid-template-columns: repeat(2, 1fr); }
   .qp .report-actions .btn { flex: 1 1 100%; }
 }
+
+/* กริดคำขอเรียกคิว: หลายสาขาขึ้นพร้อมกัน การ์ดละ 16:9 */
+.qp .call-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.qp .call-grid .call-card.bcard { max-width: none; margin: 0; }
+.qp .call-grid .call-card.center.bcard .call-title { font-size: clamp(34px, 6vw, 46px); }
+.qp .call-grid .call-card .call-name { font-size: 19px; }
+/* ตั้งค่าจุดเรียกคิว */
+.qp .point-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.qp .point-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--surface); }
+.qp .point-branches { display: flex; flex-direction: column; gap: 6px; }
+.qp .point-chip { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; cursor: pointer; font-size: 13px; line-height: 1.25; }
+.qp .point-chip input { width: 18px; height: 18px; accent-color: var(--bc, #ff7a00); flex: none; }
+.qp .point-chip .bdot { width: 10px; height: 10px; border-radius: 99px; background: var(--bc); flex: none; display: inline-block; }
+.qp .point-chip span { color: var(--muted); min-width: 0; }
+.qp .point-chip.on { border-color: var(--bc); background: color-mix(in srgb, var(--bc) 12%, var(--surface)); }

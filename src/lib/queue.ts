@@ -73,6 +73,34 @@ export async function issueTicket(participantId: string, branch: string): Promis
   return fail(503, "ระบบคิวกำลังหนาแน่น กรุณาลองใหม่อีกครั้ง");
 }
 
+/** จุดเรียกคิว: แอดมินเพิ่ม/ลดได้ และกำหนดว่าจุดหนึ่งดูแลคำขอจากสาขาไหนบ้าง (สาขาหนึ่งอยู่ได้จุดเดียว) */
+export type CallPoint = { id: string; name: string; branches: string[] };
+const POINTS_KEY = "queue_points";
+
+export function getPoints(): Promise<CallPoint[]> {
+  return cached(`settings:${POINTS_KEY}`, 5_000, async () => {
+    const sb = db();
+    const { data } = await sb.from("settings").select("value").eq("key", POINTS_KEY).maybeSingle();
+    const v = data?.value;
+    if (Array.isArray(v) && v.length) {
+      const pts = v.filter((x): x is CallPoint => !!x && typeof x.id === "string" && typeof x.name === "string" && Array.isArray(x.branches));
+      if (pts.length) return pts.map((x) => ({ id: x.id, name: x.name, branches: x.branches.filter((b) => BRANCH_IDS.includes(b)) }));
+    }
+    // ยังไม่เคยตั้งค่า: สร้างจากจุดเดิมของโต๊ะ (A/B) หรือ 1 จุดรวมทุกสาขา
+    const { data: desks } = await sb.from("queue_desks").select("branch, point");
+    const by = new Map<string, Set<string>>();
+    for (const d of desks ?? []) { const k = String(d.point || "A"); if (!by.has(k)) by.set(k, new Set()); by.get(k)!.add(d.branch as string); }
+    const out: CallPoint[] = [...by.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([id, set]) => ({ id, name: `จุด ${id}`, branches: BRANCH_IDS.filter((b) => set.has(b)) }));
+    const taken = new Set(out.flatMap((x) => x.branches));
+    const rest = BRANCH_IDS.filter((b) => !taken.has(b));
+    if (!out.length) return [{ id: "A", name: "จุด A", branches: BRANCH_IDS }];
+    if (rest.length) out[0].branches.push(...rest);
+    return out;
+  });
+}
+export const bustPoints = () => bust(`settings:${POINTS_KEY}`);
+export const pointOfBranch = (points: CallPoint[], branch: string) => points.find((p) => p.branches.includes(branch));
+
 export type Action = "next" | "announce" | "repeat" | "start" | "finish" | "skip" | "unassign" | "requeue" | "cancel";
 
 const FROM: Record<Exclude<Action, "next">, QStatus[]> = {
@@ -140,6 +168,9 @@ export async function requestNext(deskKey: string, device?: string): Promise<Res
   if (!desk.enabled) return fail(409, "โต๊ะนี้ปิดให้บริการ");
   if (device) { const c = await claimDesk(deskKey, device); if (!c.ok) return c; }
   const day = eventDate();
+  const pt = pointOfBranch(await getPoints(), desk.branch);
+  const pointId = pt?.id ?? (desk.point as string);
+  const pointName = pt?.name ?? `จุด ${pointId}`;
 
   for (let i = 0; i < 6; i++) {
     const { data: next } = await sb.from("queue_tickets").select("id")
@@ -147,7 +178,7 @@ export async function requestNext(deskKey: string, device?: string): Promise<Res
       .order("queued_at", { ascending: true }).limit(1).maybeSingle();
     if (!next) return fail(404, "ยังไม่มีนักเรียนรอในสาขานี้");
     const { data, error } = await sb.from("queue_tickets")
-      .update({ status: "requested", desk_key: desk.key, point: desk.point, requested_at: new Date().toISOString() })
+      .update({ status: "requested", desk_key: desk.key, point: pointId, requested_at: new Date().toISOString() })
       .eq("id", next.id).eq("status", "waiting").select(COLS);
     if (error) {
       if (uniqueName(error, "queue_one_active_per_desk")) return fail(409, "โต๊ะนี้มีคิวที่ยังไม่จบ กรุณาจบคิวปัจจุบันก่อน");
@@ -155,7 +186,7 @@ export async function requestNext(deskKey: string, device?: string): Promise<Res
     }
     if (data && data.length > 0) {
       const t = data[0] as TicketRow;
-      return { ok: true, data: { message: `ส่ง ${ticketCode(t.branch, t.num)} ไปยังจุดเรียกคิว ${desk.point} แล้ว`, ticket: t } };
+      return { ok: true, data: { message: `ส่ง ${ticketCode(t.branch, t.num)} ไปยัง${pointName}แล้ว`, ticket: t } };
     }
     // มีโต๊ะอื่นดึงคิวนี้ไปก่อน → วนหาคิวถัดไป
   }
@@ -163,9 +194,9 @@ export async function requestNext(deskKey: string, device?: string): Promise<Res
 }
 
 export type BoardTicket = TicketRow & { code: string; name: string; school: string | null; grade: string | null };
-export type BoardDesk = { key: string; branch: string; num: number; point: "A" | "B"; enabled: boolean; taken: boolean; mine: boolean };
+export type BoardDesk = { key: string; branch: string; num: number; point: string; enabled: boolean; taken: boolean; mine: boolean };
 export type Board = {
-  at: string; open: boolean; day: string; desks: BoardDesk[];
+  at: string; open: boolean; day: string; desks: BoardDesk[]; points: CallPoint[];
   tickets: BoardTicket[];                       // คิวของวันนี้ที่ยังไม่จบ + ข้ามคิว + จบแล้วล่าสุด
   waiting: Record<string, number>;               // จำนวนรอแยกสาขา
   doneCount: Record<string, number>;             // จำนวนปรึกษาเสร็จแยกสาขา
@@ -177,16 +208,17 @@ type Raw = TicketRow & { participants: { name: string; school: string | null; ex
 export async function getBoard(device?: string): Promise<Board> {
   const sb = db();
   const day = eventDate();
-  const [desksRes, ticketsRes, open] = await Promise.all([
+  const [desksRes, ticketsRes, open, points] = await Promise.all([
     sb.from("queue_desks").select("key, branch, num, point, enabled, claimed_by, claimed_at"),
     sb.from("queue_tickets").select(`${COLS}, participants(name, school, extra)`).eq("event_date", day).limit(5000),
     queueOpen(),
+    getPoints(),
   ]);
   const order = (b: string) => BRANCHES.findIndex((x) => x.id === b);
   type RawDesk = Omit<BoardDesk, "taken" | "mine"> & { claimed_by: string | null; claimed_at: string | null };
   const desks: BoardDesk[] = ((desksRes.data ?? []) as RawDesk[]).map(({ claimed_by, claimed_at, ...d }) => {
     void claimed_at;
-    return { ...d, taken: !!claimed_by && claimed_by !== device, mine: !!claimed_by && claimed_by === device };
+    return { ...d, point: pointOfBranch(points, d.branch)?.id ?? String(d.point), taken: !!claimed_by && claimed_by !== device, mine: !!claimed_by && claimed_by === device };
   }).sort((a, b) => order(a.branch) - order(b.branch) || a.num - b.num);
   const raw = (ticketsRes.data ?? []) as unknown as Raw[];
   const waiting: Record<string, number> = {}, doneCount: Record<string, number> = {};
@@ -201,7 +233,7 @@ export async function getBoard(device?: string): Promise<Board> {
     tickets.push({ ...rest, code: ticketCode(t.branch, t.num), name: p?.name ?? "—", school: p?.school ?? null, grade: p?.extra?.grade ?? p?.extra?.level ?? null });
   }
   tickets.sort((a, b) => a.queued_at.localeCompare(b.queued_at));
-  return { at: new Date().toISOString(), open, day, desks, tickets: tickets.filter((t) => t.status !== "done" || (t.finished_at ?? "") > new Date(Date.now() - 3600_000).toISOString()), waiting, doneCount };
+  return { at: new Date().toISOString(), open, day, desks, points, tickets: tickets.filter((t) => t.status !== "done" || (t.finished_at ?? "") > new Date(Date.now() - 3600_000).toISOString()), waiting, doneCount };
 }
 
 /** ข้อมูลคิวของผู้เข้าร่วมคนหนึ่งสำหรับหน้า /my */

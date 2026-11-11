@@ -13,6 +13,7 @@ export default function AdvisorView({ board, isAdmin, act, reload }: { board: Bo
   const mineKey = isAdmin ? "" : board.desks.find((x) => x.mine)?.key ?? "";
   const key = isAdmin ? (adminPick || board.desks.find((x) => x.enabled)?.key || "") : mineKey;
   const d = board.desks.find((x) => x.key === key) ?? null;
+  const ptName = (id: string | null) => board.points.find((x) => x.id === id)?.name ?? (id ? `จุด ${id}` : "—");
 
   async function pick(k: string) {
     if (isAdmin) { setAdminPick(k); return; }
@@ -57,7 +58,7 @@ export default function AdvisorView({ board, isAdmin, act, reload }: { board: Bo
           {isAdmin && <p className="helper" style={{ marginTop: 10 }}>โหมดแอดมิน: เลือกโต๊ะใดก็ได้เพื่อสั่งงานแทน โดยไม่จองโต๊ะให้เครื่องนี้</p>}
           {d && (<>
             <div className="hr" />
-            <div className="tip"><b>จุดเรียกคิว {d.point}</b><br />เลขคิวที่โต๊ะนี้ขอจะไปปรากฏบนมือถือของเจ้าหน้าที่ประจำจุด {d.point}<br /><span className="helper">แก้ไขการจับคู่จุดเรียกคิวได้ในหน้าตั้งค่า</span></div>
+            <div className="tip"><b>{ptName(d.point)}</b><br />เลขคิวที่โต๊ะนี้ขอจะไปปรากฏบนมือถือของเจ้าหน้าที่ประจำ{ptName(d.point)}<br /><span className="helper">แก้ไขการจับคู่จุดเรียกคิวได้ในหน้าตั้งค่า</span></div>
           </>)}
         </aside>
 
@@ -73,14 +74,14 @@ export default function AdvisorView({ board, isAdmin, act, reload }: { board: Bo
               <div className="kpi-grid center">
                 <div className="kpi"><small>รอคิวสาขานี้</small><div className="value">{waitingTotal}</div></div>
                 <div className="kpi"><small>ผ่านไปแล้ว</small><div className="value">{board.doneCount[d.branch] ?? 0} <span style={{ fontSize: 13, fontWeight: 800 }}>คิว</span></div></div>
-                <div className="kpi"><small>จุดเรียกคิว</small><div className="value">{d.point}</div></div>
+                <div className="kpi"><small>จุดเรียกคิว</small><div className="value" style={{ fontSize: 22 }}>{ptName(d.point)}</div></div>
               </div>
               {active ? (
                 <div className="slot-summary center">
                   <div className="row" style={{ gap: 8, alignItems: "center" }}><small className="highlight">คิวของโต๊ะนี้</small><Badge status={active.status} /></div>
                   <div className="code">{active.code}</div>
                   <p style={{ marginBottom: 4 }}><b>{active.name}</b>{active.school ? ` · ${active.school}` : ""}{active.grade ? ` · ${active.grade}` : ""}</p>
-                  <p>{active.status === "requested" ? `ส่งคำขอไปจุดเรียกคิว ${active.point} แล้ว รอเจ้าหน้าที่กด “เรียกแล้ว”` : active.status === "called" ? "เจ้าหน้าที่เรียกแล้ว รอน้องเดินมาที่โต๊ะ" : `กำลังให้คำปรึกษาที่โต๊ะ ${d.num}`}</p>
+                  <p>{active.status === "requested" ? `ส่งคำขอไป${ptName(active.point)}แล้ว รอเจ้าหน้าที่กด “เรียกแล้ว”` : active.status === "called" ? "เจ้าหน้าที่เรียกแล้ว รอน้องเดินมาที่โต๊ะ" : `กำลังให้คำปรึกษาที่โต๊ะ ${d.num}`}</p>
                   {active.status === "requested" ? (
                     <button className="btn outline" onClick={() => void act("unassign", { id: active.id })}>↩ คืนคิวเข้ารายการรอ</button>
                   ) : active.status === "called" ? (

@@ -10,13 +10,16 @@ type Act = (action: string, extra?: { id?: string; desk?: string }) => Promise<b
 
 /** หน้าจุดเรียกคิวหน้าห้อง (callerUI ของต้นแบบ) */
 export default function CallerView({ board, act }: { board: Board; act: Act }) {
-  const [point, setPoint] = useState<"A" | "B">("A");
+  const [pick, setPick] = useState("");
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { try { const v = localStorage.getItem(KEY); if (v === "A" || v === "B") setPoint(v); } catch { /* ไม่มี storage */ } }, []);
-
-  const req = (p: string) => board.tickets.filter((t) => t.status === "requested" && t.point === p).sort((a, b) => (a.requested_at ?? "").localeCompare(b.requested_at ?? ""));
-  const pending = req(point);
-  const recent = board.tickets.filter((t) => t.status === "called" && t.point === point).sort((a, b) => (b.called_at ?? "").localeCompare(a.called_at ?? ""));
+  useEffect(() => { try { setPick(localStorage.getItem(KEY) ?? ""); } catch { /* ไม่มี storage */ } }, []);
+  const current = board.points.find((p) => p.id === pick) ?? board.points[0];
+  const point = current?.id ?? "";
+  // จุดหนึ่งเห็นคำขอของทุกสาขาที่ดูแล (อิงสาขาของคิว จึงตามการตั้งค่าล่าสุดเสมอ)
+  const inPoint = (t: BoardTicket) => !!current && current.branches.includes(t.branch);
+  const req = (p: { branches: string[] }) => board.tickets.filter((t) => t.status === "requested" && p.branches.includes(t.branch)).sort((a, b) => (a.requested_at ?? "").localeCompare(b.requested_at ?? ""));
+  const pending = current ? req(current) : [];
+  const recent = board.tickets.filter((t) => t.status === "called" && inPoint(t)).sort((a, b) => (b.called_at ?? "").localeCompare(a.called_at ?? ""));
   const colorOf = (id: string) => BRANCHES.find((b) => b.id === id);
   const bstyle = (id: string) => { const b = colorOf(id); return { "--bc": b?.color ?? "#7744b4", "--bi": b?.ink ?? "#653393" } as React.CSSProperties; };
   // น้องๆ ที่รอคิวอยู่ (รุ่นพี่ยังไม่กดขอคิวถัดไป) แยกตามสาขา เรียงตามเวลารับคิว
@@ -26,7 +29,7 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
   const waitMin = (iso: string) => Math.max(0, Math.floor((nowMs - Date.parse(iso)) / 60000));
   const skipped = board.tickets.filter((t) => t.status === "skipped");
   // คิวที่ปรึกษาจบแล้วของจุดนี้ (บอร์ดเก็บเฉพาะที่จบภายใน 1 ชั่วโมงล่าสุด)
-  const passed = board.tickets.filter((t) => t.status === "done" && t.point === point).sort((a, b) => (b.finished_at ?? "").localeCompare(a.finished_at ?? ""));
+  const passed = board.tickets.filter((t) => t.status === "done" && inPoint(t)).sort((a, b) => (b.finished_at ?? "").localeCompare(a.finished_at ?? ""));
 
   // มีคำขอใหม่เข้ามา → เสียง + สั่นเตือน
   const seen = useRef<number | null>(null);
@@ -36,11 +39,10 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
     seen.current = n;
   }, [n]);
 
-  function choose(p: "A" | "B") { setPoint(p); seen.current = null; try { localStorage.setItem(KEY, p); } catch { /* ไม่มี storage */ } }
+  function choose(p: string) { setPick(p); seen.current = null; try { localStorage.setItem(KEY, p); } catch { /* ไม่มี storage */ } }
   async function skip(t: BoardTicket) {
     if (await confirmDialog("ข้ามคิวนี้?", "ยังไม่มีน้องมาที่โต๊ะ ระบบจะเก็บไว้ในรายการข้ามคิว และคืนเข้าคิวได้ภายหลัง", { highlight: `${t.code} · ${t.name}`, okLabel: "ข้ามคิว", danger: true })) await act("skip", { id: t.id });
   }
-  const branchesOf = (p: string) => [...new Set(board.desks.filter((d) => d.point === p).map((d) => d.branch))].join(", ") || "—";
 
   return (
     <>
@@ -48,24 +50,26 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
       <div className="layout">
         <aside className="card pad">
           <h2 className="section-title">เลือกจุดประจำการ</h2>
-          <select className="input" style={{ width: "100%" }} aria-label="จุดประจำการ" value={point} onChange={(e) => choose(e.target.value as "A" | "B")}>
-            <option value="A">📣 จุด A</option>
-            <option value="B">📣 จุด B</option>
+          <select className="input" style={{ width: "100%" }} aria-label="จุดประจำการ" value={point} onChange={(e) => choose(e.target.value)}>
+            {board.points.map((p) => <option key={p.id} value={p.id}>📣 {p.name}</option>)}
           </select>
           <div className="hr" />
-          <div className="point-heading"><span className="sub" style={{ margin: 0 }}>คำขอจุด A</span><span className="point-label">{req("A").length} คิว</span></div>
-          <div style={{ height: 12 }} />
-          <div className="point-heading"><span className="sub" style={{ margin: 0 }}>คำขอจุด B</span><span className="point-label">{req("B").length} คิว</span></div>
+          {board.points.map((p) => (
+            <div key={p.id} style={{ marginBottom: 12 }}>
+              <div className="point-heading"><span className="sub" style={{ margin: 0 }}>คำขอ{p.name}</span><span className="point-label">{req(p).length} คิว</span></div>
+              <p className="helper" style={{ margin: "2px 0 0" }}>สาขา {p.branches.join(", ") || "—"}</p>
+            </div>
+          ))}
           <div className="hr" />
-          <p className="helper">การแบ่งจุดปัจจุบัน:<br /><b>จุด A:</b> {branchesOf("A")}<br /><b>จุด B:</b> {branchesOf("B")}<br />แอดมินปรับแต่ละโต๊ะแยกกันได้ในหน้าตั้งค่า</p>
+          <p className="helper">แอดมินเพิ่ม/ลดจุด และกำหนดสาขาของแต่ละจุดได้ในหน้าตั้งค่า</p>
         </aside>
         <section>
           <div className="card pad">
             <div className="pane-header">
-              <div><h2 className="section-title" style={{ margin: 0 }}>📣 จุดเรียกคิว {point}</h2></div>
+              <div><h2 className="section-title" style={{ margin: 0 }}>📣 {current?.name ?? "จุดเรียกคิว"}</h2><p className="sub" style={{ margin: "4px 0 0" }}>สาขา {current?.branches.join(", ") || "—"}</p></div>
               <span className="badge requested">{pending.length} รอประกาศ</span>
             </div>
-            <div className="list">
+            <div className={pending.length ? "call-grid" : "list"}>
               {pending.length ? pending.map((t) => (
                 <article key={t.id} className="call-card center bcard" style={bstyle(t.branch)}>
                   <div className="call-title bcode">{t.code}</div>
@@ -74,7 +78,7 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
                   <div className="detail">{t.school ? `${t.school} · ` : ""}ขอเมื่อ {tstamp(t.requested_at)}</div>
                   <button className="btn green big" onClick={() => void act("announce", { id: t.id })}>📢 เรียกคิวแล้ว · ยืนยัน</button>
                 </article>
-              )) : <Blank emoji="🔔"><b>ยังไม่มีคำขอเรียกคิวที่จุด {point}</b><br />เมื่อรุ่นพี่กด “ขอเรียกคิวถัดไป” รายการจะปรากฏที่นี่</Blank>}
+              )) : <Blank emoji="🔔"><b>ยังไม่มีคำขอเรียกคิวที่{current?.name ?? "จุดนี้"}</b><br />เมื่อรุ่นพี่กด “ขอเรียกคิวถัดไป” รายการจะปรากฏที่นี่</Blank>}
             </div>
           </div>
           <div className="card pad" style={{ marginTop: 15 }}>
@@ -116,7 +120,7 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
           </div>
           <div className="card pad" style={{ marginTop: 15 }}>
             <h2 className="section-title">คิวที่ผ่านไปแล้ว</h2>
-            <p className="sub">คิวที่ปรึกษาเสร็จแล้วของจุด {point} ภายใน 1 ชั่วโมงล่าสุด ไว้เช็คว่าคิวไหนจบไปแล้ว</p>
+            <p className="sub">คิวที่ปรึกษาเสร็จแล้วของ{current?.name ?? "จุดนี้"} ภายใน 1 ชั่วโมงล่าสุด ไว้เช็คว่าคิวไหนจบไปแล้ว</p>
             {passed.length ? (
               <div className="list">{passed.slice(0, 20).map((t) => (
                 <div className="list-row" key={t.id}>
