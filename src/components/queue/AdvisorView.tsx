@@ -68,7 +68,7 @@ export default function AdvisorView({ board, isAdmin, act, reload }: { board: Bo
             <section className="card pad">
               <div className="pane-header center-head">
                 <div><h2 className="section-title" style={{ marginBottom: 5 }}>{d.branch} · โต๊ะ {d.num}</h2><p className="sub" style={{ margin: 0 }}>{branchName(d.branch)}</p></div>
-                <span className={`badge ${d.enabled ? "serving" : "skipped"}`}>{d.enabled ? "เปิดให้บริการ" : "ปิดโต๊ะ"}</span>
+                {!d.enabled && <span className="badge skipped">ปิดโต๊ะ</span>}
               </div>
               <div className="kpi-grid center">
                 <div className="kpi"><small>รอคิวสาขานี้</small><div className="value">{waitingTotal}</div></div>
@@ -96,7 +96,7 @@ export default function AdvisorView({ board, isAdmin, act, reload }: { board: Bo
               ) : (
                 <div className="slot-summary center">
                   <small>สถานะโต๊ะ</small>
-                  <div className="code" style={{ fontSize: 29 }}>ว่าง · พร้อมรับคิว</div>
+                  <div className="code free-text">ว่าง</div>
                   <p>เมื่อกดขอคิว ระบบจะจัดเลขคิวที่รอนานที่สุดของสาขานี้ให้โต๊ะโดยเฉพาะ</p>
                   <button className="btn primary big" disabled={!d.enabled || !waitingTotal} onClick={() => void act("next", { desk: d.key })}>📣 ขอเรียกคิวถัดไป</button>
                 </div>

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Board, BoardTicket } from "@/lib/queue";
 import { confirmDialog } from "@/lib/toast";
-import { Badge, Blank, Hero, deskNum, tstamp } from "./ui";
+import { BRANCHES, Badge, Blank, Hero, branchName, deskNum, tstamp } from "./ui";
 import { beep } from "./useBoard";
 
 const KEY = "oh_point";
@@ -17,6 +17,13 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
   const req = (p: string) => board.tickets.filter((t) => t.status === "requested" && t.point === p).sort((a, b) => (a.requested_at ?? "").localeCompare(b.requested_at ?? ""));
   const pending = req(point);
   const recent = board.tickets.filter((t) => t.status === "called" && t.point === point).sort((a, b) => (b.called_at ?? "").localeCompare(a.called_at ?? ""));
+  const colorOf = (id: string) => BRANCHES.find((b) => b.id === id);
+  const bstyle = (id: string) => { const b = colorOf(id); return { "--bc": b?.color ?? "#7744b4", "--bi": b?.ink ?? "#653393" } as React.CSSProperties; };
+  // น้องๆ ที่รอคิวอยู่ (รุ่นพี่ยังไม่กดขอคิวถัดไป) แยกตามสาขา เรียงตามเวลารับคิว
+  const waitingBy = BRANCHES.map((b) => ({ b, list: board.tickets.filter((t) => t.status === "waiting" && t.branch === b.id).sort((x, y) => x.queued_at.localeCompare(y.queued_at)) })).filter((g) => g.list.length);
+  const waitingTotal = waitingBy.reduce((n, g) => n + g.list.length, 0);
+  const nowMs = Date.parse(board.at);
+  const waitMin = (iso: string) => Math.max(0, Math.floor((nowMs - Date.parse(iso)) / 60000));
   const skipped = board.tickets.filter((t) => t.status === "skipped");
   // คิวที่ปรึกษาจบแล้วของจุดนี้ (บอร์ดเก็บเฉพาะที่จบภายใน 1 ชั่วโมงล่าสุด)
   const passed = board.tickets.filter((t) => t.status === "done" && t.point === point).sort((a, b) => (b.finished_at ?? "").localeCompare(a.finished_at ?? ""));
@@ -60,14 +67,37 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
             </div>
             <div className="list">
               {pending.length ? pending.map((t) => (
-                <article key={t.id} className="call-card center new">
-                  <div className="call-title">{t.code}</div>
+                <article key={t.id} className="call-card center bcard" style={bstyle(t.branch)}>
+                  <div className="call-title bcode">{t.code}</div>
+                  <div className="call-name">{t.name}</div>
                   <div className="call-branch">สาขา {t.branch} · โต๊ะ {deskNum(t.desk_key)}</div>
-                  <div className="detail">{t.name}{t.school ? ` · ${t.school}` : ""} · ขอเมื่อ {tstamp(t.requested_at)}</div>
+                  <div className="detail">{t.school ? `${t.school} · ` : ""}ขอเมื่อ {tstamp(t.requested_at)}</div>
                   <button className="btn green big" onClick={() => void act("announce", { id: t.id })}>📢 เรียกคิวแล้ว · ยืนยัน</button>
                 </article>
               )) : <Blank emoji="🔔"><b>ยังไม่มีคำขอเรียกคิวที่จุด {point}</b><br />เมื่อรุ่นพี่กด “ขอเรียกคิวถัดไป” รายการจะปรากฏที่นี่</Blank>}
             </div>
+          </div>
+          <div className="card pad" style={{ marginTop: 15 }}>
+            <div className="pane-header">
+              <div><h2 className="section-title" style={{ margin: 0 }}>น้องๆ ที่รอคิวอยู่</h2><p className="sub" style={{ margin: "4px 0 0" }}>รุ่นพี่ยังไม่กดขอคิวถัดไป เรียงตามลำดับรับคิวของแต่ละสาขา</p></div>
+              <span className="badge waiting">{waitingTotal} คน</span>
+            </div>
+            {waitingBy.length ? waitingBy.map(({ b, list }) => (
+              <div key={b.id} className="wait-branch" style={bstyle(b.id)}>
+                <div className="wait-head"><i className="bdot" /><b>{b.id}</b><span className="helper">{branchName(b.id)} · รอ {list.length} คน</span></div>
+                <div className="wait-grid">
+                  {list.slice(0, 12).map((t, i) => (
+                    <div key={t.id} className="wait-card bcard">
+                      <div className="wait-pos">ลำดับ {i + 1}</div>
+                      <div className="wait-code bcode">{t.code}</div>
+                      <div className="wait-name">{t.name}</div>
+                      <div className="wait-meta">{t.school ? `${t.school} · ` : ""}รอ {waitMin(t.queued_at)} นาที</div>
+                    </div>
+                  ))}
+                </div>
+                {list.length > 12 && <p className="helper" style={{ margin: "8px 0 0" }}>และอีก {list.length - 12} คน</p>}
+              </div>
+            )) : <p className="empty-small">ไม่มีน้องรอคิว</p>}
           </div>
           <div className="card pad" style={{ marginTop: 15 }}>
             <h2 className="section-title">คิวที่เพิ่งเรียกไป</h2>
