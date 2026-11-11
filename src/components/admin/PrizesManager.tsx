@@ -229,20 +229,30 @@ export default function PrizesManager() {
           <div className="mt-3">
             {!logReady && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[0.8125rem] text-amber-800">ยังไม่ได้สร้างตารางประวัติ (รันไฟล์ SQL <code>0008_prize_stock_log.sql</code> ใน Supabase) ระบบยังเติมจำนวนได้ แต่ยังไม่จดประวัติ</p>}
             {log.length ? (
-              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
-                {log.map((l) => (
-                  <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
-                    <div className="min-w-0">
-                      <p className="truncate text-[0.9375rem] font-bold">{l.label}</p>
-                      <p className="text-[0.8125rem] text-muted">{when(l.created_at)}{l.note ? ` · ${l.note}` : ""}</p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className={`text-[1rem] font-extrabold ${l.delta > 0 ? "text-emerald-600" : "text-red-600"}`}>{l.delta > 0 ? "+" : ""}{l.delta.toLocaleString("th-TH")}</p>
-                      {l.stock_after != null && <p className="text-[0.75rem] text-muted">รวมเป็น {l.stock_after.toLocaleString("th-TH")}</p>}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div className="max-h-[27rem] overflow-auto rounded-xl border border-line">
+                <table className="w-full min-w-[34rem] border-collapse text-[0.875rem]">
+                  <thead className="sticky top-0 z-10 bg-surface-2 text-[0.8125rem] font-bold text-muted">
+                    <tr>
+                      <th className="px-3.5 py-2.5 text-left">วัน-เวลาที่เติม</th>
+                      <th className="px-3.5 py-2.5 text-left">ของรางวัล</th>
+                      <th className="px-3.5 py-2.5 text-right">จำนวน</th>
+                      <th className="px-3.5 py-2.5 text-right">รวมเป็น</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {log.map((l) => (
+                      <tr key={l.id}>
+                        <td className="whitespace-nowrap px-3.5 py-2.5">{when(l.created_at)}</td>
+                        <td className="px-3.5 py-2.5 font-bold">{l.label}{l.note ? <span className="ml-1.5 text-[0.75rem] font-normal text-muted">{l.note}</span> : null}</td>
+                        <td className={`whitespace-nowrap px-3.5 py-2.5 text-right font-extrabold ${l.delta > 0 ? "text-emerald-600" : "text-red-600"}`}>{l.delta > 0 ? "+" : ""}{l.delta.toLocaleString("th-TH")}</td>
+                        <td className="whitespace-nowrap px-3.5 py-2.5 text-right">
+                          {l.stock_after != null ? <><span className="text-muted">{(l.stock_after - l.delta).toLocaleString("th-TH")}</span> <span className="text-muted">→</span> <b>{l.stock_after.toLocaleString("th-TH")}</b></> : "–"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : logReady ? <p className="py-6 text-center text-[0.875rem] text-muted">ยังไม่มีประวัติ (จดตั้งแต่เติมจำนวนครั้งแรกหลังจากนี้)</p> : null}
           </div>
         )}
