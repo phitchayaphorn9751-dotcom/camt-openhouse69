@@ -41,7 +41,7 @@ function QuestionDigest({ q, i, answers }: { q: Question; i: number; answers: An
   if (q.type === "single" || q.type === "multi") {
     const count = new Map<string, number>();
     for (const v of vals) for (const o of Array.isArray(v) ? (v as string[]) : [String(v)]) count.set(o, (count.get(o) ?? 0) + 1);
-    const top = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const top = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
     return (
       <li className="space-y-1.5">
         {head}
@@ -103,10 +103,44 @@ export default function SurveyDigest({ survey, answers, checkedIn }: { survey: S
               <p className="mt-1 text-[0.8125rem] text-muted">{avg == null ? "ยังไม่มีข้อให้คะแนน/คำตอบ" : `จาก ${qs.filter((q) => q.type === "rating").length} ข้อให้คะแนน`}</p>
             </div>
           </div>
-          <ul className="mt-4 space-y-4 border-t border-line pt-4">
-            {qs.slice(0, 4).map((q, i) => <QuestionDigest key={q.id} q={q} i={i} answers={answers} />)}
-          </ul>
-          {qs.length > 4 && <p className="mt-3 text-center text-[0.8125rem] text-muted">และอีก {qs.length - 4} ข้อ — <Link href="/admin/survey" className="font-bold text-brand">ดูทั้งหมด</Link></p>}
+          {(() => {
+            const rated = qs.map((q, i) => ({ q, i })).filter((x) => x.q.type === "rating");
+            const rest = qs.map((q, i) => ({ q, i })).filter((x) => x.q.type !== "rating");
+            const mean = (id: string) => {
+              const nums = answers.map((a) => Number(a[id])).filter((x) => x >= 1 && x <= 5);
+              return nums.length ? nums.reduce((p, c) => p + c, 0) / nums.length : null;
+            };
+            return (
+              <>
+                {rated.length > 0 && (
+                  <div className="mt-4 border-t border-line pt-4">
+                    <p className="mb-3 text-[0.8125rem] font-bold text-muted">คะแนนเฉลี่ยรายข้อ (เต็ม 5)</p>
+                    <ul className="space-y-2.5">
+                      {rated.map(({ q, i }, k) => {
+                        const m = mean(q.id);
+                        const newGroup = q.group && q.group !== rated[k - 1]?.q.group;
+                        return (
+                          <li key={q.id}>
+                            {newGroup && <p className="mb-1.5 mt-2 text-[0.75rem] font-bold uppercase tracking-wide text-muted">{q.group}</p>}
+                            <div className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
+                              <span className="min-w-0 truncate">{i + 1}. {q.label}</span>
+                              <span className="shrink-0 font-extrabold text-brand">{m == null ? "–" : n1(m)}</span>
+                            </div>
+                            <Bar value={m == null ? 0 : (m / 5) * 100} />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+                {rest.length > 0 && (
+                  <ul className="mt-4 space-y-4 border-t border-line pt-4">
+                    {rest.map(({ q, i }) => <QuestionDigest key={q.id} q={q} i={i} answers={answers} />)}
+                  </ul>
+                )}
+              </>
+            );
+          })()}
         </>
       )}
     </section>

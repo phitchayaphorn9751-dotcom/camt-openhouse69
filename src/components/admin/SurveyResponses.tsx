@@ -1,10 +1,12 @@
 "use client";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Mark } from "@/components/Mark";
 import FeedbackDigest from "@/components/admin/FeedbackDigest";
 import type { Question, Survey } from "@/lib/survey";
+import { confirmDialog, notify } from "@/lib/toast";
 
-export type Resp = { name: string; school: string | null; at: string; answers: Record<string, unknown> };
+export type Resp = { id: string; name: string; school: string | null; at: string; answers: Record<string, unknown> };
 
 const COLORS = ["#ff7a00", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#64748b", "#ef4444", "#84cc16"];
 const ORANGE = "#ff7a00";
@@ -15,16 +17,31 @@ const pctOf = (c: number, t: number) => (t ? Math.round((c / t) * 100) : 0);
 
 /** หน้าคำตอบแบบ Google Form: สรุป / คำถาม / รายบุคคล */
 export default function SurveyResponses({ survey, rows }: { survey: Survey; rows: Resp[] }) {
+  const router = useRouter();
   const [view, setView] = useState<"sum" | "q" | "p">("sum");
   const n = rows.length;
   const qs = survey.questions;
+
+  async function removeAnswers(target: { id: string } | { all: true }, title: string) {
+    if (!(await confirmDialog(title, "ลบแล้วกู้คืนไม่ได้ และผู้ตอบต้องทำแบบประเมินใหม่เพื่อรับสิทธิ์ลุ้นรางวัล (แนะนำให้ Export CSV เก็บไว้ก่อน)", { okLabel: "ลบ", danger: true }))) return;
+    const r = await fetch("/api/admin/survey/responses", { method: "DELETE", body: JSON.stringify(target) });
+    if (r.ok) { notify("success", "ลบคำตอบแล้ว"); router.refresh(); } else notify("error", "ลบไม่สำเร็จ", "กรุณาลองใหม่");
+  }
 
   return (
     <div className="space-y-3">
       {/* การ์ดหัว: จำนวนคำตอบ + แท็บย่อย */}
       <section className="rounded-[10px] bg-surface shadow-[0_1px_3px_rgba(30,42,68,.12),0_1px_2px_rgba(30,42,68,.08)]">
         <div className="px-5 pb-3 pt-5 md:px-6">
-          <h2 className="text-2xl font-bold">{n.toLocaleString("th-TH")} คำตอบ</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-2xl font-bold">{n.toLocaleString("th-TH")} คำตอบ</h2>
+            <div className="flex flex-wrap gap-2">
+              <a href="/api/admin/survey/export" className="inline-flex h-10 items-center rounded-[10px] border border-line bg-surface px-3.5 text-[0.875rem] font-semibold hover:bg-page">⬇ Export CSV</a>
+              {n > 0 && (
+                <button onClick={() => removeAnswers({ all: true }, `ลบคำตอบทั้งหมด ${n} รายการ?`)} className="inline-flex h-10 items-center rounded-[10px] border border-red-200 bg-red-50 px-3.5 text-[0.875rem] font-semibold text-red-600 hover:bg-red-100">ลบคำตอบทั้งหมด</button>
+              )}
+            </div>
+          </div>
         </div>
         <div className="flex justify-center gap-2 border-t border-line px-3">
           {([["sum", "สรุป"], ["q", "คำถาม"], ["p", "รายบุคคล"]] as const).map(([k, label]) => (
@@ -50,7 +67,7 @@ export default function SurveyResponses({ survey, rows }: { survey: Survey; rows
       ) : view === "q" ? (
         <ByQuestion qs={qs} rows={rows} />
       ) : (
-        <ByPerson qs={qs} rows={rows} />
+        <ByPerson qs={qs} rows={rows} onDelete={(r) => removeAnswers({ id: r.id }, `ลบคำตอบของ ${r.name}?`)} />
       )}
     </div>
   );
@@ -223,7 +240,7 @@ function ByQuestion({ qs, rows }: { qs: Question[]; rows: Resp[] }) {
 }
 
 /* ---------------- แท็บ "รายบุคคล" ---------------- */
-function ByPerson({ qs, rows }: { qs: Question[]; rows: Resp[] }) {
+function ByPerson({ qs, rows, onDelete }: { qs: Question[]; rows: Resp[]; onDelete: (r: Resp) => void }) {
   const [i, setI] = useState(0);
   const r = rows[Math.min(i, rows.length - 1)];
   return (
@@ -234,8 +251,13 @@ function ByPerson({ qs, rows }: { qs: Question[]; rows: Resp[] }) {
         </select>
       </Nav>
       <section className={card}>
-        <h3 className="text-xl font-bold">{r.name}</h3>
-        <p className="mt-0.5 text-[0.8125rem] text-muted">{[r.school, `ตอบเมื่อ ${fmt(r.at)}`].filter(Boolean).join(" · ")}</p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-xl font-bold">{r.name}</h3>
+            <p className="mt-0.5 text-[0.8125rem] text-muted">{[r.school, `ตอบเมื่อ ${fmt(r.at)}`].filter(Boolean).join(" · ")}</p>
+          </div>
+          <button onClick={() => onDelete(r)} className="shrink-0 rounded-[10px] border border-red-200 bg-red-50 px-3 py-1.5 text-[0.8125rem] font-semibold text-red-600 hover:bg-red-100">ลบคำตอบนี้</button>
+        </div>
       </section>
       {qs.map((q, k) => {
         const v = r.answers[q.id];

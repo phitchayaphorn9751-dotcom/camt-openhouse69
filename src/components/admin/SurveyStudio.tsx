@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import SurveyForm from "@/components/SurveyForm";
 import { QUESTION_TYPES, TYPE_LABEL, type Question, type QuestionType, type Survey } from "@/lib/survey";
 import { Mark, TypeHint } from "@/components/Mark";
@@ -38,6 +39,7 @@ function AutoTextarea({ value, onChange, className, placeholder, maxLength }: {
 
 /** ตัวสร้างแบบประเมินหน้าตาแบบ Google Form: การ์ดหัวเรื่อง + การ์ดคำถามที่กดแล้วขยายเป็นโหมดแก้ไข */
 export default function SurveyStudio({ initial, results, responses }: { initial: Survey; results: React.ReactNode; responses: number }) {
+  const router = useRouter();
   const [s, setS] = useState<Survey>(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
   const [tab, setTab] = useState<"q" | "r">("q");
@@ -122,7 +124,7 @@ export default function SurveyStudio({ initial, results, responses }: { initial:
     setSaving(true); setMsg(null);
     const r = await fetch("/api/admin/survey", { method: "PUT", body: JSON.stringify(c.survey) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { setS(c.survey); setSaved(JSON.stringify(c.survey)); setMsg({ ok: true, text: "บันทึกแล้ว" }); notify("success", "บันทึกแบบประเมินแล้ว", c.survey.enabled ? "เปิดใช้งานแบบประเมิน" : "ปิดการใช้งานแบบประเมิน"); }
+    if (r.ok) { router.refresh(); setS(c.survey); setSaved(JSON.stringify(c.survey)); setMsg({ ok: true, text: "บันทึกแล้ว" }); notify("success", "บันทึกแบบประเมินแล้ว", c.survey.enabled ? "เปิดใช้งานแบบประเมิน" : "ปิดการใช้งานแบบประเมิน"); }
     else { setMsg({ ok: false, text: j.error || "บันทึกไม่สำเร็จ" }); notify("error", "บันทึกไม่สำเร็จ", j.error || "กรุณาลองใหม่"); }
     setSaving(false);
   }

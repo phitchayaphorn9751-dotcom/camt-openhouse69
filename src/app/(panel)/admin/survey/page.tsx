@@ -16,12 +16,12 @@ export default async function AdminSurveyPage() {
 
   const [survey, { data: done }] = await Promise.all([
     getSurvey(),
-    db().from("participants").select("name, school, extra").not("extra->survey", "is", null).limit(20000),
+    db().from("participants").select("id, name, school, extra").not("extra->survey", "is", null).limit(20000),
   ]);
   const rows: Resp[] = (done ?? [])
     .map((p) => {
       const sv = ((p.extra ?? {}) as ParticipantExtra).survey;
-      return { name: p.name as string, school: (p.school as string | null) ?? null, at: sv?.at ?? "", answers: (sv?.answers ?? {}) as Record<string, unknown> };
+      return { id: String(p.id), name: p.name as string, school: (p.school as string | null) ?? null, at: sv?.at ?? "", answers: (sv?.answers ?? {}) as Record<string, unknown> };
     })
     .sort((a, b) => a.at.localeCompare(b.at));
 
