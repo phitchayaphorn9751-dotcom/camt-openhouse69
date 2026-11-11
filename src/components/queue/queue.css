@@ -310,3 +310,9 @@ html[data-theme="dark"] .qp .b-DG { --branch-soft: rgb(42 166 108 / .16); --bran
 .qp .point-chip .bdot { width: 10px; height: 10px; border-radius: 99px; background: var(--bc); flex: none; display: inline-block; }
 .qp .point-chip span { color: var(--muted); min-width: 0; }
 .qp .point-chip.on { border-color: var(--bc); background: color-mix(in srgb, var(--bc) 12%, var(--surface)); }
+
+/* ตัวเลือกจุดประจำการ: ติดบนสุดของการ์ดคำขอ ข้างป้ายจำนวนรอประกาศ */
+.qp .point-pick { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.qp .point-pick .input { flex: 1; min-width: 0; font-size: 16px; }
+.qp .point-pick .badge { flex: none; white-space: nowrap; }
+@media (max-width: 880px) { .qp .layout > aside { order: 2; } }
