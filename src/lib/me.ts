@@ -2,7 +2,7 @@ import { authClient } from "@/lib/supabase-server";
 import { db } from "@/lib/db";
 import { getLang } from "@/lib/i18n-server";
 import { peopleOf } from "@/lib/people";
-import { prizeLabels, prizesEnabled } from "@/lib/prizes";
+import { prizeInfo, prizeLabels } from "@/lib/prizes";
 import { slotDisplay } from "@/lib/slot";
 
 export type Me = {
@@ -13,6 +13,7 @@ export type Me = {
     people: { id: string; name: string }[]; // ทุกคนที่ใช้อีเมลนี้ (มากกว่า 1 = ให้สลับดูได้)
     prize: string | null; // รางวัลที่สุ่มได้แล้ว (ถ้ามี)
     prizesOn: boolean; // เปิดระบบสุ่มรางวัลอยู่หรือไม่ (แอดมินใส่ของรางวัลไว้)
+    prizeSoldOut: string | null; // ของรางวัลหมดและยังไม่ได้สุ่ม: ข้อความที่แอดมินกรอกไว้ (ไม่หมด = null)
   } | null;
 } | null;
 
@@ -36,7 +37,8 @@ export async function getMe(): Promise<Me> {
   const c = Array.isArray(p.checkins) ? p.checkins[0] : p.checkins;
   const lang = await getLang();
   const x = (p.extra ?? {}) as { slot?: string; slotKey?: string; survey?: unknown; reward?: { at?: string }; prize?: { id?: string; label?: string }; interests?: string[]; level?: string; grade?: string };
-  const [prizesOn, labels] = await Promise.all([prizesEnabled(), prizeLabels()]);
+  const [info, labels] = await Promise.all([prizeInfo(), prizeLabels()]);
+  const prizesOn = info.enabled;
   return {
     email,
     participant: {
@@ -45,6 +47,7 @@ export async function getMe(): Promise<Me> {
       interests: Array.isArray(x.interests) ? x.interests : [], level: x.level ?? null, grade: x.grade ?? null,
       people: people.length > 1 ? people : [],
       prize: x.prize ? (x.prize.id ? labels.get(x.prize.id) : undefined) ?? x.prize.label ?? null : null, prizesOn,
+      prizeSoldOut: info.enabled && !info.drawable && !x.prize ? info.message : null,
     },
   };
 }

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { peopleOf } from "@/lib/people";
-import { prizesEnabled, releasePrize, reservePrize } from "@/lib/prizes";
+import { getSoldOutMessage, prizesEnabled, releasePrize, reservePrize } from "@/lib/prizes";
 import { rewardEligible } from "@/lib/survey";
 import { getSurvey, type ParticipantExtra } from "@/lib/survey-server";
 
@@ -50,7 +50,7 @@ export async function unclaimReward(participantId: string): Promise<boolean> {
   return !error;
 }
 
-type DrawOut = { status: number; body: { ok?: true; prize?: { label: string }; error?: string } };
+type DrawOut = { status: number; body: { ok?: true; prize?: { label: string }; error?: string; soldOut?: string } };
 
 /** ผู้ใช้กด "สุ่มรางวัล" บนตั๋วของตัวเอง: ต้องเช็คอิน (+ทำแบบประเมินถ้าเปิดอยู่) สุ่มได้ครั้งเดียว ได้ของจากรายการที่แอดมินใส่ไว้ตามน้ำหนักโอกาส */
 export async function drawReward(email: string): Promise<DrawOut> {
@@ -66,7 +66,7 @@ export async function drawReward(email: string): Promise<DrawOut> {
   if (!(await prizesEnabled())) return { status: 404, body: { error: "ยังไม่เปิดสุ่มรางวัล" } };
 
   const prize = await reservePrize();
-  if (!prize) return { status: 409, body: { error: "ขณะนี้ของรางวัลหมดแล้ว กรุณาติดต่อเจ้าหน้าที่" } };
+  if (!prize) return { status: 409, body: { error: "ของรางวัลหมดแล้ว", soldOut: await getSoldOutMessage() } };
   const drawn: DrawnPrize = { id: prize.id, label: prize.label, at: new Date().toISOString() };
   // เขียนเฉพาะเมื่อยังไม่เคยสุ่ม (กันกดซ้ำพร้อมกัน) ถ้าไม่สำเร็จคืนรางวัลที่จองไว้
   const { data: done, error } = await sb.from("participants").update({ extra: { ...extra, prize: drawn } }).eq("id", p.id).is("extra->prize", null).select("id");

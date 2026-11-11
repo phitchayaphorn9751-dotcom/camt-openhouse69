@@ -9,7 +9,7 @@ import type { TFn } from "@/lib/i18n";
 import type { MyQueue } from "@/lib/queue";
 import { notify } from "@/lib/toast";
 
-type Flow = { checkedIn: boolean; surveyEnabled: boolean; surveyDone: boolean; claimed: boolean; prize?: string | null; prizesOn?: boolean };
+type Flow = { checkedIn: boolean; surveyEnabled: boolean; surveyDone: boolean; claimed: boolean; prize?: string | null; prizesOn?: boolean; soldOut?: boolean };
 type Row = { key: "checkin" | "survey" | "reward"; title: string; done: boolean; locked: boolean; sub: string };
 
 const BRACKET = { position: "absolute", width: 22, height: 22, borderColor: "#ff7a00", borderStyle: "solid", borderWidth: 0 } as const;
@@ -27,7 +27,7 @@ function buildRows(f: Flow, t: TFn): Row[] {
   }
   rows.push({
     key: "reward", title: t("รับรางวัล"), done: f.claimed, locked: rewardLocked,
-    sub: f.claimed ? t("รับรางวัลแล้ว") : !rewardLocked ? (f.prizesOn ? (f.prize ? t("แสดงตั๋วให้เจ้าหน้าที่ฉีกตั๋ว") : t("กดสุ่มรางวัลของคุณ")) : t("แสดงตั๋วให้เจ้าหน้าที่")) : !f.checkedIn ? t("เช็คอินก่อนจึงจะรับได้") : t("ทำแบบประเมินก่อนจึงจะรับได้"),
+    sub: f.claimed ? t("รับรางวัลแล้ว") : !rewardLocked ? (f.soldOut ? t("ของรางวัลหมดแล้ว") : f.prizesOn ? (f.prize ? t("แสดงตั๋วให้เจ้าหน้าที่ฉีกตั๋ว") : t("กดสุ่มรางวัลของคุณ")) : t("แสดงตั๋วให้เจ้าหน้าที่")) : !f.checkedIn ? t("เช็คอินก่อนจึงจะรับได้") : t("ทำแบบประเมินก่อนจึงจะรับได้"),
   });
   return rows;
 }
@@ -49,8 +49,8 @@ function Badge({ done, locked, n }: { done: boolean; locked: boolean; n: number 
  * ขั้นปัจจุบันขยายออก ขั้นที่เสร็จแล้วพับเก็บพร้อมเครื่องหมายถูก ขั้นที่ยังไม่ถึงล็อกไว้ และปลดล็อกพร้อมแอนิเมชันเมื่อถึงคิว
  */
 export default function PassAccordion({
-  flow, code, qr, claimedAt, prize, prizesOn, queue: initialQueue,
-}: { flow: Flow; code: string; qr: string; claimedAt: string | null; prize: string | null; prizesOn: boolean; queue: MyQueue }) {
+  flow, code, qr, claimedAt, prize, prizesOn, soldOut, queue: initialQueue,
+}: { flow: Flow; code: string; qr: string; claimedAt: string | null; prize: string | null; prizesOn: boolean; soldOut: string | null; queue: MyQueue }) {
   const { t } = useLang();
   const [queue, setQueue] = useState(initialQueue);
   const rows = buildRows(flow, t);
@@ -142,7 +142,7 @@ export default function PassAccordion({
     // reward
     return (
       <div className="px-3 pb-4 pt-1">
-        <RewardTicket claimedAt={claimedAt} prize={prize} prizesOn={prizesOn} />
+        <RewardTicket claimedAt={claimedAt} prize={prize} prizesOn={prizesOn} soldOut={soldOut} />
       </div>
     );
   }

@@ -28,7 +28,18 @@ export async function listPrizes(): Promise<Prize[]> {
 export const prizesEnabled = () => cached("prizes:enabled", 5_000, async () => (await listPrizes()).some((p) => p.active));
 /** ชื่อรางวัลปัจจุบันตาม id (แก้ชื่อภายหลังแล้วผู้ที่สุ่มได้ไปแล้วเห็นชื่อใหม่) */
 export const prizeLabels = () => cached("prizes:labels", 5_000, async () => new Map((await listPrizes()).map((p) => [p.id, p.label] as const)));
-export const bustPrizes = () => { bust("prizes:enabled"); bust("prizes:labels"); };
+export const SOLD_OUT_DEFAULT = "ขณะนี้ของรางวัลหมดแล้ว ขอบคุณที่มาร่วมงาน CAMT Nextopia";
+/** ข้อความที่แสดงเมื่อของรางวัลหมด (แอดมินกรอกเองในหน้าของรางวัล เก็บใน settings key "prize_soldout") */
+export async function getSoldOutMessage(): Promise<string> {
+  const { data } = await db().from("settings").select("value").eq("key", "prize_soldout").maybeSingle();
+  return typeof data?.value === "string" && data.value.trim() ? data.value.trim() : SOLD_OUT_DEFAULT;
+}
+/** สถานะระบบรางวัลตอนนี้ (แคชสั้นๆ): เปิดอยู่ไหม · ยังมีของให้สุ่มวันนี้ไหม · ข้อความเมื่อหมด */
+export const prizeInfo = () => cached("prizes:info", 5_000, async () => {
+  const list = await listPrizes();
+  return { enabled: list.some((p) => p.active), drawable: list.some((p) => drawable(p)), message: await getSoldOutMessage() };
+});
+export const bustPrizes = () => { bust("prizes:enabled"); bust("prizes:labels"); bust("prizes:info"); };
 
 /** สุ่มถ่วงน้ำหนักจากรางวัลที่ยังสุ่มได้ */
 export function weightedPick(avail: Prize[]): Prize | null {

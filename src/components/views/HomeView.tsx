@@ -29,8 +29,8 @@ export default async function HomeView({ email, p, survey }: { email: string; p:
       aside={<DigitalId code={p.code} qr={qr} checkedIn={checkedIn} />}
     >
       <PassAccordion
-        flow={{ checkedIn, surveyEnabled: survey.enabled, surveyDone: p.surveyDone, claimed: !!p.rewardClaimedAt }}
-        code={p.code} qr={qr} claimedAt={p.rewardClaimedAt} prize={p.prize} prizesOn={p.prizesOn}
+        flow={{ checkedIn, surveyEnabled: survey.enabled, surveyDone: p.surveyDone, claimed: !!p.rewardClaimedAt, prize: p.prize, prizesOn: p.prizesOn, soldOut: !!p.prizeSoldOut }}
+        code={p.code} qr={qr} claimedAt={p.rewardClaimedAt} prize={p.prize} prizesOn={p.prizesOn} soldOut={p.prizeSoldOut}
         queue={queue}
       />
     </ParticipantPage>

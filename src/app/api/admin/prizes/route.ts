@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { bustPrizes, listPrizes } from "@/lib/prizes";
+import { bustPrizes, getSoldOutMessage, listPrizes } from "@/lib/prizes";
 import { voidPrize } from "@/lib/reward-server";
 
 export const dynamic = "force-dynamic";
@@ -23,15 +23,15 @@ export async function GET() {
   if (!(await requireRole("admin"))) return unauthorized();
   const sb = db();
   const t = await sb.from("prizes").select("id").limit(1);
-  if (t.error) return NextResponse.json({ error: "ยังไม่ได้สร้างตารางของรางวัล (รันไฟล์ SQL 0007_prizes.sql ใน Supabase ก่อน)", prizes: [], winners: [], actual: {} }, { status: 200, ...noStore });
-  const [prizes, { data }] = await Promise.all([listPrizes(), sb.from("participants").select("id, code, name, school, extra").not("extra->prize", "is", null).limit(10000)]);
+  if (t.error) return NextResponse.json({ error: "ยังไม่ได้สร้างตารางของรางวัล (รันไฟล์ SQL 0007_prizes.sql ใน Supabase ก่อน)", prizes: [], winners: [], actual: {}, soldOutMessage: "" }, { status: 200, ...noStore });
+  const [soldOutMessage, prizes, { data }] = await Promise.all([getSoldOutMessage(), listPrizes(), sb.from("participants").select("id, code, name, school, extra").not("extra->prize", "is", null).limit(10000)]);
   const labelOf = new Map(prizes.map((p) => [p.id, p.label]));
   const winners = ((data ?? []) as unknown as { id: string; code: string; name: string; school: string | null; extra: X }[])
     .map((r) => ({ id: r.id, code: r.code, name: r.name, school: r.school, prize: labelOf.get(r.extra.prize!.id) ?? r.extra.prize!.label, prizeId: r.extra.prize!.id, drawnAt: r.extra.prize!.at, redeemedAt: r.extra.reward?.at ?? null }))
     .sort((a, b) => b.drawnAt.localeCompare(a.drawnAt));
   const actual: Record<string, number> = {};
   for (const w of winners) actual[w.prizeId] = (actual[w.prizeId] ?? 0) + 1;
-  return NextResponse.json({ prizes, winners, actual }, noStore);
+  return NextResponse.json({ prizes, winners, actual, soldOutMessage }, noStore);
 }
 
 /** เพิ่มรางวัล · หรือ {action:"recount"} นับยอด "สุ่มได้แล้ว" ใหม่จากรายชื่อผู้ได้รางวัลจริง (แก้ยอดเพี้ยน) */
@@ -39,6 +39,13 @@ export async function POST(req: Request) {
   if (!(await requireRole("admin"))) return unauthorized();
   const body = await req.json().catch(() => null);
   const sb = db();
+  if (body?.action === "message") {
+    const text = typeof body.text === "string" ? body.text.trim().slice(0, 400) : "";
+    const { error } = text ? await sb.from("settings").upsert({ key: "prize_soldout", value: text }) : await sb.from("settings").delete().eq("key", "prize_soldout");
+    if (error) return NextResponse.json({ error: "บันทึกไม่สำเร็จ" }, { status: 500 });
+    bustPrizes();
+    return NextResponse.json({ ok: true });
+  }
   if (body?.action === "recount") {
     const { data } = await sb.from("participants").select("extra").not("extra->prize", "is", null).limit(10000);
     const actual: Record<string, number> = {};

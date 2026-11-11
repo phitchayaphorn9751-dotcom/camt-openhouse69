@@ -6,8 +6,7 @@ import { confirmDialog, notify } from "@/lib/toast";
 type Prize = { id: string; label: string; weight: number | null; stock: number | null; won: number; day: string | null; active: boolean };
 type Winner = { id: string; code: string; name: string; school: string | null; prize: string; prizeId: string; drawnAt: string; redeemedAt: string | null };
 type Form = { label: string; weight: string; stock: string; day: string };
-const DAYS = [["2026-11-12", "12 พ.ย."], ["2026-11-13", "13 พ.ย."]] as const;
-const dayLabel = (d: string | null) => (d == null ? "ทุกวัน" : DAYS.find(([k]) => k === d)?.[1] ?? d);
+const dayLabel = (d: string | null) => (d == null ? "ทุกวัน" : new Date(`${d}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short" }));
 const time = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
 const remaining = (p: Prize) => (p.stock == null ? Infinity : Math.max(p.stock - p.won, 0));
@@ -15,8 +14,9 @@ const effW = (p: Prize) => p.weight ?? (p.stock == null ? 1 : remaining(p));
 const blank: Form = { label: "", weight: "", stock: "", day: "" };
 
 /**
- * จัดการของรางวัลที่ผู้ใช้สุ่มเอง: ชื่อ · จำนวน · น้ำหนักโอกาส (เว้นว่าง = ตามจำนวนที่เหลือ) · วัน · เปิด/ปิด
+ * จัดการของรางวัลที่ผู้ใช้สุ่มเอง: วัน (ปฏิทิน) · ชื่อ · จำนวน + น้ำหนักโอกาส (แถวเดียวกัน) · เปิด/ปิด
  * ยอด "สุ่มได้แล้ว" ระบบนับเอง คงเหลือ = จำนวน − สุ่มได้แล้ว จึงเพิ่ม/ลด/แก้ระหว่างแจกได้โดยยอดไม่เพี้ยน
+ * โอกาสออกของรางวัลที่สุ่มได้ในวันนั้นรวมกันเป็น 100% · ของหมดแล้วผู้ใช้เห็นข้อความที่แอดมินกรอก
  */
 export default function PrizesManager() {
   const [prizes, setPrizes] = useState<Prize[] | null>(null);
@@ -26,7 +26,9 @@ export default function PrizesManager() {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<Form>(blank);
   const [edit, setEdit] = useState<({ id: string } & Form) | null>(null);
-  const [tab, setTab] = useState<string>("now"); // now = วันนี้+ทุกวัน · all · วันที่
+  const [tab, setTab] = useState<string>("now"); // now = วันนี้+ทุกวัน · all · none = ทุกวัน · YYYY-MM-DD
+  const [msg, setMsg] = useState<string | null>(null); // ข้อความเมื่อของหมด (null = ยังไม่แก้ ใช้ค่าจากเซิร์ฟเวอร์)
+  const [msgServer, setMsgServer] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -34,21 +36,37 @@ export default function PrizesManager() {
       const j = await r.json();
       if (!r.ok) throw new Error();
       setPrizes(j.prizes ?? []); setWinners(j.winners ?? []); setActual(j.actual ?? {}); setError(j.error ?? "");
+      if (typeof j.soldOutMessage === "string") setMsgServer(j.soldOutMessage);
     } catch { setPrizes([]); setError("โหลดไม่สำเร็จ"); }
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); const t = setInterval(() => { if (document.visibilityState === "visible") void load(); }, 6000); return () => clearInterval(t); }, [load]);
 
   const day0 = today();
-  const live = useCallback((p: Prize) => p.active && (p.day == null || p.day === day0) && remaining(p) > 0, [day0]);
-  // โอกาสออกจริงของแต่ละรางวัลวันนี้ = น้ำหนัก / ผลรวมน้ำหนักของรางวัลที่ยังสุ่มได้
-  const chance = useMemo(() => {
-    const avail = (prizes ?? []).filter(live);
-    const total = avail.reduce((n, p) => n + effW(p), 0);
-    return (p: Prize) => (live(p) && total ? (effW(p) / total) * 100 : 0);
-  }, [prizes, live]);
+  // วันที่ที่ใช้คิดโอกาส: แท็บวันที่ = วันนั้น · อื่นๆ = วันนี้
+  const viewDay = /^\d{4}-\d{2}-\d{2}$/.test(tab) ? tab : day0;
+  const live = useCallback((p: Prize) => p.active && (p.day == null || p.day === viewDay) && remaining(p) > 0, [viewDay]);
+  const liveToday = useCallback((p: Prize) => p.active && (p.day == null || p.day === day0) && remaining(p) > 0, [day0]);
+  // โอกาสออกของแต่ละรางวัล = น้ำหนัก / ผลรวมน้ำหนักของรางวัลที่สุ่มได้ในวันนั้น (รวมกันเป็น 100%)
+  const chanceOn = useCallback((p: Prize, d: string) => {
+    const ok = (x: Prize) => x.active && (x.day == null || x.day === d) && remaining(x) > 0;
+    const total = (prizes ?? []).filter(ok).reduce((n, x) => n + effW(x), 0);
+    return ok(p) && total ? (effW(p) / total) * 100 : 0;
+  }, [prizes]);
+  const chance = (p: Prize) => chanceOn(p, tab === "all" ? (p.day ?? day0) : viewDay); // แท็บ "ทั้งหมด": คิดตามวันของรางวัลนั้น (ของทุกวัน = วันนี้)
+  const chanceTotal = (prizes ?? []).some(live) ? 100 : 0;
 
-  const shown = (prizes ?? []).filter((p) => tab === "all" ? true : tab === "now" ? p.day == null || p.day === day0 : tab === "none" ? p.day == null : p.day === tab);
+  const dayTabs = useMemo(() => {
+    const days = [...new Set((prizes ?? []).map((p) => p.day).filter((d): d is string => !!d))].sort();
+    return [["now", "วันนี้"], ...days.map((d) => [d, dayLabel(d)]), ["all", "ทั้งหมด"]] as [string, string][];
+  }, [prizes]);
+  // วันนี้/วันที่เลือก = ของวันนั้น + ของ "ทุกวัน" · ทั้งหมด = ทุกรายการ แยกเป็นช่วงตามวัน
+  const shown = (prizes ?? []).filter((p) => tab === "all" ? true : p.day == null || p.day === (tab === "now" ? day0 : tab));
+  const groups = useMemo(() => {
+    if (tab !== "all") return [{ key: "", title: "", items: shown }];
+    const keys = [...new Set(shown.map((p) => p.day ?? ""))].sort((a, b) => (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b)));
+    return keys.map((k) => ({ key: k, title: k ? dayLabel(k) : "ทุกวัน", items: shown.filter((p) => (p.day ?? "") === k) }));
+  }, [shown, tab]);
   const drift = (prizes ?? []).filter((p) => (actual[p.id] ?? 0) !== p.won);
 
   const parse = (f: Form) => ({ label: f.label, weight: f.weight.trim() === "" ? null : Number(f.weight), stock: f.stock.trim() === "" ? null : Number(f.stock), day: f.day || null });
@@ -77,31 +95,80 @@ export default function PrizesManager() {
     if (!(await confirmDialog("นับยอด “สุ่มได้แล้ว” ใหม่?", "ปรับตัวนับของแต่ละรางวัลให้ตรงกับรายชื่อผู้ที่ได้รางวัลจริง (ใช้เมื่อยอดไม่ตรง)", { okLabel: "นับใหม่" }))) return;
     await call("POST", { action: "recount" }, "นับยอดใหม่แล้ว");
   }
+  async function saveMsg() {
+    if (await call("POST", { action: "message", text: msg ?? "" }, "บันทึกข้อความแล้ว")) setMsg(null);
+  }
 
   const inp = "min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-[0.9375rem]";
-  const totalPlan = (prizes ?? []).filter((p) => p.active && p.stock != null && (tab === "all" || p.day == null || p.day === day0)).reduce((n, p) => n + (p.stock ?? 0), 0);
-  const noUnlimited = (prizes ?? []).filter(live).length > 0 && !(prizes ?? []).some((p) => p.active && p.stock == null && (p.day == null || p.day === day0));
-  const DayTabs = [["now", "วันนี้"], ["all", "ทั้งหมด"], ...DAYS.map(([k, l]) => [k, l]), ["none", "ทุกวัน"]] as const;
+  const totalPlan = shown.filter((p) => p.active && p.stock != null).reduce((n, p) => n + (p.stock ?? 0), 0);
+  const noUnlimited = (prizes ?? []).filter(liveToday).length > 0 && !(prizes ?? []).some((p) => p.active && p.stock == null && (p.day == null || p.day === day0));
+  const msgText = msg ?? msgServer;
+
+  const row = (p: Prize) => {
+    const rem = remaining(p);
+    return (
+      <li key={p.id} className={`px-3.5 py-3 ${p.active ? "" : "bg-surface-2 opacity-70"}`}>
+        {edit?.id === p.id ? (
+          <div className="space-y-2">
+            <div className="grid gap-2 md:grid-cols-[12rem_1fr]">
+              <div className="flex gap-2"><input className={inp} type="date" value={edit.day} onChange={(e) => setEdit({ ...edit, day: e.target.value })} aria-label="วันที่ใช้" />{edit.day && <button className="shrink-0 rounded-xl border border-line px-3 text-[0.8125rem] font-semibold" onClick={() => setEdit({ ...edit, day: "" })}>ล้าง</button>}</div>
+              <input className={inp} value={edit.label} onChange={(e) => setEdit({ ...edit, label: e.target.value })} aria-label="ชื่อรางวัล" />
+            </div>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-[9rem_9rem_auto_auto]">
+              <input className={inp} type="number" min={0} value={edit.stock} onChange={(e) => setEdit({ ...edit, stock: e.target.value })} placeholder="จำนวน (ไม่จำกัด)" aria-label="จำนวน" />
+              <input className={inp} type="number" min={1} value={edit.weight} onChange={(e) => setEdit({ ...edit, weight: e.target.value })} placeholder="น้ำหนัก (ตามที่เหลือ)" aria-label="น้ำหนักโอกาส" />
+              <button className="btn !min-h-11 !px-4" disabled={busy} onClick={async () => { if (await call("PATCH", { id: p.id, ...parse(edit) }, "บันทึกแล้ว")) setEdit(null); }}>บันทึก</button>
+              <button className="btn btn-ghost !min-h-11 !px-4" onClick={() => setEdit(null)}>ยกเลิก</button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-[1rem] font-bold">{p.label} <span className="ml-1 rounded bg-surface-2 px-1.5 py-0.5 text-[0.75rem] font-semibold text-muted">{dayLabel(p.day)}</span>{!p.active && <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-[0.75rem] font-semibold text-slate-600">ปิดใช้งาน</span>}</p>
+              <p className="text-[0.8125rem] text-muted">
+                {p.stock == null ? "ไม่จำกัด" : <>เหลือ <b className="text-ink">{rem}</b> จาก {p.stock}</>} · สุ่มได้แล้ว {p.won} · น้ำหนัก {p.weight ?? "ตามที่เหลือ"}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <span className={`rounded-md px-2.5 py-1 text-[0.8125rem] font-bold ${rem === 0 ? "bg-red-50 text-red-600" : "bg-orange-50 text-brand"}`}>{rem === 0 ? "หมดแล้ว" : p.active ? `โอกาส ${chance(p).toFixed(1)}%` : "ไม่เข้าสุ่ม"}</span>
+              {p.stock != null && [1, 5, 10].map((n) => <button key={n} disabled={busy} onClick={() => void bump(p, n)} className="rounded-lg border border-line px-2.5 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">+{n}</button>)}
+              <button disabled={busy} onClick={() => void call("PATCH", { id: p.id, active: !p.active }, p.active ? "ปิดใช้งานแล้ว" : "เปิดใช้งานแล้ว")} className="rounded-lg border border-line px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">{p.active ? "ปิด" : "เปิด"}</button>
+              <button onClick={() => setEdit({ id: p.id, label: p.label, weight: p.weight == null ? "" : String(p.weight), stock: p.stock == null ? "" : String(p.stock), day: p.day ?? "" })} className="rounded-lg border border-line px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">แก้ไข</button>
+              {p.won === 0 && <button onClick={() => void remove(p)} aria-label="ลบ" className="grid h-9 w-9 place-items-center rounded-lg border border-line text-red-600 hover:bg-page"><Icon name="trash" size={16} /></button>}
+            </div>
+          </div>
+        )}
+      </li>
+    );
+  };
 
   return (
     <div className="space-y-4">
       {error && <div className="card border-amber-300 p-4 text-[0.875rem] text-amber-800">{error}</div>}
 
       <section className="card p-4 md:p-5">
-        <h2 className="mb-1 text-[1rem] font-extrabold md:text-lg">เพิ่มของรางวัล</h2>
-        <p className="mb-3 text-[0.8125rem] leading-snug text-muted">
-          <b className="text-ink">จำนวน</b> = ชิ้นที่เตรียมไว้ (เว้นว่าง = ไม่จำกัด ใช้เป็นรางวัลปลอบใจ) · <b className="text-ink">น้ำหนักโอกาส</b> เว้นว่าง = ตามจำนวนที่เหลือ (เหมือนหยิบจากถุง จบวันได้ครบตามแผนพอดี แนะนำ) หรือใส่ตัวเลขเอง ยิ่งมากยิ่งออกบ่อย · <b className="text-ink">วัน</b> ใส่ของแต่ละวันแยกกันได้ (จำนวนวันที่ 12 กับ 13 ไม่เท่ากัน)
-        </p>
-        <form onSubmit={add} className="grid gap-3 md:grid-cols-[1fr_7rem_8rem_9rem_auto] md:items-end">
-          <label className="block text-[0.875rem] font-bold">ชื่อรางวัล<input className={`${inp} mt-1 font-normal`} value={form.label} maxLength={80} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="เช่น แฟ้ม" /></label>
-          <label className="block text-[0.875rem] font-bold">จำนวน<input className={`${inp} mt-1 font-normal`} type="number" min={0} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="ไม่จำกัด" /></label>
-          <label className="block text-[0.875rem] font-bold">น้ำหนักโอกาส<input className={`${inp} mt-1 font-normal`} type="number" min={1} value={form.weight} onChange={(e) => setForm({ ...form, weight: e.target.value })} placeholder="ตามที่เหลือ" /></label>
-          <label className="block text-[0.875rem] font-bold">วัน
-            <select className={`${inp} mt-1 font-normal`} value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })}>
-              <option value="">ทุกวัน</option>{DAYS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </select>
-          </label>
-          <button disabled={busy || !form.label.trim()} className="btn !min-h-11">เพิ่ม</button>
+        <h2 className="mb-2 text-[1rem] font-extrabold md:text-lg">เพิ่มของรางวัล</h2>
+        <div className="mb-3 space-y-0.5 text-[0.8125rem] leading-snug text-muted">
+          <p><b className="text-ink">จำนวน</b> = ชิ้นที่เตรียมไว้ (เว้นว่าง = ไม่จำกัด ใช้เป็นรางวัลปลอบใจ)</p>
+          <p><b className="text-ink">น้ำหนักโอกาส</b> เว้นว่าง = ตามจำนวนที่เหลือ</p>
+          <p>ใส่ของแต่ละวันแยกกันได้ (จำนวนวันที่ 12 กับ 13 ไม่เท่ากัน)</p>
+        </div>
+        <form onSubmit={add} className="space-y-3">
+          <div className="grid gap-3 md:grid-cols-[14rem_1fr]">
+            <label className="block text-[0.875rem] font-bold">วันที่ใช้
+              <div className="mt-1 flex gap-2">
+                <input className={`${inp} font-normal`} type="date" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} />
+                {form.day && <button type="button" onClick={() => setForm({ ...form, day: "" })} className="shrink-0 rounded-xl border border-line px-3 text-[0.8125rem] font-semibold">ล้าง</button>}
+              </div>
+              <span className="mt-1 block text-[0.75rem] font-normal text-muted">{form.day ? dayLabel(form.day) : "ไม่เลือก = ทุกวัน"}</span>
+            </label>
+            <label className="block text-[0.875rem] font-bold">ชื่อรางวัล<input className={`${inp} mt-1 font-normal`} value={form.label} maxLength={80} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="เช่น แฟ้ม" /></label>
+          </div>
+          <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-[10rem_10rem_auto]">
+            <label className="block text-[0.875rem] font-bold">จำนวน<input className={`${inp} mt-1 font-normal`} type="number" min={0} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="ไม่จำกัด" /></label>
+            <label className="block text-[0.875rem] font-bold">น้ำหนักโอกาส<input className={`${inp} mt-1 font-normal`} type="number" min={1} value={form.weight} onChange={(e) => setForm({ ...form, weight: e.target.value })} placeholder="ตามที่เหลือ" /></label>
+            <button disabled={busy || !form.label.trim()} className="btn !min-h-11 col-span-2 md:col-span-1">เพิ่ม</button>
+          </div>
         </form>
       </section>
 
@@ -111,7 +178,7 @@ export default function PrizesManager() {
           {prizes && prizes.length > 0 && <span className="text-[0.8125rem] text-muted">แผนรวม {totalPlan.toLocaleString("th-TH")} ชิ้น · สุ่มได้แล้ว {shown.reduce((n, p) => n + p.won, 0).toLocaleString("th-TH")}</span>}
         </div>
         <div className="no-scrollbar -mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1">
-          {DayTabs.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-[10px] border px-3 py-1.5 text-[0.8125rem] font-semibold ${tab === k ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>{l}</button>)}
+          {dayTabs.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-[10px] border px-3 py-1.5 text-[0.8125rem] font-semibold ${tab === k ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>{l}</button>)}
         </div>
         {drift.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[0.8125rem] text-amber-800">
@@ -119,43 +186,31 @@ export default function PrizesManager() {
             <button onClick={() => void recount()} className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-bold">นับใหม่ให้ตรง</button>
           </div>
         )}
-        {noUnlimited && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[0.8125rem] text-amber-800">วันนี้ยังไม่มีรางวัลแบบไม่จำกัดจำนวน เมื่อของหมด คนที่กดสุ่มทีหลังจะขึ้นว่ารางวัลหมด</p>}
+        {noUnlimited && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[0.8125rem] text-amber-800">วันนี้ยังไม่มีรางวัลแบบไม่จำกัดจำนวน เมื่อของหมด คนที่กดสุ่มทีหลังจะเห็นข้อความด้านล่าง (“ข้อความเมื่อของรางวัลหมด”)</p>}
         {prizes && shown.length === 0 && !error && <p className="py-6 text-center text-[0.875rem] text-muted">ยังไม่มีของรางวัลในหมวดนี้ · เมื่อยังไม่เพิ่มเลย ระบบใช้ตั๋วของที่ระลึกแบบเดิม (เจ้าหน้าที่กดปุ่มแดง) เพิ่มรางวัลแล้วตั๋วจะกลายเป็นปุ่ม “สุ่มรางวัล”</p>}
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
-          {shown.map((p) => {
-            const rem = remaining(p);
-            return (
-              <li key={p.id} className={`px-3.5 py-3 ${p.active ? "" : "bg-surface-2 opacity-70"}`}>
-                {edit?.id === p.id ? (
-                  <div className="grid gap-2 md:grid-cols-[1fr_6rem_7rem_8rem_auto_auto] md:items-center">
-                    <input className={inp} value={edit.label} onChange={(e) => setEdit({ ...edit, label: e.target.value })} aria-label="ชื่อรางวัล" />
-                    <input className={inp} type="number" min={0} value={edit.stock} onChange={(e) => setEdit({ ...edit, stock: e.target.value })} placeholder="ไม่จำกัด" aria-label="จำนวน" />
-                    <input className={inp} type="number" min={1} value={edit.weight} onChange={(e) => setEdit({ ...edit, weight: e.target.value })} placeholder="ตามที่เหลือ" aria-label="น้ำหนักโอกาส" />
-                    <select className={inp} value={edit.day} onChange={(e) => setEdit({ ...edit, day: e.target.value })} aria-label="วัน"><option value="">ทุกวัน</option>{DAYS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-                    <button className="btn !min-h-11 !px-4" disabled={busy} onClick={async () => { if (await call("PATCH", { id: p.id, ...parse(edit) }, "บันทึกแล้ว")) setEdit(null); }}>บันทึก</button>
-                    <button className="btn btn-ghost !min-h-11 !px-4" onClick={() => setEdit(null)}>ยกเลิก</button>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-[1rem] font-bold">{p.label} <span className="ml-1 rounded bg-surface-2 px-1.5 py-0.5 text-[0.75rem] font-semibold text-muted">{dayLabel(p.day)}</span>{!p.active && <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-[0.75rem] font-semibold text-slate-600">ปิดใช้งาน</span>}</p>
-                      <p className="text-[0.8125rem] text-muted">
-                        {p.stock == null ? "ไม่จำกัด" : <>เหลือ <b className="text-ink">{rem}</b> จาก {p.stock}</>} · สุ่มได้แล้ว {p.won} · น้ำหนัก {p.weight ?? "ตามที่เหลือ"}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      <span className={`rounded-md px-2.5 py-1 text-[0.8125rem] font-bold ${rem === 0 ? "bg-red-50 text-red-600" : "bg-orange-50 text-brand"}`}>{rem === 0 ? "หมดแล้ว" : p.active ? `โอกาส ${chance(p).toFixed(1)}%` : "ไม่เข้าสุ่ม"}</span>
-                      {p.stock != null && [1, 5, 10].map((n) => <button key={n} disabled={busy} onClick={() => void bump(p, n)} className="rounded-lg border border-line px-2.5 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">+{n}</button>)}
-                      <button disabled={busy} onClick={() => void call("PATCH", { id: p.id, active: !p.active }, p.active ? "ปิดใช้งานแล้ว" : "เปิดใช้งานแล้ว")} className="rounded-lg border border-line px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">{p.active ? "ปิด" : "เปิด"}</button>
-                      <button onClick={() => setEdit({ id: p.id, label: p.label, weight: p.weight == null ? "" : String(p.weight), stock: p.stock == null ? "" : String(p.stock), day: p.day ?? "" })} className="rounded-lg border border-line px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">แก้ไข</button>
-                      {p.won === 0 && <button onClick={() => void remove(p)} aria-label="ลบ" className="grid h-9 w-9 place-items-center rounded-lg border border-line text-red-600 hover:bg-page"><Icon name="trash" size={16} /></button>}
-                    </div>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        {groups.map((g) => (
+          <div key={g.key || "_"} className={tab === "all" ? "mt-4 border-t-2 border-line pt-3 first:mt-0 first:border-t-0 first:pt-0" : ""}>
+            {tab === "all" && <h3 className="mb-2 text-[0.9375rem] font-extrabold text-brand">{g.title} <span className="font-semibold text-muted">· {g.items.length} รายการ</span></h3>}
+            <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+              {g.items.map((p) => row(p))}
+            </ul>
+          </div>
+        ))}
+        {prizes && prizes.length > 0 && (
+          <p className="mt-3 text-right text-[0.875rem] font-bold">
+            โอกาสรวมของรางวัลที่สุ่มได้ ({viewDay === day0 ? "วันนี้" : dayLabel(viewDay)}) <span className={chanceTotal ? "text-emerald-600" : "text-red-600"}>{chanceTotal ? "100%" : "0% (ไม่มีของให้สุ่ม)"}</span>
+          </p>
+        )}
+      </section>
+
+      <section className="card p-4 md:p-5">
+        <h2 className="mb-1 text-[1rem] font-extrabold md:text-lg">ข้อความเมื่อของรางวัลหมด</h2>
+        <p className="mb-3 text-[0.8125rem] leading-snug text-muted">ผู้ใช้ที่มาสุ่มตอนของหมดจะเห็นข้อความนี้บนตั๋วแทนปุ่มสุ่ม (ขึ้นบรรทัดใหม่ได้) เว้นว่างแล้วบันทึก = ใช้ข้อความตั้งต้น</p>
+        <textarea className={`${inp} !h-auto py-2`} rows={3} maxLength={400} value={msgText} onChange={(e) => setMsg(e.target.value)} placeholder="เช่น ของรางวัลหมดแล้ว ขอบคุณที่มาร่วมงาน ติดต่อรับของที่ระลึกได้ที่จุดประชาสัมพันธ์" />
+        <div className="mt-2 flex items-center gap-3">
+          <button onClick={() => void saveMsg()} disabled={busy || msg == null || msg === msgServer} className="btn !min-h-11 !px-5">บันทึกข้อความ</button>
+          {msg != null && msg !== msgServer && <span className="text-[0.8125rem] text-amber-700">ยังไม่ได้บันทึก</span>}
+        </div>
       </section>
 
       <section className="card p-4 md:p-5">
