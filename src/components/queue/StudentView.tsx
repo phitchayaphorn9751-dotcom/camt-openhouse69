@@ -87,9 +87,9 @@ export default function StudentView({ board, reload }: { board: Board; reload: (
             <div className="student-section">
               <div className="student-step"><span>02</span> อยากปรึกษาพอร์ตสาขาไหน?</div>
               <div className="student-branches">{BRANCHES.map((b) => (
-                <button type="button" key={b.id} onClick={() => setBranch(b.id)} className={`student-branch b-${b.id} ${branch === b.id ? "on" : ""}`} aria-pressed={branch === b.id}>
+                <button type="button" key={b.id} disabled={board.closed.includes(b.id)} onClick={() => setBranch(b.id)} className={`student-branch b-${b.id} ${branch === b.id ? "on" : ""}`} style={board.closed.includes(b.id) ? { opacity: 0.45, cursor: "not-allowed" } : undefined} aria-pressed={branch === b.id}>
                   <span className="student-branch-code">{b.id}</span>
-                  <span className="student-branch-name">{b.name}<br /><b>รอ {board.waiting[b.id] ?? 0} คิว</b></span>
+                  <span className="student-branch-name">{b.name}<br /><b>{board.closed.includes(b.id) ? "ปิดรับปรึกษา" : `รอ ${board.waiting[b.id] ?? 0} คิว`}</b></span>
                   <span className="student-check">{branch === b.id ? "✓" : "+"}</span>
                 </button>
               ))}</div>

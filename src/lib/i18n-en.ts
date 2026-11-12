@@ -47,6 +47,7 @@ export const EN: Record<string, string> = {
  "ตั๋วแลกของที่ระลึก": "Souvenir ticket",
  "ต้องเช็คอินที่งานก่อนจึงจะรับคิวได้": "You need to check in at the event before taking a queue",
  "ถัดไป": "Next",
+ "ขณะนี้ปิดรับปรึกษาทุกสาขาแล้ว": "Consultations are closed for every branch right now",
  "ยืนยันส่งแบบประเมิน?": "Submit the survey?",
  "ส่งแล้วจะแก้ไขคำตอบไม่ได้": "You cannot change your answers after submitting",
  "ส่งเลย": "Submit",

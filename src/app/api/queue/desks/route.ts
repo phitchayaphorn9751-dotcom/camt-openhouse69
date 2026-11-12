@@ -2,19 +2,24 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { BRANCH_IDS, bustPoints, bustQueueOpen, releaseDesk } from "@/lib/queue";
+import { BRANCH_IDS, bustPoints, bustQueueOpen, releaseDesk, setBranchOpen } from "@/lib/queue";
 
 /** แอดมินตั้งค่าโต๊ะ (จุดเรียกคิว A/B, เปิด/ปิดโต๊ะ) และเปิด/ปิดระบบคิวทั้งหมด */
 export async function PATCH(req: Request) {
   if (!(await requireRole("admin"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const body = z.union([
     z.object({ points: z.array(z.object({ id: z.string().regex(/^[\w-]{1,12}$/), name: z.string().trim().min(1).max(30), branches: z.array(z.string()) })).min(1).max(8) }),
+    z.object({ branch: z.string().max(10), open: z.boolean() }),
     z.object({ release: z.literal(true), key: z.string().max(20) }),
     z.object({ key: z.string().max(20), point: z.string().max(12).optional(), enabled: z.boolean().optional() }),
     z.object({ queueOpen: z.boolean() }),
   ]).safeParse(await req.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: "คำขอไม่ถูกต้อง" }, { status: 400 });
   const sb = db();
+  if ("branch" in body.data) {
+    if (!BRANCH_IDS.includes(body.data.branch)) return NextResponse.json({ error: "สาขาไม่ถูกต้อง" }, { status: 400 });
+    return (await setBranchOpen(body.data.branch, body.data.open)) ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "บันทึกไม่สำเร็จ" }, { status: 500 });
+  }
   if ("points" in body.data) {
     const pts = body.data.points;
     const seenId = new Set<string>(); const seenBranch = new Set<string>();

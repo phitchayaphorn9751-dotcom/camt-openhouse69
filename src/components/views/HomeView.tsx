@@ -19,7 +19,7 @@ export default async function HomeView({ email, p, survey }: { email: string; p:
   const checkedIn = !!p.checkedInAt;
   const [qr, queue] = await Promise.all([
     QRCode.toDataURL(qrPayload(p.code), { margin: 1, width: 720, errorCorrectionLevel: "M" }),
-    checkedIn ? getMyQueue(p.id) : Promise.resolve({ enabled: true, ticket: null, waiting: {} }),
+    checkedIn ? getMyQueue(p.id) : Promise.resolve({ enabled: true, ticket: null, waiting: {}, closed: [] }),
   ]);
 
   return (

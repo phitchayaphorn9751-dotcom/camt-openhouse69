@@ -10,7 +10,7 @@ import { notify } from "@/lib/toast";
  * หน้าหลังสแกน QR รับคิว (ใบเดียวทุกสาขา): เลือกสาขาที่อยากปรึกษา แล้วกด "รับบัตรคิว"
  * เลือกได้ครั้งละ 1 สาขา เสร็จแล้วพาไปหน้าตั๋วที่มีบัตรคิวปักอยู่บนสุด
  */
-export default function QueuePick({ token, waiting, interests, problem }: { token: string; waiting: Record<string, number>; interests: string[]; problem?: "invalid" | "notCheckedIn" }) {
+export default function QueuePick({ token, waiting, closed = [], interests, problem }: { token: string; waiting: Record<string, number>; closed?: string[]; interests: string[]; problem?: "invalid" | "notCheckedIn" }) {
   const router = useRouter();
   const { t } = useLang();
   const [pick, setPick] = useState("");
@@ -50,7 +50,7 @@ export default function QueuePick({ token, waiting, interests, problem }: { toke
       <h2 className="text-[1.125rem] font-extrabold">{t("อยากปรึกษาพอร์ตสาขาไหน?")}</h2>
       <p className="mt-0.5 text-[0.8125rem] text-muted">{t("เลือกได้ครั้งละ 1 สาขา · ไม่ต้องกรอกชื่อหรือเบอร์โทร")}</p>
       <div className="mt-4 space-y-2">
-        {BRANCHES.map((b) => {
+        {BRANCHES.filter((b) => !closed.includes(b.id)).map((b) => {
           const on = pick === b.id;
           return (
             <button
@@ -68,6 +68,7 @@ export default function QueuePick({ token, waiting, interests, problem }: { toke
           );
         })}
       </div>
+      {closed.length >= BRANCHES.length && <p className="mt-4 rounded-xl bg-amber-50 px-3 py-3 text-center text-[0.875rem] font-semibold text-amber-800">{t("ขณะนี้ปิดรับปรึกษาทุกสาขาแล้ว")}</p>}
       <button type="button" className="btn mt-4 w-full" disabled={!pick || busy} onClick={submit}>
         {busy ? t("กำลังรับคิว...") : pick ? t("รับบัตรคิวสาขา {b} →", { b: pick }) : t("เลือกสาขาก่อน")}
       </button>

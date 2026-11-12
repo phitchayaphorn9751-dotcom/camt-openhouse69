@@ -43,6 +43,21 @@ export function queueOpen(): Promise<boolean> {
 }
 export const bustQueueOpen = () => bust("settings:queue_open");
 
+/** สาขาที่ปิดรับปรึกษา (ไม่ขึ้นให้น้องเลือกรับคิว · คิวที่รออยู่แล้วยังให้บริการต่อ) */
+export function getClosedBranches(): Promise<string[]> {
+  return cached("settings:queue_closed", 5_000, async () => {
+    const { data } = await db().from("settings").select("value").eq("key", "queue_closed_branches").maybeSingle();
+    return Array.isArray(data?.value) ? (data!.value as unknown[]).filter((b): b is string => typeof b === "string" && BRANCH_IDS.includes(b)) : [];
+  });
+}
+export async function setBranchOpen(branch: string, open: boolean): Promise<boolean> {
+  const cur = new Set(await getClosedBranches());
+  if (open) cur.delete(branch); else cur.add(branch);
+  const { error } = await db().from("settings").upsert({ key: "queue_closed_branches", value: [...cur] });
+  bust("settings:queue_closed");
+  return !error;
+}
+
 /** คิวที่รออยู่ของวันนี้ (แคช 3 วินาที ใช้ร่วมกันทุกคนที่เปิดหน้า /my) */
 const waitingRows = () => cached(`queue:waiting:${eventDate()}`, 3_000, async () => {
   const { data } = await db().from("queue_tickets").select("branch, queued_at").eq("event_date", eventDate()).eq("status", "waiting").limit(5000);
@@ -55,6 +70,7 @@ const uniqueName = (e: { code?: string; message?: string } | null, name: string)
 export async function issueTicket(participantId: string, branch: string): Promise<Result<TicketRow>> {
   if (!BRANCH_IDS.includes(branch)) return fail(400, "สาขาไม่ถูกต้อง");
   if (!(await queueOpen())) return fail(403, "ขณะนี้ปิดรับคิว");
+  if ((await getClosedBranches()).includes(branch)) return fail(403, "สาขานี้ปิดรับปรึกษาแล้ว");
   const sb = db();
   const { data: ci } = await sb.from("checkins").select("id").eq("participant_id", participantId).maybeSingle();
   if (!ci) return fail(403, "ต้องเช็คอินที่งานก่อนจึงจะรับคิวได้");
@@ -196,7 +212,7 @@ export async function requestNext(deskKey: string, device?: string): Promise<Res
 export type BoardTicket = TicketRow & { code: string; name: string; school: string | null; grade: string | null };
 export type BoardDesk = { key: string; branch: string; num: number; point: string; enabled: boolean; taken: boolean; mine: boolean };
 export type Board = {
-  at: string; open: boolean; day: string; desks: BoardDesk[]; points: CallPoint[];
+  at: string; open: boolean; day: string; desks: BoardDesk[]; points: CallPoint[]; closed: string[];
   tickets: BoardTicket[];                       // คิวของวันนี้ที่ยังไม่จบ + ข้ามคิว + จบแล้วล่าสุด
   waiting: Record<string, number>;               // จำนวนรอแยกสาขา
   doneCount: Record<string, number>;             // จำนวนปรึกษาเสร็จแยกสาขา
@@ -208,11 +224,12 @@ type Raw = TicketRow & { participants: { name: string; school: string | null; ex
 export async function getBoard(device?: string): Promise<Board> {
   const sb = db();
   const day = eventDate();
-  const [desksRes, ticketsRes, open, points] = await Promise.all([
+  const [desksRes, ticketsRes, open, points, closed] = await Promise.all([
     sb.from("queue_desks").select("key, branch, num, point, enabled, claimed_by, claimed_at"),
     sb.from("queue_tickets").select(`${COLS}, participants(name, school, extra)`).eq("event_date", day).limit(5000),
     queueOpen(),
     getPoints(),
+    getClosedBranches(),
   ]);
   const order = (b: string) => BRANCHES.findIndex((x) => x.id === b);
   type RawDesk = Omit<BoardDesk, "taken" | "mine"> & { claimed_by: string | null; claimed_at: string | null };
@@ -233,7 +250,7 @@ export async function getBoard(device?: string): Promise<Board> {
     tickets.push({ ...rest, code: ticketCode(t.branch, t.num), name: p?.name ?? "—", school: p?.school ?? null, grade: p?.extra?.grade ?? p?.extra?.level ?? null });
   }
   tickets.sort((a, b) => a.queued_at.localeCompare(b.queued_at));
-  return { at: new Date().toISOString(), open, day, desks, points, tickets: tickets.filter((t) => t.status !== "done" || (t.finished_at ?? "") > new Date(Date.now() - 3600_000).toISOString()), waiting, doneCount };
+  return { at: new Date().toISOString(), open, day, desks, points, closed, tickets: tickets.filter((t) => t.status !== "done" || (t.finished_at ?? "") > new Date(Date.now() - 3600_000).toISOString()), waiting, doneCount };
 }
 
 /** ข้อมูลคิวของผู้เข้าร่วมคนหนึ่งสำหรับหน้า /my */
@@ -241,22 +258,24 @@ export type MyQueue = {
   enabled: boolean;
   ticket: { id: string; code: string; branch: string; status: QStatus; deskNum: number | null; ahead: number } | null;
   waiting: Record<string, number>;
+  closed: string[];
 };
 export async function getMyQueue(participantId: string): Promise<MyQueue> {
   const sb = db();
   const day = eventDate();
-  const [open, mineRes, waits] = await Promise.all([
+  const [open, mineRes, waits, closed] = await Promise.all([
     queueOpen(),
     sb.from("queue_tickets").select(`${COLS}`).eq("participant_id", participantId).eq("event_date", day).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     waitingRows(),
+    getClosedBranches(),
   ]);
   const waiting: Record<string, number> = {};
   for (const b of BRANCHES) waiting[b.id] = 0;
   for (const w of waits) waiting[w.branch] = (waiting[w.branch] ?? 0) + 1;
   const t = mineRes.data as TicketRow | null;
-  if (!t) return { enabled: open, ticket: null, waiting };
+  if (!t) return { enabled: open, ticket: null, waiting, closed };
   let deskNum: number | null = null;
   if (t.desk_key) { const m = t.desk_key.match(/-(\d+)$/); deskNum = m ? Number(m[1]) : null; }
   const ahead = t.status === "waiting" ? waits.filter((w) => w.branch === t.branch && w.queued_at < t.queued_at).length : 0;
-  return { enabled: open, ticket: { id: t.id, code: ticketCode(t.branch, t.num), branch: t.branch, status: t.status, deskNum, ahead }, waiting };
+  return { enabled: open, ticket: { id: t.id, code: ticketCode(t.branch, t.num), branch: t.branch, status: t.status, deskNum, ahead }, waiting, closed };
 }

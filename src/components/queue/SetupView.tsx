@@ -67,6 +67,23 @@ export default function SetupView({ board, reload }: { board: Board; reload: () 
       </div>
       <section className="card pad" style={{ marginBottom: 15 }}>
         <div className="pane-header">
+          <div><h2 className="section-title">เปิด/ปิดรับปรึกษารายสาขา</h2><p className="sub" style={{ margin: 0 }}>สาขาที่ปิดจะไม่ขึ้นให้น้องเลือกรับคิว (ทั้งตอนสแกน QR และตอนเจ้าหน้าที่ออกคิวให้) · คิวที่รออยู่แล้วยังได้รับบริการตามปกติ</p></div>
+        </div>
+        <div className="point-branches">
+          {BRANCHES.map((b) => {
+            const isOpen = !board.closed.includes(b.id);
+            return (
+              <label key={b.id} className={`point-chip ${isOpen ? "on" : ""}`} style={{ "--bc": b.color, "--bi": b.ink } as React.CSSProperties}>
+                <input type="checkbox" checked={isOpen} onChange={(e) => void patch({ branch: b.id, open: e.target.checked }, `${b.id} ${e.target.checked ? "เปิดรับปรึกษาแล้ว" : "ปิดรับปรึกษาแล้ว"}`)} />
+                <i className="bdot" /><b>{b.id}</b><span>{b.name}</span>
+                <b style={{ marginLeft: "auto", color: isOpen ? "#13784d" : "#b91c1c" }}>{isOpen ? "เปิดรับ" : "ปิดรับ"}</b>
+              </label>
+            );
+          })}
+        </div>
+      </section>
+      <section className="card pad" style={{ marginBottom: 15 }}>
+        <div className="pane-header">
           <div><h2 className="section-title">จุดเรียกคิว ({draft.length} จุด)</h2><p className="sub" style={{ margin: 0 }}>เจ้าหน้าที่แต่ละจุดจะเห็นคำขอเรียกคิวจากสาขาที่ติ๊กไว้ · สาขาหนึ่งอยู่ได้จุดเดียว · เห็นผลกับหน้า “เจ้าหน้าที่เรียกคิว” ทันทีหลังบันทึก</p></div>
           <div className="button-row">
             <button className="btn outline small" onClick={addPoint}>+ เพิ่มจุดเรียกคิว</button>

@@ -20,7 +20,7 @@ export default async function QueueQrPage({ params }: { params: Promise<{ token:
   const problem = !valid ? "invalid" : !p.checkedInAt ? "notCheckedIn" : undefined;
   return (
     <ParticipantPage email={email} p={p} title={t("รับคิว")} subtitle="Portfolio Clinic">
-      <QueuePick token={tok} waiting={queue?.waiting ?? {}} interests={p.interests} problem={problem} />
+      <QueuePick token={tok} waiting={queue?.waiting ?? {}} closed={queue?.closed ?? []} interests={p.interests} problem={problem} />
     </ParticipantPage>
   );
 }
