@@ -11,6 +11,10 @@ type Ok = { status: "ok" | "duplicate"; name: string; code: string; school: stri
 type Res = Ok | { status: "wronggroup"; name: string; code: string; school: string | null; groups: GroupTag[] } | { status: "invalid" | "notfound" };
 type Person = { id: string; code: string; name: string; phone: string | null; school: string | null; source: string; checkedInAt: string | null };
 type Hist = { checked_in_at: string; method: string; station: string | null; participants: { name: string; school: string | null; source: string } | { name: string; school: string | null; source: string }[] | null };
+type SlotOpt = { key: string; label: string; count: number; level: "all" | "day" | "period" };
+type SlotPerson = { key: string; name: string; school: string | null; source: string; at: string };
+const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const dayShort = (d: string) => { const [, m, da] = d.split("-").map(Number); return `${da} ${MONTHS[m - 1]}`; };
 type Last = { type: "success" | "warning" | "error"; msg: string; name?: string; school?: string | null; note?: string; chips: string[]; warn?: string; code?: string; groups?: GroupTag[] };
 
 const todayBkk = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
@@ -74,6 +78,28 @@ export default function CheckInStation({ initial, groups = [] }: { initial?: { r
     const t = setInterval(loadHist, 8000);
     return () => clearInterval(t);
   }, [loadHist]);
+
+  // เลือกดูตามวัน/ช่วงเช้า-บ่าย: ตัวเลือกมาจากข้อมูลเช็คอินจริง (ช่วงที่ยังไม่มีคนเช็คอินจะไม่ขึ้น)
+  const [slotSel, setSlotSel] = useState("");
+  const slotSelRef = useRef("");
+  const [slotOpts, setSlotOpts] = useState<SlotOpt[]>([]);
+  const [slotRows, setSlotRows] = useState<SlotPerson[] | null>(null);
+  const loadSlots = useCallback(async () => {
+    try {
+      const r = await fetch(`/api/checkin/slots?slot=${encodeURIComponent(slotSelRef.current)}`, { cache: "no-store" });
+      if (!r.ok) return;
+      const j = await r.json();
+      setSlotOpts(((j.slots ?? []) as SlotOpt[]).filter((o) => o.level !== "all" && o.count > 0));
+      setSlotRows(slotSelRef.current ? (j.people ?? []) : null);
+    } catch {}
+  }, []);
+  useEffect(() => { void loadSlots(); const t = setInterval(() => { if (document.visibilityState === "visible") void loadSlots(); }, 8000); return () => clearInterval(t); }, [loadSlots]);
+  function pickSlot(v: string) { setSlotSel(v); slotSelRef.current = v; if (!v) setSlotRows(null); void loadSlots(); }
+  const slotLabel = (o: SlotOpt) => (o.level === "day" ? `${dayShort(o.key.slice(4))} · ทั้งวัน` : `${dayShort(o.key.split("|")[0])} · ${o.key.split("|")[1]}`);
+  const rows = slotSel && slotRows
+    ? slotRows.map((x) => ({ key: x.key, at: x.at, name: x.name, school: x.school, source: x.source, method: "" }))
+    : hist.map((h, i) => { const p = Array.isArray(h.participants) ? h.participants[0] : h.participants; return { key: String(i), at: h.checked_in_at, name: p?.name ?? "-", school: p?.school ?? null, source: p?.source ?? "", method: h.method }; });
+  const rowTotal = slotSel ? (slotOpts.find((o) => o.key === slotSel)?.count ?? rows.length) : total;
 
   const post = useCallback(async (body: Record<string, unknown>) => {
     const r = await fetch("/api/checkin", { method: "POST", body: JSON.stringify(scopeRef.current ? { ...body, scopeGroup: scopeRef.current } : body) });
@@ -320,29 +346,30 @@ export default function CheckInStation({ initial, groups = [] }: { initial?: { r
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[0.8125rem] font-bold text-emerald-700">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> Live
           </span>
-          <span className="ml-auto text-[0.8125rem] text-muted">ทั้งหมด {total.toLocaleString("th-TH")} คน</span>
+          <select className="ml-auto max-w-[55%] rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[0.8125rem] font-semibold text-ink" value={slotSel} onChange={(e) => pickSlot(e.target.value)} aria-label="เลือกวันและช่วงเวลา">
+            <option value="">วันนี้ · ทั้งหมด {total.toLocaleString("th-TH")} คน</option>
+            {slotOpts.map((o) => <option key={o.key} value={o.key}>{slotLabel(o)} — {o.count.toLocaleString("th-TH")} คน</option>)}
+          </select>
         </div>
+        {slotSel && <p className="mb-2 px-1 text-[0.8125rem] text-muted">แสดง {rowTotal.toLocaleString("th-TH")} คน · เช้า = ก่อน 12:00 น. · บ่าย = 12:00 น. เป็นต้นไป</p>}
         <div className="card overflow-hidden">
-          {hist.length === 0 ? (
-            <p className="py-10 text-center text-muted">ยังไม่มีผู้เช็คอินวันนี้</p>
+          {rows.length === 0 ? (
+            <p className="py-10 text-center text-muted">{slotSel ? "ยังไม่มีผู้เช็คอินในช่วงนี้" : "ยังไม่มีผู้เช็คอินวันนี้"}</p>
           ) : (
-            <ul className="divide-y divide-line">
-              {hist.map((h, i) => {
-                const p = Array.isArray(h.participants) ? h.participants[0] : h.participants;
-                return (
-                  <li key={i} className="flex items-center gap-3 px-4 py-3 md:px-5">
-                    <span className="shrink-0 rounded-md bg-emerald-100 px-2.5 py-1 text-[0.8125rem] font-bold text-emerald-700">{time(h.checked_in_at)}</span>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[0.875rem] font-semibold md:text-base">{p?.name ?? "-"} <span className="ml-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[0.8125rem] font-bold text-sky-700">{dayPeriod(h.checked_in_at)}</span></div>
-                      <div className="truncate text-[0.8125rem] text-muted">{p?.school ?? "-"}</div>
-                    </div>
-                    <div className="shrink-0 text-right text-[0.8125rem] text-muted">
-                      <div>{p?.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}</div>
-                      <div>{h.method === "manual" ? "แมนนวล" : "QR"}</div>
-                    </div>
-                  </li>
-                );
-              })}
+            <ul className={`divide-y divide-line ${slotSel ? "max-h-[36rem] overflow-y-auto" : ""}`}>
+              {rows.map((h) => (
+                <li key={h.key} className="flex items-center gap-3 px-4 py-3 md:px-5">
+                  <span className="shrink-0 rounded-md bg-emerald-100 px-2.5 py-1 text-[0.8125rem] font-bold text-emerald-700">{time(h.at)}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[0.875rem] font-semibold md:text-base">{h.name} <span className="ml-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[0.8125rem] font-bold text-sky-700">{dayPeriod(h.at)}</span></div>
+                    <div className="truncate text-[0.8125rem] text-muted">{h.school ?? "-"}</div>
+                  </div>
+                  <div className="shrink-0 text-right text-[0.8125rem] text-muted">
+                    <div>{h.source === "walkin" ? "Walk-in" : "สมัครล่วงหน้า"}</div>
+                    {h.method && <div>{h.method === "manual" ? "แมนนวล" : "QR"}</div>}
+                  </div>
+                </li>
+              ))}
             </ul>
           )}
         </div>

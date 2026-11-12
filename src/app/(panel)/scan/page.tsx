@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/admin/AdminShell";
 import CheckInStation from "@/components/CheckInStation";
-import SlotRoster from "@/components/SlotRoster";
 import { getRole } from "@/lib/auth";
 import { todayHistory } from "@/lib/checkin-history";
 import { listGroups } from "@/lib/groups";
@@ -26,7 +25,6 @@ export default async function ScanPage() {
       }
       />
       <CheckInStation initial={initial} groups={groups} />
-      <SlotRoster />
     </>
   );
 }
