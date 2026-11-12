@@ -9,6 +9,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
   const role = await getRole();
   if (!role) redirect("/login?next=/queue");
   if (role === "staff") redirect("/scan");
+  if (role === "prize") redirect("/prize");
   const { mode } = await searchParams;
   if (role !== "admin") {
     if (mode !== role) redirect(`/queue?mode=${role}`);

@@ -2,7 +2,10 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 
-export type Role = "staff" | "admin" | "advisor" | "caller";
+export type Role = "staff" | "admin" | "advisor" | "caller" | "prize";
+
+/** หน้าแรกของแต่ละ role หลังเข้าสู่ระบบ */
+export const homeOf = (r: Role) => (r === "admin" ? "/admin" : r === "advisor" ? "/queue/desk" : r === "caller" ? "/queue/call" : r === "prize" ? "/prize" : "/scan");
 const COOKIE = "oh_session";
 const MAX_AGE = 60 * 60 * 14; // 14 ชั่วโมง ครอบคลุมทั้งวันงาน
 
@@ -25,9 +28,9 @@ const sha = (v: string) => createHash("sha256").update(v).digest("hex");
  * และยังรับ PIN จาก env (ADMIN_PIN/STAFF_PIN/CALLER_PIN/ADVISOR_PIN) เป็นทางสำรอง เพื่อแอดมินไม่ถูกล็อกออก
  */
 export async function checkPin(pin: string): Promise<Role | null> {
-  const roles: Role[] = ["admin", "staff", "caller", "advisor"];
+  const roles: Role[] = ["admin", "staff", "caller", "advisor", "prize"];
   const env: Record<Role, string | undefined> = {
-    admin: process.env.ADMIN_PIN, staff: process.env.STAFF_PIN, caller: process.env.CALLER_PIN, advisor: process.env.ADVISOR_PIN,
+    admin: process.env.ADMIN_PIN, staff: process.env.STAFF_PIN, caller: process.env.CALLER_PIN, advisor: process.env.ADVISOR_PIN, prize: process.env.PRIZE_PIN,
   };
   let stored: Partial<Record<Role, string>> = {};
   try {
@@ -67,13 +70,13 @@ export async function getRole(): Promise<Role | null> {
   const a = Buffer.from(sign(`${role}.${exp}`)), b = Buffer.from(sig);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   if (Number(exp) < Date.now() / 1000) return null;
-  return role === "admin" || role === "staff" || role === "advisor" || role === "caller" ? role : null;
+  return role === "admin" || role === "staff" || role === "advisor" || role === "caller" || role === "prize" ? role : null;
 }
 
-/** staff หรือ admin ผ่านทั้งคู่ (advisor ไม่ผ่าน) */
+/** staff หรือ admin ผ่านทั้งคู่ (advisor/caller/prize ไม่ผ่าน) */
 export async function requireRole(min: "staff" | "admin"): Promise<Role | null> {
   const r = await getRole();
-  if (!r || r === "advisor" || r === "caller") return null;
+  if (!r || r === "advisor" || r === "caller" || r === "prize") return null;
   if (min === "admin" && r !== "admin") return null;
   return r;
 }

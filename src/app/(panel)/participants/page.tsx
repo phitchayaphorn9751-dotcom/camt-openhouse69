@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/admin/AdminShell";
 import ExportMenu from "@/components/admin/ExportMenu";
 import ParticipantsTable from "@/components/admin/ParticipantsTable";
-import { getRole } from "@/lib/auth";
+import { getRole, homeOf } from "@/lib/auth";
 import { PROVINCES } from "@/lib/provinces";
 import { listGroups } from "@/lib/groups";
 import { queryParticipants } from "@/lib/participants-query";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function ParticipantsPage({ searchParams }: { searchParams: Promise<{ group?: string }> }) {
   const role = await getRole();
   if (!role) redirect("/login?next=/participants");
-  if (role !== "admin") redirect(role === "advisor" ? "/queue/desk" : role === "caller" ? "/queue/call" : "/scan");
+  if (role !== "admin") redirect(homeOf(role));
   const sp = await searchParams;
   const [groups, initial] = await Promise.all([listGroups(), queryParticipants({ limit: 1000, wantSlots: true, group: sp.group ?? "" }).catch(() => undefined)]);
   return (

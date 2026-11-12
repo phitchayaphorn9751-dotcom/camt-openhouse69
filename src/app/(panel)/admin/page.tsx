@@ -16,6 +16,7 @@ export default async function AdminPage() {
   if (!role) redirect("/login?next=/admin");
   if (role === "advisor") redirect("/queue/desk");
   if (role === "caller") redirect("/queue/call");
+  if (role === "prize") redirect("/prize");
 
   const [stats, surveyDef, { data: surveyRows }, groups] = await Promise.all([
     getDashboardStats(),

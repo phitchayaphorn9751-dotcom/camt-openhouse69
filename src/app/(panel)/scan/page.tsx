@@ -12,6 +12,7 @@ export default async function ScanPage() {
   if (!role) redirect("/login?next=/scan");
   if (role === "advisor") redirect("/queue/desk");
   if (role === "caller") redirect("/queue/call");
+  if (role === "prize") redirect("/prize");
   const [initial, groups] = await Promise.all([todayHistory(20).catch(() => undefined), listGroups()]);
   return (
     <>
