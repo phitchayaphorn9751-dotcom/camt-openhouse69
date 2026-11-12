@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
-import { slotRoster } from "@/lib/slot-roster";
+import { checkinRoster } from "@/lib/slot-roster";
 
 export const dynamic = "force-dynamic";
 
 /**
- * สรุปรอบเวลาเยี่ยมชมสำหรับหน้าเช็คอิน (เฉพาะสตาฟ/แอดมิน) ?slot=
- * "day:YYYY-MM-DD" (ทั้งวัน) · "YYYY-MM-DD HH:mm" (รอบ) · "YYYY-MM-DD" (มีแต่วัน) · "none" (ไม่ระบุรอบ) · ว่าง = ทั้งหมด
+ * จำนวนคนเช็คอินต่อวันต่อช่วง เช้า/บ่าย (นับจากเวลาเช็คอินจริง) สำหรับหน้าเช็คอิน (เฉพาะสตาฟ/แอดมิน) ?slot=
+ * "day:YYYY-MM-DD" (ทั้งวัน) · "YYYY-MM-DD|เช้า" / "YYYY-MM-DD|บ่าย" · ว่าง = ทั้งหมด
  */
 export async function GET(req: Request) {
   if (!(await requireRole("staff"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
-    return NextResponse.json(await slotRoster(new URL(req.url).searchParams.get("slot") ?? ""), { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(await checkinRoster(new URL(req.url).searchParams.get("slot") ?? ""), { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "query failed" }, { status: 500 });
   }

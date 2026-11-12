@@ -1,39 +1,40 @@
 import { db } from "@/lib/db";
-import { SLOT_OPTIONS, bucketLabel, slotBucket, slotKey } from "@/lib/slot";
+import { dayPeriod } from "@/lib/slot";
 
-type Row = { id: string; code: string; name: string; school: string | null; source: string; extra: { slot?: string; slotKey?: string } | null };
+type Row = { checked_in_at: string; participants: { code: string; name: string; school: string | null; source: string } | { code: string; name: string; school: string | null; source: string }[] | null };
 
-/** สรุปรอบเวลาเยี่ยมชม: จำนวนลงทะเบียน/เช็คอินแล้วต่อรอบ (รวมต่อวันด้วย) และรายชื่อของรอบที่เลือก */
-export async function slotRoster(want: string) {
-  const sb = db();
-  const [pRes, cRes] = await Promise.all([
-    sb.from("participants").select("id, code, name, school, source, extra").limit(20000),
-    sb.from("checkins").select("participant_id, checked_in_at").limit(20000),
-  ]);
-  if (pRes.error || cRes.error) throw new Error("query failed");
-  const at = new Map((cRes.data ?? []).map((c) => [c.participant_id as string, c.checked_in_at as string]));
-  const rows = ((pRes.data ?? []) as unknown as Row[]).map((p) => ({ ...p, bucket: slotBucket(p.extra?.slot, p.extra?.slotKey), at: at.get(p.id) ?? null }));
+const dateBkk = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date(iso));
+const ABBR = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+export const dayText = (d: string) => { const [, m, da] = d.split("-").map(Number); return `${da} ${ABBR[m - 1]}`; };
+const EVENT_DAYS = ["2026-11-12", "2026-11-13"];
 
-  const count = new Map<string, { registered: number; checkedIn: number }>();
-  const bump = (k: string, inn: boolean) => { const c = count.get(k) ?? { registered: 0, checkedIn: 0 }; c.registered++; if (inn) c.checkedIn++; count.set(k, c); };
-  for (const o of SLOT_OPTIONS) { const k = slotKey(o); if (k) count.set(k, { registered: 0, checkedIn: 0 }); } // แสดงรอบตามฟอร์มลงทะเบียนครบ แม้ยังไม่มีคน
-  for (const r of rows) { bump(r.bucket, !!r.at); if (r.bucket !== "none") bump(`day:${r.bucket.slice(0, 10)}`, !!r.at); }
+export type RosterSlot = { key: string; label: string; count: number; level: "all" | "day" | "period" };
 
-  const days = [...new Set([...count.keys()].filter((k) => k !== "none" && !k.startsWith("day:")).map((k) => k.slice(0, 10)))].sort();
-  const slots: { key: string; label: string; registered: number; checkedIn: number; level: "day" | "slot" | "none" }[] = [];
+/**
+ * นับคนเช็คอินต่อวันต่อช่วง (เช้า = ก่อน 12:00 · บ่าย = 12:00 เป็นต้นไป เวลาไทย) จากเวลาเช็คอินจริง
+ * want: "" = ทั้งหมด · "day:YYYY-MM-DD" = ทั้งวัน · "YYYY-MM-DD|เช้า" / "YYYY-MM-DD|บ่าย" = ช่วงนั้น
+ */
+export async function checkinRoster(want: string) {
+  const { data, error } = await db().from("checkins").select("checked_in_at, participants(code, name, school, source)").order("checked_in_at", { ascending: false }).limit(20000);
+  if (error) throw new Error("query failed");
+  const rows = ((data ?? []) as unknown as Row[]).map((r) => {
+    const p = Array.isArray(r.participants) ? r.participants[0] : r.participants;
+    return { at: r.checked_in_at, date: dateBkk(r.checked_in_at), period: dayPeriod(r.checked_in_at), p };
+  });
+  const days = [...new Set([...EVENT_DAYS, ...rows.map((r) => r.date)])].sort();
+  const n = (f: (r: (typeof rows)[number]) => boolean) => rows.filter(f).length;
+
+  const slots: RosterSlot[] = [{ key: "", label: "ทุกวัน", count: rows.length, level: "all" }];
   for (const d of days) {
-    const all = count.get(`day:${d}`) ?? { registered: 0, checkedIn: 0 };
-    slots.push({ key: `day:${d}`, label: `${bucketLabel(d).replace(" (ไม่ระบุเวลา)", "")} · ทั้งวัน`, ...all, level: "day" });
-    for (const k of [...count.keys()].filter((x) => !x.startsWith("day:") && x !== "none" && x.slice(0, 10) === d).sort()) slots.push({ key: k, label: bucketLabel(k), ...count.get(k)!, level: "slot" });
+    slots.push({ key: `day:${d}`, label: `${dayText(d)} · ทั้งวัน`, count: n((r) => r.date === d), level: "day" });
+    for (const per of ["เช้า", "บ่าย"] as const) slots.push({ key: `${d}|${per}`, label: `${per === "เช้า" ? "เช้า (ก่อน 12:00 น.)" : "บ่าย (12:00 น. เป็นต้นไป)"}`, count: n((r) => r.date === d && r.period === per), level: "period" });
   }
-  const none = count.get("none");
-  if (none) slots.push({ key: "none", label: "ไม่ระบุรอบ", ...none, level: "none" });
-  const total = { registered: rows.length, checkedIn: rows.filter((r) => r.at).length };
 
-  const pick = want ? rows.filter((r) => (want.startsWith("day:") ? r.bucket !== "none" && r.bucket.slice(0, 10) === want.slice(4) : r.bucket === want)) : rows;
-  const people = pick
-    .map((r) => ({ id: r.id, code: r.code, name: r.name, school: r.school, source: r.source, slot: r.bucket === "none" ? null : bucketLabel(r.bucket), checkedInAt: r.at }))
-    .sort((a, b) => (a.checkedInAt ? 0 : 1) - (b.checkedInAt ? 0 : 1) || a.name.localeCompare(b.name, "th"))
-    .slice(0, 2000);
-  return { slots, total, people, shown: pick.length };
+  const [scopeDay] = want.startsWith("day:") ? [want.slice(4)] : want.includes("|") ? [want.split("|")[0]] : [""];
+  const inScope = rows.filter((r) => !scopeDay || r.date === scopeDay);
+  const summary = { total: inScope.length, morning: inScope.filter((r) => r.period === "เช้า").length, afternoon: inScope.filter((r) => r.period === "บ่าย").length, day: scopeDay ? dayText(scopeDay) : "ทุกวัน" };
+
+  const pick = rows.filter((r) => (want === "" ? true : want.startsWith("day:") ? r.date === want.slice(4) : `${r.date}|${r.period}` === want));
+  const people = pick.slice(0, 2000).map((r) => ({ key: `${r.at}-${r.p?.code}`, code: r.p?.code ?? "", name: r.p?.name ?? "—", school: r.p?.school ?? null, source: r.p?.source ?? "", at: r.at, date: dayText(r.date), period: r.period }));
+  return { slots, summary, people, shown: pick.length };
 }
