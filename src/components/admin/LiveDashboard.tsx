@@ -121,8 +121,14 @@ export default function LiveDashboard({ initial, refreshDigest }: { initial: Das
                     </div>
                     {!sel && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-emerald-500 transition-all duration-700" style={{ width: `${Math.max(ohPct, ohPct ? 3 : 0)}%` }} /></div>}
                     <p className="mt-1.5 text-[0.75rem] leading-snug text-muted">
-                      {sel ? `ลงทะเบียนมาวัน${dayLabel(sel).replace("วันที่ ", "ที่ ")} ${n(s.perDay?.regByDay?.[sel] ?? 0)} คน` : `ลงทะเบียนแยกวัน: ${(s.perDay?.days ?? []).filter((d) => (s.perDay?.regByDay?.[d] ?? 0) > 0).map((d) => `${dayLabel(d)} ${n(s.perDay.regByDay[d])}`).join(" · ") || "—"}${(s.perDay?.regUnknown ?? 0) > 0 ? ` · ไม่ระบุวัน ${n(s.perDay.regUnknown)}` : ""} คน`}
+                      {sel ? `ลงทะเบียนมาวัน${dayLabel(sel).replace("วันที่ ", "ที่ ")} ${n(s.perDay?.regByDay?.[sel] ?? 0)} คน` : `ลงทะเบียนแยกวัน: ${(s.perDay?.days ?? []).filter((d) => (s.perDay?.regByDay?.[d] ?? 0) > 0).map((d) => `${dayLabel(d)} ${n(s.perDay.regByDay[d])}`).join(" · ") || "—"}${(s.perDay?.regUnknown ?? 0) > 0 ? ` · ไม่ทราบวัน ${n(s.perDay.regUnknown)}` : ""} คน`}
                     </p>
+                    {(() => {
+                      const days = sel ? [sel] : (s.perDay?.days ?? []);
+                      const sum = (k: "form" | "checkin" | "group" | "assumed") => days.reduce((a, d) => a + (s.perDay?.regBasis?.[d]?.[k] ?? 0), 0);
+                      const parts = [[`ระบุไว้ในข้อมูล`, sum("form")], [`อนุมานจากวันที่เช็คอิน`, sum("checkin")], [`ตามวันแข่งขันของกลุ่ม`, sum("group")], [`คาดว่ามาวันถัดไป (ยังไม่เช็คอิน)`, sum("assumed")]].filter(([, v]) => (v as number) > 0);
+                      return parts.length ? <p className="mt-0.5 text-[0.6875rem] leading-snug text-muted">ที่มาของวันลงทะเบียน: {parts.map(([k, v]) => `${k} ${n(v as number)}`).join(" · ")}</p> : null;
+                    })()}
                     <p className="mt-1 text-[0.75rem] leading-snug text-muted">
                       ผู้เข้าร่วมทั่วไป {n(part("none", s.general.checkedIn))}{s.groups.map((g) => ` · ${g.label} ${n(part(g.id, g.checkedIn))}`).join("")}
                     </p>

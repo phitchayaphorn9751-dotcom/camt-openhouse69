@@ -1,13 +1,13 @@
 import { db } from "@/lib/db";
 import { getSurvey } from "@/lib/survey-server";
-import { groupDays, groupStats, groupedPeople, type DayCount, type GroupStat } from "@/lib/groups";
+import { groupDays, groupStats, groupedPeople, type DayCount, type GroupStat, type RegBasis } from "@/lib/groups";
 
 export type DashboardStats = {
   registered: number; walkin: number; checkedIn: number; surveyDone: number; rewardClaimed: number;
   surveyEnabled: boolean; at: string;
   groups: GroupStat[]; // ว่าง = ยังไม่มีกลุ่ม
   general: { members: number; checkedIn: number };
-  perDay: { days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }>; groupCk: Record<string, Record<string, number>>; totalByDay: Record<string, number>; regByDay: Record<string, number>; regUnknown: number }; // แยกวันต่อกลุ่ม (none = ผู้เข้าร่วมทั่วไป)
+  perDay: { days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }>; groupCk: Record<string, Record<string, number>>; totalByDay: Record<string, number>; regByDay: Record<string, number>; regBasis: Record<string, Record<RegBasis, number>>; regUnknown: number }; // แยกวันต่อกลุ่ม (none = ผู้เข้าร่วมทั่วไป)
 };
 
 const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
@@ -25,7 +25,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     getSurvey(),
     groupStats().catch(() => [] as GroupStat[]),
     groupedPeople().catch(() => ({ people: 0, checked: 0 })),
-    groupDays().catch(() => ({ days: [] as string[], groups: {}, groupCk: {}, totalByDay: {}, regByDay: {}, regUnknown: 0 })),
+    groupDays().catch(() => ({ days: [] as string[], groups: {}, groupCk: {}, totalByDay: {}, regByDay: {}, regBasis: {}, regUnknown: 0 })),
   ]);
   return {
     registered, walkin, checkedIn, surveyDone, rewardClaimed,

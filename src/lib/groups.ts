@@ -89,12 +89,17 @@ export async function groupedPeople(): Promise<{ people: number; checked: number
 }
 
 export type DayCount = { checkedIn: number; registered: number };
+export type RegBasis = "form" | "checkin" | "group" | "assumed";
+/** กลุ่มที่มีงานเฉพาะวันเดียว: จับจากชื่อกลุ่ม (Roblox แข่งวันที่ 13 พ.ย. เท่านั้น) */
+const GROUP_EVENT_DAY: { match: RegExp; day: string }[] = [{ match: /roblox/i, day: "2026-11-13" }];
+const LAST_EVENT_DAY = "2026-11-13";
 /**
  * จำนวนต่อกลุ่มแยกวัน: เช็คอิน = นับจากวันที่เช็คอินจริง (เวลาไทย) · ลงทะเบียน = วันที่ระบุตอนลงทะเบียน (ถ้ามี) ที่ไม่มีวัน = unknown
  * คีย์กลุ่ม "none" = ผู้เข้าร่วมทั่วไป (ไม่อยู่กลุ่มใด)
  */
-export async function groupDays(): Promise<{ days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }>; groupCk: Record<string, Record<string, number>>; totalByDay: Record<string, number>; regByDay: Record<string, number>; regUnknown: number }> {
+export async function groupDays(): Promise<{ days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }>; groupCk: Record<string, Record<string, number>>; totalByDay: Record<string, number>; regByDay: Record<string, number>; regBasis: Record<string, Record<RegBasis, number>>; regUnknown: number }> {
   const sb = db();
+  const labels = await listGroups();
   const [pg, ck, ps, gck] = await Promise.all([
     fetchAll(() => sb.from("participant_groups").select("participant_id, group_id").order("participant_id").order("group_id")),
     fetchAll(() => sb.from("checkins").select("participant_id, checked_in_at").order("checked_in_at", { ascending: true }).order("id")),
@@ -109,14 +114,24 @@ export async function groupDays(): Promise<{ days: string[]; groups: Record<stri
   const out: Record<string, { byDay: Record<string, DayCount>; unknown: number }> = {};
   const daySet = new Set<string>(["2026-11-12", "2026-11-13"]);
   const regByDay: Record<string, number> = {};
+  const regBasis: Record<string, Record<RegBasis, number>> = {};
   let regUnknown = 0;
+  const eventDay = new Map<string, string>(); // group id -> วันที่จัดงานของกลุ่ม
+  for (const gr of labels) { const m = GROUP_EVENT_DAY.find((x) => x.match.test(gr.label)); if (m) eventDay.set(gr.id, m.day); }
+  const todayBkk = bkk(new Date().toISOString());
   const cell = (gid: string, d: string) => ((out[gid] ??= { byDay: {}, unknown: 0 }).byDay[d] ??= { checkedIn: 0, registered: 0 });
   for (const p of (ps.data ?? []) as { id: string; extra: { slot?: string; slotKey?: string } | null }[]) {
     const gids = gOf.get(p.id) ?? ["none"];
     const b = slotBucket(p.extra?.slot, p.extra?.slotKey);
-    const regDay = b === "none" ? null : b.slice(0, 10);
     const ciDay = inDay.get(p.id) ?? null;
-    if (regDay) { daySet.add(regDay); regByDay[regDay] = (regByDay[regDay] ?? 0) + 1; } else regUnknown++; // นับคนไม่ซ้ำ (ไม่ซ้ำตามกลุ่ม)
+    // วันที่ลงทะเบียน: ที่ระบุในข้อมูล > วันที่เช็คอินจริง > วันงานของกลุ่ม (เช่น Roblox) > คาดว่าเป็นวันถัดไป (ยังไม่ถึงวันสุดท้ายและยังไม่เช็คอิน)
+    let regDay: string | null = null;
+    let basis: RegBasis = "form";
+    if (b !== "none") regDay = b.slice(0, 10);
+    else if (ciDay) { regDay = ciDay; basis = "checkin"; }
+    else if (gids.some((x) => eventDay.has(x))) { regDay = eventDay.get(gids.find((x) => eventDay.has(x))!)!; basis = "group"; }
+    else if (todayBkk < LAST_EVENT_DAY) { regDay = LAST_EVENT_DAY; basis = "assumed"; }
+    if (regDay) { daySet.add(regDay); regByDay[regDay] = (regByDay[regDay] ?? 0) + 1; ((regBasis[regDay] ??= { form: 0, checkin: 0, group: 0, assumed: 0 })[basis])++; } else regUnknown++; // นับคนไม่ซ้ำ
     for (const gid of gids) {
       (out[gid] ??= { byDay: {}, unknown: 0 });
       if (regDay) { daySet.add(regDay); cell(gid, regDay).registered++; } else out[gid].unknown++;
@@ -128,5 +143,5 @@ export async function groupDays(): Promise<{ days: string[]; groups: Record<stri
   const totalByDay: Record<string, number> = {};
   for (const d of inDay.values()) { daySet.add(d); totalByDay[d] = (totalByDay[d] ?? 0) + 1; } // เช็คอินงาน Open House ต่อวัน (นับคนไม่ซ้ำ)
   for (const r of gck) { const d = bkk(r.checked_in_at); daySet.add(d); (groupCk[r.group_id] ??= {})[d] = ((groupCk[r.group_id] ??= {})[d] ?? 0) + 1; }
-  return { days: [...daySet].sort(), groups: out, groupCk, totalByDay, regByDay, regUnknown };
+  return { days: [...daySet].sort(), groups: out, groupCk, totalByDay, regByDay, regBasis, regUnknown };
 }
