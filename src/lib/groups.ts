@@ -124,12 +124,12 @@ export async function groupDays(): Promise<{ days: string[]; groups: Record<stri
     const gids = gOf.get(p.id) ?? ["none"];
     const b = slotBucket(p.extra?.slot, p.extra?.slotKey);
     const ciDay = inDay.get(p.id) ?? null;
-    // วันที่ลงทะเบียน: ที่ระบุในข้อมูล > วันที่เช็คอินจริง > วันงานของกลุ่ม (เช่น Roblox) > คาดว่าเป็นวันถัดไป (ยังไม่ถึงวันสุดท้ายและยังไม่เช็คอิน)
+    // วันที่ลงทะเบียน: ที่ระบุในข้อมูล > วันงานของกลุ่ม (เช่น Roblox = 13) > วันที่เช็คอินจริง > คาดว่าเป็นวันถัดไป (ยังไม่ถึงวันสุดท้ายและยังไม่เช็คอิน)
     let regDay: string | null = null;
     let basis: RegBasis = "form";
     if (b !== "none") regDay = b.slice(0, 10);
+    else if (gids.some((x) => eventDay.has(x))) { regDay = eventDay.get(gids.find((x) => eventDay.has(x))!)!; basis = "group"; } // กลุ่มที่มีงานวันเดียว (Roblox = 13) ใช้วันของกลุ่มก่อนวันที่เช็คอิน
     else if (ciDay) { regDay = ciDay; basis = "checkin"; }
-    else if (gids.some((x) => eventDay.has(x))) { regDay = eventDay.get(gids.find((x) => eventDay.has(x))!)!; basis = "group"; }
     else if (todayBkk < LAST_EVENT_DAY) { regDay = LAST_EVENT_DAY; basis = "assumed"; }
     if (regDay) { daySet.add(regDay); regByDay[regDay] = (regByDay[regDay] ?? 0) + 1; ((regBasis[regDay] ??= { form: 0, checkin: 0, group: 0, assumed: 0 })[basis])++; } else regUnknown++; // นับคนไม่ซ้ำ
     for (const gid of gids) {
