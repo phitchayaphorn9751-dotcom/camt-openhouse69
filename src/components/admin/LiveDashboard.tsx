@@ -121,6 +121,9 @@ export default function LiveDashboard({ initial, refreshDigest }: { initial: Das
                     </div>
                     {!sel && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-emerald-500 transition-all duration-700" style={{ width: `${Math.max(ohPct, ohPct ? 3 : 0)}%` }} /></div>}
                     <p className="mt-1.5 text-[0.75rem] leading-snug text-muted">
+                      {sel ? `ลงทะเบียนมาวัน${dayLabel(sel).replace("วันที่ ", "ที่ ")} ${n(s.perDay?.regByDay?.[sel] ?? 0)} คน` : `ลงทะเบียนแยกวัน: ${(s.perDay?.days ?? []).filter((d) => (s.perDay?.regByDay?.[d] ?? 0) > 0).map((d) => `${dayLabel(d)} ${n(s.perDay.regByDay[d])}`).join(" · ") || "—"}${(s.perDay?.regUnknown ?? 0) > 0 ? ` · ไม่ระบุวัน ${n(s.perDay.regUnknown)}` : ""} คน`}
+                    </p>
+                    <p className="mt-1 text-[0.75rem] leading-snug text-muted">
                       ผู้เข้าร่วมทั่วไป {n(part("none", s.general.checkedIn))}{s.groups.map((g) => ` · ${g.label} ${n(part(g.id, g.checkedIn))}`).join("")}
                     </p>
                   </a>

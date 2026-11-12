@@ -7,7 +7,7 @@ export type DashboardStats = {
   surveyEnabled: boolean; at: string;
   groups: GroupStat[]; // ว่าง = ยังไม่มีกลุ่ม
   general: { members: number; checkedIn: number };
-  perDay: { days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }>; groupCk: Record<string, Record<string, number>>; totalByDay: Record<string, number> }; // แยกวันต่อกลุ่ม (none = ผู้เข้าร่วมทั่วไป)
+  perDay: { days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }>; groupCk: Record<string, Record<string, number>>; totalByDay: Record<string, number>; regByDay: Record<string, number>; regUnknown: number }; // แยกวันต่อกลุ่ม (none = ผู้เข้าร่วมทั่วไป)
 };
 
 const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
@@ -25,7 +25,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     getSurvey(),
     groupStats().catch(() => [] as GroupStat[]),
     groupedPeople().catch(() => ({ people: 0, checked: 0 })),
-    groupDays().catch(() => ({ days: [] as string[], groups: {}, groupCk: {}, totalByDay: {} })),
+    groupDays().catch(() => ({ days: [] as string[], groups: {}, groupCk: {}, totalByDay: {}, regByDay: {}, regUnknown: 0 })),
   ]);
   return {
     registered, walkin, checkedIn, surveyDone, rewardClaimed,
