@@ -63,6 +63,12 @@ export default function QueueTopCard({ queue, onChange }: { queue: MyQueue; onCh
           </div>
         </div>
         <p className="relative mt-3 rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-[0.8125rem] leading-snug text-white">{msg}</p>
+        {t.status === "waiting" && t.eta && (
+          <div className="relative mt-2 rounded-xl border border-amber-200/60 bg-amber-300/20 px-3 py-2 text-white">
+            <p className="text-[0.9375rem] font-extrabold leading-snug">⏱ {tr("รอประมาณ")} {t.eta.low > 0 ? `${t.eta.low}–${t.eta.high}` : tr("ไม่เกิน {n}", { n: t.eta.high })} {tr("นาที")}</p>
+            <p className="mt-0.5 text-[0.6875rem] leading-snug text-sky-100">{tr("เป็นเวลาโดยประมาณเท่านั้น อาจเร็วหรือช้ากว่านี้ตามหน้างาน")}</p>
+          </div>
+        )}
         {skipped && <button type="button" disabled={busy} onClick={() => patch("requeue", tr("คืนเข้าคิวแล้ว"))} className="relative mt-3 w-full rounded-xl bg-gradient-to-r from-white to-sky-100 py-2.5 text-[0.9375rem] font-black text-blue-700 disabled:opacity-60">{tr("คืนเข้าคิว")} {t.code}</button>}
       </div>
       <div className="flex items-center justify-between gap-3 px-2 pt-1.5 text-[0.75rem] text-muted">

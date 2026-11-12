@@ -253,10 +253,44 @@ export async function getBoard(device?: string): Promise<Board> {
   return { at: new Date().toISOString(), open, day, desks, points, closed, tickets: tickets.filter((t) => t.status !== "done" || (t.finished_at ?? "") > new Date(Date.now() - 3600_000).toISOString()), waiting, doneCount };
 }
 
+/** สถิติไว้ประมาณเวลารอ: เวลาปรึกษาเฉลี่ยของวันนี้แยกสาขา + จำนวนโต๊ะที่เปิดและมีรุ่นพี่ประจำเครื่อง (แคช 15 วินาที) */
+export const DEFAULT_CONSULT_MIN = 10;
+const etaStats = () => cached(`queue:eta:${eventDate()}`, 15_000, async () => {
+  const sb = db();
+  const [doneRes, deskRes] = await Promise.all([
+    sb.from("queue_tickets").select("branch, started_at, finished_at").eq("event_date", eventDate()).eq("status", "done").not("started_at", "is", null).not("finished_at", "is", null).limit(5000),
+    sb.from("queue_desks").select("branch, enabled, claimed_by"),
+  ]);
+  const sum: Record<string, { n: number; min: number }> = {};
+  for (const r of (doneRes.data ?? []) as { branch: string; started_at: string; finished_at: string }[]) {
+    const m = (Date.parse(r.finished_at) - Date.parse(r.started_at)) / 60000;
+    if (!(m >= 0.5 && m <= 60)) continue; // ตัดค่าผิดปกติ (กดเริ่ม/จบพลาด)
+    (sum[r.branch] ??= { n: 0, min: 0 }).n++; sum[r.branch].min += m;
+  }
+  const desks: Record<string, number> = {};
+  for (const d of (deskRes.data ?? []) as { branch: string; enabled: boolean; claimed_by: string | null }[]) if (d.enabled && d.claimed_by) desks[d.branch] = (desks[d.branch] ?? 0) + 1;
+  return { sum, desks };
+});
+
+/**
+ * ประมาณเวลารอของน้อง (นาที เป็นช่วง): (คิวก่อนหน้า + 1) × เวลาปรึกษาเฉลี่ย ÷ จำนวนโต๊ะที่เปิดอยู่
+ * เวลาเฉลี่ยใช้ค่าจริงของวันนี้ ถ้ามีคิวที่จบแล้วน้อยกว่า 3 คิวใช้ค่าเริ่มต้น 10 นาที · ไม่มีโต๊ะที่มีรุ่นพี่ประจำ = ไม่ประมาณ
+ */
+export function estimateWait(ahead: number, branch: string, s: { sum: Record<string, { n: number; min: number }>; desks: Record<string, number> }): { low: number; high: number } | null {
+  const desks = s.desks[branch] ?? 0;
+  if (desks <= 0) return null;
+  const st = s.sum[branch];
+  const avg = st && st.n >= 3 ? Math.min(Math.max(st.min / st.n, 3), 30) : DEFAULT_CONSULT_MIN;
+  const est = ((ahead + 1) * avg) / desks;
+  const high = Math.max(5, Math.ceil((est * 1.4) / 5) * 5);
+  const low = Math.floor((est * 0.7) / 5) * 5;
+  return { low: Math.min(low, high - 5), high };
+}
+
 /** ข้อมูลคิวของผู้เข้าร่วมคนหนึ่งสำหรับหน้า /my */
 export type MyQueue = {
   enabled: boolean;
-  ticket: { id: string; code: string; branch: string; status: QStatus; deskNum: number | null; ahead: number } | null;
+  ticket: { id: string; code: string; branch: string; status: QStatus; deskNum: number | null; ahead: number; eta: { low: number; high: number } | null } | null;
   waiting: Record<string, number>;
   closed: string[];
 };
@@ -277,5 +311,6 @@ export async function getMyQueue(participantId: string): Promise<MyQueue> {
   let deskNum: number | null = null;
   if (t.desk_key) { const m = t.desk_key.match(/-(\d+)$/); deskNum = m ? Number(m[1]) : null; }
   const ahead = t.status === "waiting" ? waits.filter((w) => w.branch === t.branch && w.queued_at < t.queued_at).length : 0;
-  return { enabled: open, ticket: { id: t.id, code: ticketCode(t.branch, t.num), branch: t.branch, status: t.status, deskNum, ahead }, waiting, closed };
+  const eta = t.status === "waiting" ? estimateWait(ahead, t.branch, await etaStats()) : null;
+  return { enabled: open, ticket: { id: t.id, code: ticketCode(t.branch, t.num), branch: t.branch, status: t.status, deskNum, ahead, eta }, waiting, closed };
 }
