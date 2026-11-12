@@ -39,8 +39,11 @@ function dateLabel(x: string) {
 function summaries(tickets: ReportTicket[]) {
   const done = tickets.filter((t) => t.status === "done"), skipped = tickets.filter((t) => t.status === "skipped");
   const open = tickets.filter((t) => !["done", "skipped", "cancelled"].includes(t.status));
+  // ยกเลิก: ก่อนถูกเรียก = น้องกดยกเลิกเองตอนรอ · หลังถูกเรียกแล้ว = เจ้าหน้าที่ยกเลิกเพราะน้องไม่ไปที่โต๊ะ
+  const cancelled = tickets.filter((t) => t.status === "cancelled");
+  const voided = cancelled.filter((t) => !!t.called_at).length;
   const valid = done.map(actualSeconds).filter((x): x is number => x !== null), total = valid.reduce((a, b) => a + b, 0);
-  return { count: tickets.length, done: done.length, skipped: skipped.length, open: open.length, total, avg: valid.length ? total / valid.length : null, overTen: valid.filter((x) => x > 600).length };
+  return { count: tickets.length, done: done.length, skipped: skipped.length, open: open.length, cancelled: cancelled.length, selfCancelled: cancelled.length - voided, voided, total, avg: valid.length ? total / valid.length : null, overTen: valid.filter((x) => x > 600).length };
 }
 function safeCSVCell(value: unknown) {
   let s = String(value ?? "");
@@ -97,8 +100,8 @@ export default function ReportView({ board }: { board: Board }) {
 
   function exportReport(type: "days" | "desks" | "detail") {
     if (type === "days") {
-      const head = ["วันที่", "จำนวนบัตรคิวที่ออก", "ให้คำปรึกษาเสร็จ (คิว)", "ไม่มารับคิว (คิว)", "คิวค้าง", "เวลาปรึกษารวม (นาที)", "เฉลี่ยต่อคิว (นาที)", "คิวที่เกิน 10 นาที"];
-      const data = days.filter((x) => filter === "all" || x === day).map((d) => { const x = summaries(forDate(d)); return [d, x.count, x.done, x.skipped, x.open, msMinutes(x.total), msMinutes(x.avg), x.overTen]; });
+      const head = ["วันที่", "จำนวนบัตรคิวที่ออก", "ให้คำปรึกษาเสร็จ (คิว)", "ยกเลิก (คิว)", "ไม่มารับคิว (คิว)", "คิวค้าง", "เวลาปรึกษารวม (นาที)", "เฉลี่ยต่อคิว (นาที)", "คิวที่เกิน 10 นาที"];
+      const data = days.filter((x) => filter === "all" || x === day).map((d) => { const x = summaries(forDate(d)); return [d, x.count, x.done, x.cancelled, x.skipped, x.open, msMinutes(x.total), msMinutes(x.avg), x.overTen]; });
       return downloadCSV(`portfolio-clinic_daily_${scope}.csv`, [head, ...data]);
     }
     if (type === "desks") {
@@ -143,16 +146,31 @@ export default function ReportView({ board }: { board: Board }) {
         <div className="card pad"><small className="helper">เวลาปรึกษารวม</small><div className="report-value">{fmtDuration(sum.total)}</div><small className="helper">รวมเวลาของทุกโต๊ะ</small></div>
       </div>
       <section className="card pad" style={{ marginTop: 14 }}>
+        <h2 className="section-title">คิวที่น้องจองมา เกิดอะไรขึ้นบ้าง</h2>
+        <p className="sub">ออกบัตรคิว <b>{sum.count}</b> = ปรึกษาจริง <b>{sum.done}</b> + ยกเลิก <b>{sum.cancelled}</b> + ไม่มารับคิว (ข้าม) <b>{sum.skipped}</b> + ยังอยู่ในระบบ <b>{sum.open}</b></p>
+        <div className="report-grid">
+          <div className="card pad"><small className="helper">ปรึกษาจริง</small><div className="report-value" style={{ color: "var(--good)" }}>{sum.done}</div><small className="helper">{sum.count ? Math.round((sum.done / sum.count) * 100) : 0}% ของบัตรคิวที่ออก</small></div>
+          <div className="card pad"><small className="helper">ยกเลิก</small><div className="report-value" style={{ color: "#b91c1c" }}>{sum.cancelled}</div><small className="helper">น้องยกเลิกเองตอนรอ {sum.selfCancelled} · เจ้าหน้าที่ยกเลิกหลังเรียก {sum.voided}</small></div>
+          <div className="card pad"><small className="helper">ไม่มารับคิว (ข้าม)</small><div className="report-value" style={{ color: "#b45309" }}>{sum.skipped}</div><small className="helper">เรียกแล้วไม่มา · ยังคืนเข้าคิวได้</small></div>
+          <div className="card pad"><small className="helper">ยังอยู่ในระบบ</small><div className="report-value">{sum.open}</div><small className="helper">รอ / เรียกอยู่ / กำลังปรึกษา</small></div>
+        </div>
+        <div className="demo-note" style={{ marginTop: 10 }}>
+          <b>ยกเลิก ต่างจาก ไม่มารับคิว อย่างไร</b><br />
+          • <b>ยกเลิก</b> = คิวถูกปิดแบบจบเลย ไม่กลับมาเรียกอีก เกิดได้ 2 แบบ: (1) น้องกด “ยกเลิกคิว” เองระหว่างรอ (2) เจ้าหน้าที่เรียกคิวกด “ยกเลิกคิว” หลังเรียกแล้วน้องไม่ไปที่โต๊ะ — ถ้ายังอยากปรึกษาต้องสแกน QR รับคิวใหม่ (เลขคิวใหม่ ไปต่อท้ายแถว)<br />
+          • <b>ไม่มารับคิว (ข้าม)</b> = เรียกแล้วน้องไม่มาที่โต๊ะ เจ้าหน้าที่กด “ข้าม” คิวยังไม่ถูกปิด เก็บไว้ในรายการข้ามคิว และน้องหรือเจ้าหน้าที่กด “คืนเข้าคิว” เพื่อกลับมาต่อท้ายแถวได้ จึงนับแยกไว้ ไม่นับเป็นยกเลิก
+        </div>
+      </section>
+      <section className="card pad" style={{ marginTop: 14 }}>
         <div className="row between"><h2 className="section-title">จำนวนคิวแยกตามสาขา</h2><span className="helper">ครบ 5 สาขา</span></div>
         <div className="report-breakdown">{byBranch.map((b) => (
-          <div key={b.id} className={`report-branch b-${b.id}`}><strong><span className="branch-dot" />{b.id}</strong><div className="count">{b.data.count}</div><small>ให้คำปรึกษาแล้ว {b.data.done} คิว</small></div>
+          <div key={b.id} className={`report-branch b-${b.id}`}><strong><span className="branch-dot" />{b.id}</strong><div className="count">{b.data.count}</div><small>ให้คำปรึกษาแล้ว {b.data.done} คิว</small><small style={{ display: "block", marginTop: 2 }}>ยกเลิก {b.data.cancelled} · ข้าม {b.data.skipped}</small></div>
         ))}</div>
       </section>
       <section className="card pad" style={{ marginTop: 14 }}>
         <h2 className="section-title">รายงานแยกรายวัน</h2><p className="sub">วันที่ยังไม่มีคิวจะแสดงค่า 0</p>
         <div className="table-wrap"><table className="table report-table">
-          <thead><tr><th>วันที่</th><th>ออกคิว</th><th>ปรึกษาเสร็จ</th><th>ไม่มารับคิว</th><th>คิวค้าง</th><th>เวลารวม</th><th>เฉลี่ยต่อคิว</th></tr></thead>
-          <tbody>{days.map((d) => { const r = summaries(forDate(d)); return <tr key={d}><td>{dateLabel(d)}</td><td>{r.count}</td><td>{r.done}</td><td>{r.skipped}</td><td>{r.open}</td><td>{fmtDuration(r.total)}</td><td>{fmtDuration(r.avg)}</td></tr>; })}</tbody>
+          <thead><tr><th>วันที่</th><th>ออกคิว</th><th>ปรึกษาเสร็จ</th><th>ยกเลิก</th><th>ไม่มารับคิว</th><th>คิวค้าง</th><th>เวลารวม</th><th>เฉลี่ยต่อคิว</th></tr></thead>
+          <tbody>{days.map((d) => { const r = summaries(forDate(d)); return <tr key={d}><td>{dateLabel(d)}</td><td>{r.count}</td><td>{r.done}</td><td>{r.cancelled}</td><td>{r.skipped}</td><td>{r.open}</td><td>{fmtDuration(r.total)}</td><td>{fmtDuration(r.avg)}</td></tr>; })}</tbody>
         </table></div>
       </section>
       <section className="card pad" style={{ marginTop: 14 }}>
