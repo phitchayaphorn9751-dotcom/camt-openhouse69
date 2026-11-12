@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { todayHistory } from "@/lib/checkin-history";
 import { codeCandidates, verifyPayload } from "@/lib/code";
 import { groupsByParticipant } from "@/lib/groups";
+import { groupHistory, insertGroupCheckin } from "@/lib/group-checkin";
 
 type GroupTag = { label: string; color: string };
 type Result =
@@ -50,6 +51,13 @@ export async function POST(req: Request) {
   const groups = gs.map((g) => ({ label: g.label, color: g.color }));
   if (scope && !gs.some((g) => g.id === scope)) return NextResponse.json<Result>({ status: "wronggroup", name: p.name, code: p.code, school: p.school, groups });
   const info = { name: p.name, code: p.code, school: p.school, source: p.source, slot: x.slot ?? null, slotKey: x.slotKey ?? null, groups };
+  // จุดเช็คอินของกลุ่ม: บันทึกเป็นเช็คอิน "งานของกลุ่มนั้น" แยกจากเช็คอินงาน Open House (ไม่กระทบสถานะเช็คอินเดิม)
+  if (scope) {
+    const g = await insertGroupCheckin(p.id, scope, station, role, method);
+    if (g.status === "missing") return NextResponse.json({ error: "ยังไม่ได้สร้างตารางเช็คอินแยกกลุ่ม (รันไฟล์ SQL 0009_group_checkins.sql ใน Supabase ก่อน)" }, { status: 503 });
+    if (g.status === "error") return NextResponse.json({ error: "บันทึกไม่สำเร็จ" }, { status: 500 });
+    return NextResponse.json<Result>({ status: g.status, ...info, at: g.at });
+  }
   const { data: ins, error } = early ?? (await insertFor(p.id));
 
   if (!error) return NextResponse.json<Result>({ status: "ok", ...info, at: ins.checked_in_at });
@@ -75,7 +83,10 @@ export async function DELETE(req: Request) {
 export async function GET(req: Request) {
   if (!(await requireRole("staff"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
-    return NextResponse.json(await todayHistory(Number(new URL(req.url).searchParams.get("limit") ?? 20)));
+    const sp = new URL(req.url).searchParams;
+    const scope = sp.get("scope") ?? "";
+    const limit = Number(sp.get("limit") ?? 20);
+    return NextResponse.json(/^[0-9a-f-]{36}$/i.test(scope) ? await groupHistory(scope, limit) : await todayHistory(limit));
   } catch {
     return NextResponse.json({ error: "query failed" }, { status: 500 });
   }

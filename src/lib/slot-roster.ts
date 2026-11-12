@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { fetchAll } from "@/lib/fetch-all";
+import { tableMissing } from "@/lib/group-checkin";
 import { dayPeriod } from "@/lib/slot";
 
 type Row = { checked_in_at: string; participants: { code: string; name: string; school: string | null; source: string } | { code: string; name: string; school: string | null; source: string }[] | null };
@@ -15,9 +16,12 @@ export type RosterSlot = { key: string; label: string; count: number; level: "al
  * นับคนเช็คอินต่อวันต่อช่วง (เช้า = ก่อน 12:00 · บ่าย = 12:00 เป็นต้นไป เวลาไทย) จากเวลาเช็คอินจริง
  * want: "" = ทั้งหมด · "day:YYYY-MM-DD" = ทั้งวัน · "YYYY-MM-DD|เช้า" / "YYYY-MM-DD|บ่าย" = ช่วงนั้น
  */
-export async function checkinRoster(want: string) {
-  const { data, error } = await fetchAll(() => db().from("checkins").select("checked_in_at, participants(code, name, school, source)").order("checked_in_at", { ascending: false }).order("id"));
-  if (error) throw new Error("query failed");
+export async function checkinRoster(want: string, scope = "") {
+  const { data, error } = await fetchAll(() => {
+    const q = db().from(scope ? "group_checkins" : "checkins").select("checked_in_at, participants(code, name, school, source)");
+    return (scope ? q.eq("group_id", scope) : q).order("checked_in_at", { ascending: false }).order("id");
+  });
+  if (error && !(scope && tableMissing(error))) throw new Error("query failed");
   const rows = ((data ?? []) as unknown as Row[]).map((r) => {
     const p = Array.isArray(r.participants) ? r.participants[0] : r.participants;
     return { at: r.checked_in_at, date: dateBkk(r.checked_in_at), period: dayPeriod(r.checked_in_at), p };

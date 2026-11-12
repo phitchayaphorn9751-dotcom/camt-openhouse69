@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   if (!(await requireRole("staff"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
-    return NextResponse.json(await checkinRoster(new URL(req.url).searchParams.get("slot") ?? ""), { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(await checkinRoster(new URL(req.url).searchParams.get("slot") ?? "", (() => { const g = new URL(req.url).searchParams.get("scope") ?? ""; return /^[0-9a-f-]{36}$/i.test(g) ? g : ""; })()), { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "query failed" }, { status: 500 });
   }

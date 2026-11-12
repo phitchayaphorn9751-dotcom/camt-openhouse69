@@ -122,6 +122,11 @@ export default function LiveDashboard({ initial, refreshDigest }: { initial: Das
                         ? <span className="text-[0.8125rem] text-muted">คน เช็คอิน{dayLabel(sel)}{c.registered > 0 ? ` · ลงทะเบียนวันนั้น ${n(c.registered)}` : ""}</span>
                         : <span className="text-[0.8125rem] text-muted">/ {n(g.members)} คน เข้างานแล้ว ({p}%)</span>}
                     </div>
+                    {g.id !== "none" && (() => {
+                      const ck = s.perDay?.groupCk?.[g.id] ?? {};
+                      const nGroup = sel ? (ck[sel] ?? 0) : Object.values(ck).reduce((a, b) => a + b, 0);
+                      return <p className="mt-1.5 text-[0.75rem] font-semibold text-ink">เช็คอินงานกลุ่ม {n(nGroup)} / {n(g.members)} คน <span className="font-normal text-muted">(แยกจากเช็คอินงาน Open House)</span></p>;
+                    })()}
                     {!c && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(p, p ? 3 : 0)}%`, background: g.color }} /></div>}
                     {c && <p className="mt-1.5 text-[0.75rem] text-muted">ทั้งกลุ่มลงทะเบียน {n(g.members)} คน · เช็คอินรวม {n(g.checkedIn)} คน</p>}
                   </a>

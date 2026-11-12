@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { fetchAll } from "@/lib/fetch-all";
+import { allGroupCheckins } from "@/lib/group-checkin";
 import { slotBucket } from "@/lib/slot";
 
 export type Group = { id: string; label: string; color: string; sort: number };
@@ -92,12 +93,13 @@ export type DayCount = { checkedIn: number; registered: number };
  * จำนวนต่อกลุ่มแยกวัน: เช็คอิน = นับจากวันที่เช็คอินจริง (เวลาไทย) · ลงทะเบียน = วันที่ระบุตอนลงทะเบียน (ถ้ามี) ที่ไม่มีวัน = unknown
  * คีย์กลุ่ม "none" = ผู้เข้าร่วมทั่วไป (ไม่อยู่กลุ่มใด)
  */
-export async function groupDays(): Promise<{ days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }> }> {
+export async function groupDays(): Promise<{ days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }>; groupCk: Record<string, Record<string, number>> }> {
   const sb = db();
-  const [pg, ck, ps] = await Promise.all([
+  const [pg, ck, ps, gck] = await Promise.all([
     fetchAll(() => sb.from("participant_groups").select("participant_id, group_id").order("participant_id").order("group_id")),
     fetchAll(() => sb.from("checkins").select("participant_id, checked_in_at").order("checked_in_at", { ascending: true }).order("id")),
     fetchAll(() => sb.from("participants").select("id, extra").order("id")),
+    allGroupCheckins(),
   ]);
   const bkk = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date(iso));
   const gOf = new Map<string, string[]>();
@@ -118,5 +120,8 @@ export async function groupDays(): Promise<{ days: string[]; groups: Record<stri
       if (ciDay) { daySet.add(ciDay); cell(gid, ciDay).checkedIn++; }
     }
   }
-  return { days: [...daySet].sort(), groups: out };
+  // เช็คอินงานของกลุ่ม (ตาราง group_checkins) แยกวัน: กลุ่ม → วัน → จำนวนคน
+  const groupCk: Record<string, Record<string, number>> = {};
+  for (const r of gck) { const d = bkk(r.checked_in_at); daySet.add(d); (groupCk[r.group_id] ??= {})[d] = ((groupCk[r.group_id] ??= {})[d] ?? 0) + 1; }
+  return { days: [...daySet].sort(), groups: out, groupCk };
 }

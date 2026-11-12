@@ -59,14 +59,19 @@ export default function CheckInStation({ initial, groups = [] }: { initial?: { r
     // eslint-disable-next-line react-hooks/set-state-in-effect
     try { const v = localStorage.getItem("oh_scan_scope") ?? ""; if (v && groups.some((g) => g.id === v)) { setScope(v); scopeRef.current = v; } } catch {}
   }, [groups]);
-  function pickScope(v: string) { setScope(v); scopeRef.current = v; try { localStorage.setItem("oh_scan_scope", v); } catch {} }
+  function pickScope(v: string) {
+    setScope(v); scopeRef.current = v;
+    try { localStorage.setItem("oh_scan_scope", v); } catch {}
+    setSlotSel(""); setSlotRows(null); setFound([]); setDoneFor("");
+    void loadHist();
+  }
   const busy = useRef(false);
   const scannerRef = useRef<{ stop: () => Promise<void>; clear: () => void } | null>(null);
   const codeInput = useRef<HTMLInputElement>(null);
 
   const loadHist = useCallback(async () => {
     try {
-      const r = await fetch("/api/checkin?limit=20");
+      const r = await fetch(`/api/checkin?limit=20${scopeRef.current ? `&scope=${scopeRef.current}` : ""}`);
       if (r.status === 401) { router.replace("/login?next=/scan"); return; }
       const j = await r.json();
       setHist(j.rows ?? []); setTotal(j.total ?? 0); setSplit({ morning: j.morning ?? 0, afternoon: j.afternoon ?? 0 });
@@ -81,20 +86,20 @@ export default function CheckInStation({ initial, groups = [] }: { initial?: { r
 
   // เลือกดูตามวัน/ช่วงเช้า-บ่าย: ตัวเลือกมาจากข้อมูลเช็คอินจริง (ช่วงที่ยังไม่มีคนเช็คอินจะไม่ขึ้น)
   const [slotSel, setSlotSel] = useState("");
-  const slotSelRef = useRef("");
   const [slotOpts, setSlotOpts] = useState<SlotOpt[]>([]);
   const [slotRows, setSlotRows] = useState<SlotPerson[] | null>(null);
-  const loadSlots = useCallback(async () => {
+  const loadSlots = useCallback(async (sel: string, sc: string) => {
     try {
-      const r = await fetch(`/api/checkin/slots?slot=${encodeURIComponent(slotSelRef.current)}`, { cache: "no-store" });
+      const r = await fetch(`/api/checkin/slots?slot=${encodeURIComponent(sel)}${sc ? `&scope=${sc}` : ""}`, { cache: "no-store" });
       if (!r.ok) return;
       const j = await r.json();
       setSlotOpts(((j.slots ?? []) as SlotOpt[]).filter((o) => o.level !== "all" && o.count > 0));
-      setSlotRows(slotSelRef.current ? (j.people ?? []) : null);
+      setSlotRows(sel ? (j.people ?? []) : null);
     } catch {}
   }, []);
-  useEffect(() => { void loadSlots(); const t = setInterval(() => { if (document.visibilityState === "visible") void loadSlots(); }, 8000); return () => clearInterval(t); }, [loadSlots]);
-  function pickSlot(v: string) { setSlotSel(v); slotSelRef.current = v; if (!v) setSlotRows(null); void loadSlots(); }
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { void loadSlots(slotSel, scope); const t = setInterval(() => { if (document.visibilityState === "visible") void loadSlots(slotSel, scope); }, 8000); return () => clearInterval(t); }, [loadSlots, slotSel, scope]);
+  function pickSlot(v: string) { setSlotSel(v); if (!v) setSlotRows(null); }
   const slotLabel = (o: SlotOpt) => (o.level === "day" ? `${dayShort(o.key.slice(4))} · ทั้งวัน` : `${dayShort(o.key.split("|")[0])} · ${o.key.split("|")[1]}`);
   const rows = slotSel && slotRows
     ? slotRows.map((x) => ({ key: x.key, at: x.at, name: x.name, school: x.school, source: x.source, method: "" }))
@@ -104,6 +109,7 @@ export default function CheckInStation({ initial, groups = [] }: { initial?: { r
   const post = useCallback(async (body: Record<string, unknown>) => {
     const r = await fetch("/api/checkin", { method: "POST", body: JSON.stringify(scopeRef.current ? { ...body, scopeGroup: scopeRef.current } : body) });
     if (r.status === 401) { router.replace("/login?next=/scan"); return null; }
+    if (!r.ok) { const e = await r.json().catch(() => ({})); notify("error", "เช็คอินไม่สำเร็จ", e.error); return null; }
     return (await r.json()) as Res;
   }, [router]);
 
@@ -208,6 +214,17 @@ export default function CheckInStation({ initial, groups = [] }: { initial?: { r
     return () => { cancelled = true; clearTimeout(t); };
   }, [camOpen, scanFlow, stopCamera]);
 
+  /** จุดของกลุ่ม: สถานะ "มาแล้ว" ต้องดูจากเช็คอินของกลุ่มนั้น ไม่ใช่เช็คอินงาน Open House */
+  const withScopeStatus = useCallback(async (rows: Person[]): Promise<Person[]> => {
+    const sc = scopeRef.current;
+    if (!sc || !rows.length) return rows;
+    try {
+      const r = await fetch(`/api/checkin/group?scope=${sc}&ids=${rows.map((p) => p.id).join(",")}`, { cache: "no-store" });
+      const j = r.ok ? await r.json() : { checked: {} };
+      return rows.map((p) => ({ ...p, checkedInAt: (j.checked as Record<string, string>)[p.id] ?? null }));
+    } catch { return rows.map((p) => ({ ...p, checkedInAt: null })); }
+  }, []);
+
   // ค้นหาด้วยชื่อ/โรงเรียน/เบอร์/รหัส
   useEffect(() => {
     const term = q.trim();
@@ -217,12 +234,12 @@ export default function CheckInStation({ initial, groups = [] }: { initial?: { r
         const r = await fetch(`/api/participants?q=${encodeURIComponent(term)}&limit=8`);
         if (r.status === 401) { router.replace("/login?next=/scan"); return; }
         const j = await r.json();
-        setFound(j.rows ?? []);
+        setFound(await withScopeStatus(j.rows ?? []));
       } catch { setFound([]); }
       setDoneFor(term);
     }, 250);
     return () => clearTimeout(t);
-  }, [q, router]);
+  }, [q, router, withScopeStatus]);
   const searching = q.trim() !== "" && doneFor !== q.trim();
 
   async function checkInPerson(p: Person) {
@@ -233,7 +250,7 @@ export default function CheckInStation({ initial, groups = [] }: { initial?: { r
     showResult(j);
     // อัปเดตผลค้นหาและประวัติ
     const r = await fetch(`/api/participants?q=${encodeURIComponent(q.trim())}&limit=8`);
-    if (r.ok) setFound((await r.json()).rows ?? []);
+    if (r.ok) setFound(await withScopeStatus((await r.json()).rows ?? []));
     loadHist();
   }
 
@@ -248,12 +265,12 @@ export default function CheckInStation({ initial, groups = [] }: { initial?: { r
     <div className="mx-auto w-full max-w-4xl space-y-4">
       {groups.length > 0 && (
         <section className={`card flex flex-wrap items-center gap-x-3 gap-y-2 p-3 md:p-4 ${scope ? "!border-brand" : ""}`}>
-          <label htmlFor="scan-scope" className="text-[0.875rem] font-bold">จุดนี้รับเช็คอิน</label>
+          <label htmlFor="scan-scope" className="text-[0.875rem] font-bold">จุดนี้เช็คอินให้</label>
           <select id="scan-scope" value={scope} onChange={(e) => pickScope(e.target.value)} className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-[0.9375rem] md:max-w-xs md:flex-none">
-            <option value="">ทุกกลุ่ม</option>
-            {groups.map((g) => <option key={g.id} value={g.id}>เฉพาะกลุ่ม {g.label}</option>)}
+            <option value="">งาน Open House (รับทุกคน)</option>
+            {groups.map((g) => <option key={g.id} value={g.id}>งานกลุ่ม {g.label} (เฉพาะสมาชิก)</option>)}
           </select>
-          {scope && <span className="text-[0.8125rem] text-muted">คนนอกกลุ่มนี้จะเช็คอินที่จุดนี้ไม่ได้</span>}
+          {scope && <span className="text-[0.8125rem] text-muted">นับเป็นเช็คอินของงานกลุ่มนี้แยกต่างหาก (ไม่กระทบเช็คอินงาน Open House) · คนนอกกลุ่มเช็คอินไม่ได้</span>}
         </section>
       )}
       {/* ค้นหาด้วยชื่อ */}
@@ -342,7 +359,7 @@ export default function CheckInStation({ initial, groups = [] }: { initial?: { r
       {/* ประวัติวันนี้ */}
       <section>
         <div className="mb-2 flex items-center gap-3 px-1">
-          <h2 className="text-base font-extrabold md:text-lg">ประวัติการเช็คอินวันนี้</h2>
+          <h2 className="text-base font-extrabold md:text-lg">ประวัติการเช็คอินวันนี้{scope ? ` · ${groups.find((g) => g.id === scope)?.label ?? ""}` : ""}</h2>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[0.8125rem] font-bold text-emerald-700">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> Live
           </span>
