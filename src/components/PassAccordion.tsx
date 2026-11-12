@@ -180,7 +180,7 @@ export default function PassAccordion({
           </section>
         );
       })}
-      {queue.enabled && flow.checkedIn && !(queue.ticket && ["waiting", "requested", "called", "serving", "skipped"].includes(queue.ticket.status)) && (
+      {queue.enabled && flow.checkedIn && !(queue.ticket && ["waiting", "requested", "called", "serving"].includes(queue.ticket.status)) && (
         <div className="flex items-start gap-2.5 rounded-3xl border border-line bg-surface-2 p-3.5 text-[0.8125rem]">
           <span className="grid h-7 w-7 flex-none place-items-center rounded-xl bg-orange-50 text-[1rem]">💡</span>
           <div className="leading-relaxed text-body">

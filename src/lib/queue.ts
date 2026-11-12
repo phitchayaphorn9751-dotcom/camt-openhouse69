@@ -118,15 +118,15 @@ export function getPoints(): Promise<CallPoint[]> {
 export const bustPoints = () => bust(`settings:${POINTS_KEY}`);
 export const pointOfBranch = (points: CallPoint[], branch: string) => points.find((p) => p.branches.includes(branch));
 
-export type Action = "next" | "announce" | "repeat" | "start" | "finish" | "skip" | "unassign" | "requeue" | "cancel" | "void";
+export type Action = "next" | "announce" | "repeat" | "start" | "finish" | "unassign" | "cancel" | "void";
 
 const FROM: Record<Exclude<Action, "next">, QStatus[]> = {
   announce: ["requested"], repeat: ["called"], start: ["called"], finish: ["serving"],
-  skip: ["called"], unassign: ["requested"], requeue: ["skipped"], cancel: ["waiting"], void: ["called"],
+  unassign: ["requested"], cancel: ["waiting"], void: ["called"],
 };
 const DONE_TEXT: Record<Exclude<Action, "next">, string> = {
   announce: "ยืนยันการเรียกคิวแล้ว", repeat: "บันทึกการเรียกซ้ำ", start: "เริ่มปรึกษาแล้ว", finish: "จบการปรึกษาแล้ว",
-  skip: "ข้ามคิวแล้ว (คืนเข้าคิวได้)", unassign: "คืนคิวเข้ารายการรอแล้ว", requeue: "คืนเข้าคิวแล้ว (ต่อท้ายแถว)", cancel: "ยกเลิกคิวแล้ว", void: "ยกเลิกคิวแล้ว (น้องไม่ไปที่โต๊ะ)",
+  unassign: "คืนคิวเข้ารายการรอแล้ว", cancel: "ยกเลิกคิวแล้ว", void: "ยกเลิกคิวแล้ว (น้องไม่ไปที่โต๊ะ)",
 };
 
 /** เปลี่ยนสถานะคิวแบบมีเงื่อนไข (อัปเดตเฉพาะเมื่อสถานะยังเป็นค่าที่คาดไว้) กันกดซ้ำ/กดพร้อมกัน */
@@ -137,9 +137,7 @@ export async function transition(id: string, action: Exclude<Action, "next">, pa
   else if (action === "repeat") Object.assign(patch, { called_at: now });
   else if (action === "start") Object.assign(patch, { status: "serving", started_at: now });
   else if (action === "finish") Object.assign(patch, { status: "done", finished_at: now });
-  else if (action === "skip") Object.assign(patch, { status: "skipped", finished_at: now });
   else if (action === "unassign") Object.assign(patch, { status: "waiting", desk_key: null, point: null, requested_at: null });
-  else if (action === "requeue") Object.assign(patch, { status: "waiting", desk_key: null, point: null, requested_at: null, called_at: null, finished_at: null, queued_at: now });
   else if (action === "cancel" || action === "void") Object.assign(patch, { status: "cancelled", finished_at: now });
 
   if (action === "repeat") {

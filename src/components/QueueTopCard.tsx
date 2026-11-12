@@ -22,10 +22,10 @@ export default function QueueTopCard({ queue, onChange }: { queue: MyQueue; onCh
       </section>
     );
   }
-  if (!queue.enabled || !t || !["waiting", "requested", "called", "serving", "skipped"].includes(t.status)) return null;
+  if (!queue.enabled || !t || !["waiting", "requested", "called", "serving"].includes(t.status)) return null;
   const b = branchOf(t.branch);
 
-  async function patch(action: "cancel" | "requeue", okTitle: string) {
+  async function patch(action: "cancel", okTitle: string) {
     setBusy(true);
     try {
       const r = await fetch("/api/queue/ticket", { method: "PATCH", body: JSON.stringify({ id: t!.id, action }) });
@@ -38,11 +38,9 @@ export default function QueueTopCard({ queue, onChange }: { queue: MyQueue; onCh
     if (await confirmDialog(tr("ยกเลิกคิวนี้?"), tr("คุณจะเสียลำดับในคิว แต่สแกนรับคิวใหม่ได้ภายหลัง"), { highlight: t!.code, okLabel: tr("ยกเลิกคิว"), danger: true })) await patch("cancel", tr("ยกเลิกคิวแล้ว"));
   }
 
-  const skipped = t.status === "skipped";
   const called = t.status === "called" || t.status === "serving";
-  const badge = skipped ? tr("ถูกข้ามคิว") : t.status === "waiting" ? tr("กำลังรอคิว") : tr(STATUS_TEXT[t.status]);
+  const badge = t.status === "waiting" ? tr("กำลังรอคิว") : tr(STATUS_TEXT[t.status]);
   const msg =
-    skipped ? tr("ยังไม่ได้มาที่โต๊ะ ถ้ายังต้องการปรึกษา กดคืนเข้าคิวได้ (ไปต่อท้ายแถว)") :
     t.status === "waiting" ? tr("มีคิวรอก่อนหน้า {n} คิว", { n: t.ahead }) :
     t.status === "requested" ? tr("รุ่นพี่พร้อมแล้ว เจ้าหน้าที่กำลังเรียกคิว เตรียมตัวได้เลย") :
     t.status === "called" ? tr("ถึงคิวของคุณแล้ว! เชิญที่โต๊ะ {n} สาขา {b}", { n: t.deskNum ?? "—", b: t.branch }) :
@@ -60,7 +58,7 @@ export default function QueueTopCard({ queue, onChange }: { queue: MyQueue; onCh
             <span className="block text-[0.6875rem] font-bold uppercase tracking-wider text-sky-100">✦ Portfolio consultation</span>
             <span className="block truncate text-[0.875rem] font-semibold">{b?.name ?? t.branch}</span>
           </div>
-          <span className={`shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[0.6875rem] font-black text-blue-700 ${skipped ? "" : "animate-pulse"}`}>● {badge}</span>
+          <span className={`shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[0.6875rem] font-black text-blue-700 animate-pulse`}>● {badge}</span>
         </div>
         <div className="relative mt-4 flex items-end justify-between gap-3 border-t border-white/25 pt-3.5">
           <div>
@@ -79,11 +77,10 @@ export default function QueueTopCard({ queue, onChange }: { queue: MyQueue; onCh
             <p className="mt-0.5 text-[0.6875rem] leading-snug text-sky-100">{tr("เป็นเวลาโดยประมาณเท่านั้น อาจเร็วหรือช้ากว่านี้ตามหน้างาน")}</p>
           </div>
         )}
-        {skipped && <button type="button" disabled={busy} onClick={() => patch("requeue", tr("คืนเข้าคิวแล้ว"))} className="relative mt-3 w-full rounded-xl bg-gradient-to-r from-white to-sky-100 py-2.5 text-[0.9375rem] font-black text-blue-700 disabled:opacity-60">{tr("คืนเข้าคิว")} {t.code}</button>}
       </div>
       <div className="flex items-center justify-between gap-3 px-2 pt-1.5 text-[0.75rem] text-muted">
         <span>💡 {tr("เดินดูบูธอื่นได้ ระบบอัปเดตคิวให้อัตโนมัติ เจ้าหน้าที่จะเรียกด้วยเสียง")}</span>
-        {(t.status === "waiting" || skipped) && <button type="button" disabled={busy} onClick={cancel} className="shrink-0 text-[0.75rem] font-semibold text-red-600 underline">{tr("ยกเลิกคิว")}</button>}
+        {t.status === "waiting" && <button type="button" disabled={busy} onClick={cancel} className="shrink-0 text-[0.75rem] font-semibold text-red-600 underline">{tr("ยกเลิกคิว")}</button>}
       </div>
     </section>
   );

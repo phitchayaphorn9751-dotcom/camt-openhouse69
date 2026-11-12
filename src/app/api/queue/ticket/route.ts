@@ -29,7 +29,7 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   const me = await getMe();
   if (!me?.participant) return NextResponse.json({ error: "กรุณาเข้าสู่ระบบก่อน" }, { status: 401 });
-  const body = z.object({ id: z.string().uuid(), action: z.enum(["cancel", "requeue"]) }).safeParse(await req.json().catch(() => null));
+  const body = z.object({ id: z.string().uuid(), action: z.enum(["cancel"]) }).safeParse(await req.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: "คำขอไม่ถูกต้อง" }, { status: 400 });
   const r = await transition(body.data.id, body.data.action, me.participant.id);
   return r.ok ? NextResponse.json({ ok: true, message: r.data.message }) : NextResponse.json({ error: r.error }, { status: r.status });

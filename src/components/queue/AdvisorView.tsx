@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Board, BoardTicket } from "@/lib/queue";
 import { confirmDialog, notify } from "@/lib/toast";
-import { Badge, BRANCHES, Blank, Hero, IN_DESK, LiveElapsed, branchName, tstamp } from "./ui";
+import { Badge, BRANCHES, Blank, Hero, IN_DESK, LiveElapsed, branchName } from "./ui";
 import { deviceId } from "./useBoard";
 
 type Act = (action: string, extra?: { id?: string; desk?: string }) => Promise<boolean>;
@@ -25,13 +25,12 @@ export default function AdvisorView({ board, isAdmin, act, reload }: { board: Bo
     await reload();
   }
 
-  async function skip(t: BoardTicket) {
-    if (await confirmDialog("ข้ามคิวนี้?", "น้องยังไม่มาที่โต๊ะ ระบบจะเก็บไว้ในรายการข้ามคิว และคืนเข้าคิวได้ภายหลัง", { highlight: `${t.code} · ${t.name}`, okLabel: "ข้ามคิว", danger: true })) await act("skip", { id: t.id });
+  async function voidTicket(t: BoardTicket) {
+    if (await confirmDialog("ยกเลิกคิวนี้?", "น้องไม่มาที่โต๊ะหลังถูกเรียกแล้ว ระบบจะยกเลิกคิว (จบเลย) และน้องต้องสแกนรับคิวใหม่", { highlight: `${t.code} · ${t.name}`, okLabel: "ยกเลิกคิว", danger: true })) await act("void", { id: t.id });
   }
 
   const active = d ? board.tickets.find((t) => t.desk_key === d.key && IN_DESK.includes(t.status)) ?? null : null;
   const waitingTotal = d ? board.waiting[d.branch] ?? 0 : 0;
-  const skipped = d ? board.tickets.filter((t) => t.branch === d.branch && t.status === "skipped") : [];
 
   return (
     <>
@@ -87,7 +86,7 @@ export default function AdvisorView({ board, isAdmin, act, reload }: { board: Bo
                   ) : active.status === "called" ? (
                     <div className="stack">
                       <button className="btn green big" onClick={() => void act("start", { id: active.id })}>✓ น้องมาถึง · เริ่มปรึกษา</button>
-                      <button className="btn danger" onClick={() => void skip(active)}>ไม่มารับคิว · ข้าม</button>
+                      <button className="btn danger" onClick={() => void voidTicket(active)}>ไม่มารับคิว · ยกเลิกคิว</button>
                     </div>
                   ) : (<>
                     <LiveElapsed since={active.started_at} />
@@ -106,20 +105,6 @@ export default function AdvisorView({ board, isAdmin, act, reload }: { board: Bo
             </section>
           )}
 
-          {d && (
-            <section className="card pad" style={{ marginTop: 15 }}>
-              <h2 className="section-title">คิวที่ถูกข้าม · {d.branch}</h2>
-              <p className="sub">น้องที่ยังไม่มารับคิว กดคืนเข้าคิวเพื่อไปต่อท้ายแถวของสาขา</p>
-              {skipped.length ? (
-                <div className="list">{skipped.map((t) => (
-                  <div className="list-row" key={t.id}>
-                    <div><b>{t.code}</b> <span className="helper">{t.name}{t.school ? ` · ${t.school}` : ""} · {tstamp(t.finished_at)}</span></div>
-                    <button className="btn outline small" onClick={() => void act("requeue", { id: t.id })}>คืนเข้าคิว</button>
-                  </div>
-                ))}</div>
-              ) : <p className="empty-small">ไม่มีคิวที่ถูกข้าม</p>}
-            </section>
-          )}
         </div>
       </div>
     </>

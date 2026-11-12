@@ -3,15 +3,15 @@ import { z } from "zod";
 import { requireAny, type Role } from "@/lib/auth";
 import { requestNext, transition, type Action } from "@/lib/queue";
 
-// ใครทำอะไรได้: โต๊ะ (advisor) ขอคิว/เริ่ม/จบ/คืน · จุดเรียก (caller) ประกาศ/เรียกซ้ำ · ทั้งสองฝั่งข้าม/คืนเข้าคิวได้ · admin ทำได้ทุกอย่าง
+// ใครทำอะไรได้: โต๊ะ (advisor) ขอคิว/เริ่ม/จบ/คืน · จุดเรียก (caller) ประกาศ/เรียกซ้ำ · ทั้งสองฝั่งยกเลิกคิวที่เรียกแล้วแต่น้องไม่มาได้ · admin ทำได้ทุกอย่าง
 const ALLOW: Record<Action, Role[]> = {
   next: ["advisor"], start: ["advisor"], finish: ["advisor"], unassign: ["advisor"],
-  announce: ["caller"], repeat: ["caller"], void: ["caller"],
-  skip: ["advisor", "caller"], requeue: ["advisor", "caller"], cancel: [],
+  announce: ["caller"], repeat: ["caller"], void: ["advisor", "caller"],
+  cancel: [],
 };
 
 const schema = z.object({
-  action: z.enum(["next", "announce", "repeat", "start", "finish", "skip", "unassign", "requeue", "cancel", "void"]),
+  action: z.enum(["next", "announce", "repeat", "start", "finish", "unassign", "cancel", "void"]),
   id: z.string().uuid().optional(),
   desk: z.string().max(20).optional(),
   device: z.string().regex(/^[\w-]{8,64}$/).optional(),

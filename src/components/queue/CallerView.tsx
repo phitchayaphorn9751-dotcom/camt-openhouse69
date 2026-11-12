@@ -30,7 +30,6 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
   const waitingTotal = waitingBy.reduce((n, g) => n + g.list.length, 0);
   const nowMs = Date.parse(board.at);
   const waitMin = (iso: string) => Math.max(0, Math.floor((nowMs - Date.parse(iso)) / 60000));
-  const skipped = board.tickets.filter((t) => t.status === "skipped");
   // คิวที่ปรึกษาจบแล้วของจุดนี้ (บอร์ดเก็บเฉพาะที่จบภายใน 1 ชั่วโมงล่าสุด)
   const passed = board.tickets.filter((t) => t.status === "done" && inPoint(t)).sort((a, b) => (b.finished_at ?? "").localeCompare(a.finished_at ?? ""));
 
@@ -43,9 +42,6 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
   }, [n]);
 
   function choose(p: string) { setPick(p); seen.current = null; try { localStorage.setItem(KEY, p); } catch { /* ไม่มี storage */ } }
-  async function skip(t: BoardTicket) {
-    if (await confirmDialog("ข้ามคิวนี้?", "ยังไม่มีน้องมาที่โต๊ะ ระบบจะเก็บไว้ในรายการข้ามคิว และคืนเข้าคิวได้ภายหลัง", { highlight: `${t.code} · ${t.name}`, okLabel: "ข้ามคิว", danger: true })) await act("skip", { id: t.id });
-  }
 
   return (
     <>
@@ -108,14 +104,13 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
           </div>
           <div className="card pad" style={{ marginTop: 15 }}>
             <h2 className="section-title">คิวที่เพิ่งเรียกไป</h2>
-            <p className="sub">กดเรียกซ้ำได้หากนักเรียนยังไม่เดินมาที่โต๊ะ หรือข้ามคิวหากไม่มีใครมา</p>
+            <p className="sub">กดเรียกซ้ำได้หากนักเรียนยังไม่เดินมาที่โต๊ะ หรือยกเลิกคิวหากไม่มีใครมา (ยกเลิกแล้วจบเลย น้องต้องสแกนรับคิวใหม่)</p>
             {recent.length ? (
               <div className="list">{recent.map((t) => (
                 <div className="list-row" key={t.id}>
                   <div><b>{t.code}</b> <span className="helper">โต๊ะ {deskNum(t.desk_key)} · {t.branch} · {tstamp(t.called_at)}{t.repeat_count ? ` · เรียกซ้ำ ${t.repeat_count}` : ""}</span></div>
                   <div className="button-row">
                     <button className="btn outline small" onClick={() => void act("repeat", { id: t.id })}>เรียกซ้ำ</button>
-                    <button className="btn danger small" onClick={() => void skip(t)}>ข้าม</button>
                     <button className="btn danger small" onClick={() => void voidTicket(t)}>ยกเลิกคิว</button>
                   </div>
                 </div>
@@ -133,18 +128,6 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
                 </div>
               ))}</div>
             ) : <p className="empty-small">ยังไม่มีคิวที่จบแล้ว</p>}
-          </div>
-          <div className="card pad" style={{ marginTop: 15 }}>
-            <h2 className="section-title">คิวที่ถูกข้าม</h2>
-            <p className="sub">กดคืนเข้าคิวเพื่อให้ไปต่อท้ายแถวของสาขา</p>
-            {skipped.length ? (
-              <div className="list">{skipped.map((t) => (
-                <div className="list-row" key={t.id}>
-                  <div><b>{t.code}</b> <span className="helper">{t.name} · {t.branch} · {tstamp(t.finished_at)}</span></div>
-                  <button className="btn outline small" onClick={() => void act("requeue", { id: t.id })}>คืนเข้าคิว</button>
-                </div>
-              ))}</div>
-            ) : <p className="empty-small">ไม่มีคิวที่ถูกข้าม</p>}
           </div>
         </section>
       </div>
