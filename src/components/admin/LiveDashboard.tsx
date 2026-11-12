@@ -108,27 +108,38 @@ export default function LiveDashboard({ initial, refreshDigest }: { initial: Das
               </select>
             </div>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {[{ id: "none", label: "ผู้เข้าร่วมทั่วไป", color: "#64748b", ...s.general }, ...s.groups].map((g) => {
-                const pd = perDay[g.id];
-                const c = sel ? (pd?.byDay[sel] ?? { checkedIn: 0, registered: 0 }) : null;
-                const checked = c ? c.checkedIn : g.checkedIn;
-                const p = pct(g.checkedIn, g.members);
+              {(() => {
+                const ohChecked = sel ? (s.perDay?.totalByDay?.[sel] ?? 0) : s.checkedIn;
+                const ohPct = pct(s.checkedIn, s.registered);
+                const part = (gid: string, total: number) => (sel ? (perDay[gid]?.byDay[sel]?.checkedIn ?? 0) : total);
+                return (
+                  <a href="/participants" className="block overflow-hidden rounded-xl border border-line bg-surface-2 p-3 hover:border-brand">
+                    <div className="flex items-center gap-2 text-[0.9375rem] font-bold"><i className="h-3 w-3 shrink-0 rounded-full bg-emerald-500" /><span className="truncate">งาน Open House</span></div>
+                    <div className="mt-1.5 flex items-baseline gap-1.5">
+                      <span className="text-2xl font-extrabold tabular-nums">{n(ohChecked)}</span>
+                      <span className="text-[0.8125rem] text-muted">{sel ? `คน เช็คอิน${dayLabel(sel)}` : `/ ${n(s.registered)} คน เข้างานแล้ว (${ohPct}%)`}</span>
+                    </div>
+                    {!sel && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-emerald-500 transition-all duration-700" style={{ width: `${Math.max(ohPct, ohPct ? 3 : 0)}%` }} /></div>}
+                    <p className="mt-1.5 text-[0.75rem] leading-snug text-muted">
+                      ผู้เข้าร่วมทั่วไป {n(part("none", s.general.checkedIn))}{s.groups.map((g) => ` · ${g.label} ${n(part(g.id, g.checkedIn))}`).join("")}
+                    </p>
+                  </a>
+                );
+              })()}
+              {s.groups.map((g) => {
+                const ck = s.perDay?.groupCk?.[g.id] ?? {};
+                const nGroup = sel ? (ck[sel] ?? 0) : Object.values(ck).reduce((a, b) => a + b, 0);
+                const p = pct(nGroup, g.members);
+                const oh = sel ? (perDay[g.id]?.byDay[sel]?.checkedIn ?? 0) : g.checkedIn;
                 return (
                   <a key={g.id} href={`/participants?group=${g.id}`} className="block overflow-hidden rounded-xl border border-line bg-surface-2 p-3 hover:border-brand">
-                    <div className="flex items-center gap-2 text-[0.9375rem] font-bold"><i className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.color }} /><span className="truncate">{g.label}</span></div>
+                    <div className="flex items-center gap-2 text-[0.9375rem] font-bold"><i className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.color }} /><span className="truncate">งานกลุ่ม {g.label}</span></div>
                     <div className="mt-1.5 flex items-baseline gap-1.5">
-                      <span className="text-2xl font-extrabold tabular-nums">{n(checked)}</span>
-                      {c
-                        ? <span className="text-[0.8125rem] text-muted">คน เช็คอิน{dayLabel(sel)}{c.registered > 0 ? ` · ลงทะเบียนวันนั้น ${n(c.registered)}` : ""}</span>
-                        : <span className="text-[0.8125rem] text-muted">/ {n(g.members)} คน เข้างานแล้ว ({p}%)</span>}
+                      <span className="text-2xl font-extrabold tabular-nums">{n(nGroup)}</span>
+                      <span className="text-[0.8125rem] text-muted">/ {n(g.members)} คน เช็คอินงานกลุ่ม{sel ? ` (${dayLabel(sel)})` : ` (${p}%)`}</span>
                     </div>
-                    {g.id !== "none" && (() => {
-                      const ck = s.perDay?.groupCk?.[g.id] ?? {};
-                      const nGroup = sel ? (ck[sel] ?? 0) : Object.values(ck).reduce((a, b) => a + b, 0);
-                      return <p className="mt-1.5 text-[0.75rem] font-semibold text-ink">เช็คอินงานกลุ่ม {n(nGroup)} / {n(g.members)} คน <span className="font-normal text-muted">(แยกจากเช็คอินงาน Open House)</span></p>;
-                    })()}
-                    {!c && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(p, p ? 3 : 0)}%`, background: g.color }} /></div>}
-                    {c && <p className="mt-1.5 text-[0.75rem] text-muted">ทั้งกลุ่มลงทะเบียน {n(g.members)} คน · เช็คอินรวม {n(g.checkedIn)} คน</p>}
+                    {!sel && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(p, p ? 3 : 0)}%`, background: g.color }} /></div>}
+                    <p className="mt-1.5 text-[0.75rem] leading-snug text-muted">สมาชิกกลุ่มนี้ที่มางาน Open House: {n(oh)} คน</p>
                   </a>
                 );
               })}

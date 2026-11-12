@@ -93,7 +93,7 @@ export type DayCount = { checkedIn: number; registered: number };
  * จำนวนต่อกลุ่มแยกวัน: เช็คอิน = นับจากวันที่เช็คอินจริง (เวลาไทย) · ลงทะเบียน = วันที่ระบุตอนลงทะเบียน (ถ้ามี) ที่ไม่มีวัน = unknown
  * คีย์กลุ่ม "none" = ผู้เข้าร่วมทั่วไป (ไม่อยู่กลุ่มใด)
  */
-export async function groupDays(): Promise<{ days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }>; groupCk: Record<string, Record<string, number>> }> {
+export async function groupDays(): Promise<{ days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }>; groupCk: Record<string, Record<string, number>>; totalByDay: Record<string, number> }> {
   const sb = db();
   const [pg, ck, ps, gck] = await Promise.all([
     fetchAll(() => sb.from("participant_groups").select("participant_id, group_id").order("participant_id").order("group_id")),
@@ -122,6 +122,8 @@ export async function groupDays(): Promise<{ days: string[]; groups: Record<stri
   }
   // เช็คอินงานของกลุ่ม (ตาราง group_checkins) แยกวัน: กลุ่ม → วัน → จำนวนคน
   const groupCk: Record<string, Record<string, number>> = {};
+  const totalByDay: Record<string, number> = {};
+  for (const d of inDay.values()) { daySet.add(d); totalByDay[d] = (totalByDay[d] ?? 0) + 1; } // เช็คอินงาน Open House ต่อวัน (นับคนไม่ซ้ำ)
   for (const r of gck) { const d = bkk(r.checked_in_at); daySet.add(d); (groupCk[r.group_id] ??= {})[d] = ((groupCk[r.group_id] ??= {})[d] ?? 0) + 1; }
-  return { days: [...daySet].sort(), groups: out, groupCk };
+  return { days: [...daySet].sort(), groups: out, groupCk, totalByDay };
 }
