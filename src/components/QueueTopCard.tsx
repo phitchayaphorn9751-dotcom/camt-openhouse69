@@ -12,6 +12,16 @@ export default function QueueTopCard({ queue, onChange }: { queue: MyQueue; onCh
   const { t: tr } = useLang();
   const t = queue.ticket;
   const [busy, setBusy] = useState(false);
+  if (queue.enabled && t?.voided) {
+    return (
+      <section className="mb-4">
+        <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-amber-900">
+          <p className="text-[0.9375rem] font-extrabold">{tr("คิว {c} ถูกยกเลิก", { c: t.code })}</p>
+          <p className="mt-0.5 text-[0.8125rem] leading-snug">{tr("เจ้าหน้าที่เรียกคิวแล้วแต่ยังไม่ได้ไปที่โต๊ะ หากยังต้องการปรึกษา สแกน QR รับคิวหน้างานใหม่ได้เลย")}</p>
+        </div>
+      </section>
+    );
+  }
   if (!queue.enabled || !t || !["waiting", "requested", "called", "serving", "skipped"].includes(t.status)) return null;
   const b = branchOf(t.branch);
 

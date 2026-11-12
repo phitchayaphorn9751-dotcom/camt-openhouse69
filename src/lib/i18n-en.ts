@@ -47,6 +47,8 @@ export const EN: Record<string, string> = {
  "ตั๋วแลกของที่ระลึก": "Souvenir ticket",
  "ต้องเช็คอินที่งานก่อนจึงจะรับคิวได้": "You need to check in at the event before taking a queue",
  "ถัดไป": "Next",
+ "คิว {c} ถูกยกเลิก": "Queue {c} was cancelled",
+ "เจ้าหน้าที่เรียกคิวแล้วแต่ยังไม่ได้ไปที่โต๊ะ หากยังต้องการปรึกษา สแกน QR รับคิวหน้างานใหม่ได้เลย": "Your number was called but you did not reach the desk. If you still want a consultation, scan the on-site queue QR again.",
  "รอประมาณ": "Estimated wait:",
  "ไม่เกิน {n}": "up to {n}",
  "นาที": "min",

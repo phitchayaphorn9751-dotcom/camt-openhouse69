@@ -117,15 +117,15 @@ export function getPoints(): Promise<CallPoint[]> {
 export const bustPoints = () => bust(`settings:${POINTS_KEY}`);
 export const pointOfBranch = (points: CallPoint[], branch: string) => points.find((p) => p.branches.includes(branch));
 
-export type Action = "next" | "announce" | "repeat" | "start" | "finish" | "skip" | "unassign" | "requeue" | "cancel";
+export type Action = "next" | "announce" | "repeat" | "start" | "finish" | "skip" | "unassign" | "requeue" | "cancel" | "void";
 
 const FROM: Record<Exclude<Action, "next">, QStatus[]> = {
   announce: ["requested"], repeat: ["called"], start: ["called"], finish: ["serving"],
-  skip: ["called"], unassign: ["requested"], requeue: ["skipped"], cancel: ["waiting"],
+  skip: ["called"], unassign: ["requested"], requeue: ["skipped"], cancel: ["waiting"], void: ["called"],
 };
 const DONE_TEXT: Record<Exclude<Action, "next">, string> = {
   announce: "ยืนยันการเรียกคิวแล้ว", repeat: "บันทึกการเรียกซ้ำ", start: "เริ่มปรึกษาแล้ว", finish: "จบการปรึกษาแล้ว",
-  skip: "ข้ามคิวแล้ว (คืนเข้าคิวได้)", unassign: "คืนคิวเข้ารายการรอแล้ว", requeue: "คืนเข้าคิวแล้ว (ต่อท้ายแถว)", cancel: "ยกเลิกคิวแล้ว",
+  skip: "ข้ามคิวแล้ว (คืนเข้าคิวได้)", unassign: "คืนคิวเข้ารายการรอแล้ว", requeue: "คืนเข้าคิวแล้ว (ต่อท้ายแถว)", cancel: "ยกเลิกคิวแล้ว", void: "ยกเลิกคิวแล้ว (น้องไม่ไปที่โต๊ะ)",
 };
 
 /** เปลี่ยนสถานะคิวแบบมีเงื่อนไข (อัปเดตเฉพาะเมื่อสถานะยังเป็นค่าที่คาดไว้) กันกดซ้ำ/กดพร้อมกัน */
@@ -139,7 +139,7 @@ export async function transition(id: string, action: Exclude<Action, "next">, pa
   else if (action === "skip") Object.assign(patch, { status: "skipped", finished_at: now });
   else if (action === "unassign") Object.assign(patch, { status: "waiting", desk_key: null, point: null, requested_at: null });
   else if (action === "requeue") Object.assign(patch, { status: "waiting", desk_key: null, point: null, requested_at: null, called_at: null, finished_at: null, queued_at: now });
-  else if (action === "cancel") Object.assign(patch, { status: "cancelled", finished_at: now });
+  else if (action === "cancel" || action === "void") Object.assign(patch, { status: "cancelled", finished_at: now });
 
   if (action === "repeat") {
     const { data: cur } = await db().from("queue_tickets").select("repeat_count").eq("id", id).maybeSingle();
@@ -290,7 +290,7 @@ export function estimateWait(ahead: number, branch: string, s: { sum: Record<str
 /** ข้อมูลคิวของผู้เข้าร่วมคนหนึ่งสำหรับหน้า /my */
 export type MyQueue = {
   enabled: boolean;
-  ticket: { id: string; code: string; branch: string; status: QStatus; deskNum: number | null; ahead: number; eta: { low: number; high: number } | null } | null;
+  ticket: { id: string; code: string; branch: string; status: QStatus; deskNum: number | null; ahead: number; eta: { low: number; high: number } | null; voided: boolean } | null;
   waiting: Record<string, number>;
   closed: string[];
 };
@@ -312,5 +312,5 @@ export async function getMyQueue(participantId: string): Promise<MyQueue> {
   if (t.desk_key) { const m = t.desk_key.match(/-(\d+)$/); deskNum = m ? Number(m[1]) : null; }
   const ahead = t.status === "waiting" ? waits.filter((w) => w.branch === t.branch && w.queued_at < t.queued_at).length : 0;
   const eta = t.status === "waiting" ? estimateWait(ahead, t.branch, await etaStats()) : null;
-  return { enabled: open, ticket: { id: t.id, code: ticketCode(t.branch, t.num), branch: t.branch, status: t.status, deskNum, ahead, eta }, waiting, closed };
+  return { enabled: open, ticket: { id: t.id, code: ticketCode(t.branch, t.num), branch: t.branch, status: t.status, deskNum, ahead, eta, voided: t.status === "cancelled" && !!t.called_at }, waiting, closed };
 }

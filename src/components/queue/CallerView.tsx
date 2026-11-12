@@ -20,6 +20,9 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
   const req = (p: { branches: string[] }) => board.tickets.filter((t) => t.status === "requested" && p.branches.includes(t.branch)).sort((a, b) => (a.requested_at ?? "").localeCompare(b.requested_at ?? ""));
   const pending = current ? req(current) : [];
   const recent = board.tickets.filter((t) => t.status === "called" && inPoint(t)).sort((a, b) => (b.called_at ?? "").localeCompare(a.called_at ?? ""));
+  async function voidTicket(t: BoardTicket) {
+    if (await confirmDialog("ยกเลิกคิวนี้?", "เรียกแล้วแต่น้องไม่ไปที่โต๊ะ ระบบจะยกเลิกคิวและปล่อยโต๊ะให้รุ่นพี่ขอคิวถัดไป น้องสแกนรับคิวใหม่ได้ภายหลัง", { highlight: `${t.code} · ${t.name}`, okLabel: "ยกเลิกคิว", danger: true })) await act("void", { id: t.id });
+  }
   const colorOf = (id: string) => BRANCHES.find((b) => b.id === id);
   const bstyle = (id: string) => { const b = colorOf(id); return { "--bc": b?.color ?? "#7744b4", "--bi": b?.ink ?? "#653393" } as React.CSSProperties; };
   // น้องๆ ที่รอคิวอยู่ (รุ่นพี่ยังไม่กดขอคิวถัดไป) แยกตามสาขา เรียงตามเวลารับคิว
@@ -113,6 +116,7 @@ export default function CallerView({ board, act }: { board: Board; act: Act }) {
                   <div className="button-row">
                     <button className="btn outline small" onClick={() => void act("repeat", { id: t.id })}>เรียกซ้ำ</button>
                     <button className="btn danger small" onClick={() => void skip(t)}>ข้าม</button>
+                    <button className="btn danger small" onClick={() => void voidTicket(t)}>ยกเลิกคิว</button>
                   </div>
                 </div>
               ))}</div>
