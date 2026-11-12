@@ -3,11 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { confirmDialog, notify } from "@/lib/toast";
 
 type Status = { configured: boolean; sender: string; site: string; includeLink: boolean; withEmail: number; sent: number; pending: number };
-type Tpl = Record<"subject" | "brandLine" | "title" | "tagline" | "greeting" | "intro" | "qrNote" | "checkinSteps" | "mapUrl" | "footer" | "familyIntro" | "familyTips", string>;
+type Tpl = Record<"subject" | "brandLine" | "title" | "tagline" | "greeting" | "intro" | "qrNote" | "checkinSteps" | "mapUrl" | "mapLabel" | "footer" | "familyIntro" | "familyTips", string>;
 const FIELDS: [keyof Tpl, string, number][] = [
   ["subject", "หัวเรื่องอีเมล", 1], ["brandLine", "ข้อความเล็กบนหัว", 1], ["title", "ชื่องาน", 1], ["tagline", "บรรทัดใต้ชื่องาน", 1],
   ["greeting", "คำทักทาย", 1], ["intro", "ข้อความหลัก", 3], ["qrNote", "ข้อความใต้ภาพ QR", 2],
-  ["checkinSteps", "ขั้นตอน Check-in หน้างาน / กำหนดการ (กล่องเน้นใต้ QR)", 9], ["mapUrl", "ลิงก์ Google Maps ของปุ่มแผนที่", 1], ["footer", "ท้ายอีเมล", 2],
+  ["checkinSteps", "ขั้นตอน Check-in หน้างาน / กำหนดการ (กล่องเน้นใต้ QR)", 9], ["mapLabel", "ชื่อลิงก์แผนที่ (ข้อความที่กดได้ในอีเมล)", 1], ["mapUrl", "ลิงก์ Google Maps (ปลายทางของลิงก์แผนที่)", 1], ["footer", "ท้ายอีเมล", 2],
 ];
 // อีเมลรวม (อีเมลเดียวมีหลายคน)
 const FAMILY_FIELDS: [keyof Tpl, string, number][] = [

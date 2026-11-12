@@ -55,7 +55,7 @@ export async function sendMail(opts: { to: string; subject: string; html: string
 /** ข้อความในอีเมลที่แอดมินแก้ได้ผ่านหน้าเว็บ ใส่ {ชื่อ} {อีเมล} {รหัส} {รอบ} ในข้อความได้ */
 export type MailTemplate = {
   subject: string; brandLine: string; title: string; tagline: string;
-  greeting: string; intro: string; qrNote: string; checkinSteps: string; mapUrl: string; footer: string;
+  greeting: string; intro: string; qrNote: string; checkinSteps: string; mapUrl: string; mapLabel: string; footer: string;
   // อีเมลรวม (อีเมลเดียวมีหลายคน): ใช้หัวเรื่อง/ทักทาย/หัว-ท้ายตามอีเมลคนเดียว เพิ่มแค่ข้อความหลักกับคำแนะนำ
   // ใส่ {จำนวน} {อีเมล} {ชื่อ} (ทุกชื่อ) ได้ · familyTips = หนึ่งบรรทัดต่อหนึ่งข้อ
   familyIntro: string; familyTips: string;
@@ -78,6 +78,7 @@ export const DEFAULT_TEMPLATE: MailTemplate = {
 
 หมายเหตุ: กรุณาเก็บอีเมลฉบับนี้ไว้ และเตรียม QR Code ให้พร้อมสำหรับแสดงต่อเจ้าหน้าที่ในวันเข้าร่วมกิจกรรม เพื่อความสะดวกรวดเร็วในการ Check-in`,
   mapUrl: MAP_URL,
+  mapLabel: "📍 แผนที่ไป CAMT มช.",
   footer: "วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่",
   familyIntro: "อีเมลฉบับนี้รวมบัตรเข้างานของผู้เข้าร่วมทั้ง {จำนวน} ท่านที่ลงทะเบียนด้วยอีเมล {อีเมล} แต่ละท่านใช้ QR ของตัวเองสแกนที่จุดลงทะเบียนในวันงาน",
   familyTips: "แนะนำให้แคปภาพหน้าจอ (Screenshot) QR Code ของแต่ละท่านเก็บไว้ในอัลบั้มรูปมือถือ เผื่อสัญญาณอินเทอร์เน็ตหน้างานหนาแน่น\nหรือส่งต่ออีเมลนี้/ส่งต่อภาพ QR เข้า LINE ให้น้องแต่ละคนเปิดจากมือถือตัวเอง",
@@ -100,7 +101,8 @@ export const nl2br = (s: string) => esc(s).replace(/\n/g, "<br>");
 
 /** **ตัวหนา** ในข้อความ (หลัง escape แล้ว) */
 const MAP_TOKEN = "{แผนที่}";
-const mapLinkHtml = (u: string) => `<a href="${esc(u)}" style="color:#c2410c;text-decoration:underline;font-weight:700">📍 แผนที่ไป CAMT มช.</a>`;
+let _mapLabel = "📍 แผนที่ไป CAMT มช.";
+const mapLinkHtml = (u: string) => `<a href="${esc(u)}" style="color:#c2410c;text-decoration:underline;font-weight:700">${esc(_mapLabel)}</a>`;
 /** **ตัวหนา** และ {แผนที่} (ลิงก์ขีดเส้นใต้ “แผนที่ไป CAMT มช.” ต่อท้ายข้อความ) ในข้อความที่ escape แล้ว */
 let _mapHref = MAP_URL;
 const boldInline = (h: string) => h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(MAP_TOKEN).join(mapLinkHtml(_mapHref));
@@ -141,7 +143,7 @@ const stepsBox = (raw: string, mapHref: string) => (raw.trim() ? `<div style="ma
 const safeMap = (u: string) => (/^https?:\/\//i.test(u.trim()) ? u.trim() : MAP_URL);
 // ลิงก์แผนที่แบบข้อความขีดเส้นใต้ (ไม่มีกรอบ) ใต้กล่องขั้นตอน — แสดงเมื่อข้อความขั้นตอนไม่ได้ใส่ {แผนที่} ไว้เอง
 const mapLine = (raw: string, u: string) => (raw.includes(MAP_TOKEN) ? "" : `<p style="text-align:center;margin:0 0 18px;font-size:17px">${mapLinkHtml(safeMap(u))}</p>`);
-const mapText = (raw: string, u: string) => (raw.includes(MAP_TOKEN) ? [] : [`แผนที่ไป CAMT มช.: ${safeMap(u)}`, ""]);
+const mapText = (raw: string, u: string) => (raw.includes(MAP_TOKEN) ? [] : [`${_mapLabel.replace(/^📍\s*/, "")}: ${safeMap(u)}`, ""]);
 const stepsText = (raw: string, u: string) => (raw.trim() ? [raw.replace(/\*\*/g, "").split(MAP_TOKEN).join(`(แผนที่: ${safeMap(u)})`).trim(), ""] : []);
 
 /** อีเมลแจ้งผู้สมัคร: ตั๋วเข้างานพร้อมแล้ว พร้อมภาพ QR (ข้อความแก้ได้ผ่านหน้าเว็บ) */
@@ -157,6 +159,7 @@ export function ticketEmail(
   const pre = (t: string) => (p.slot ? t : t.replace(/\s*รอบเยี่ยมชมที่ลงทะเบียน:\s*\{รอบ\}/g, ""));
   const fill = (t: string) => Object.entries(vars).reduce((acc, [k, v]) => acc.split(k).join(v), pre(t));
   const T = Object.fromEntries(TEMPLATE_KEYS.map((k) => [k, fill(tpl[k])])) as MailTemplate;
+  _mapLabel = T.mapLabel;
 
   const text = [
     T.greeting, "",
@@ -211,6 +214,7 @@ export function familyTicketEmail(
 ) {
   const n = people.length;
   const T = tpl;
+  _mapLabel = T.mapLabel;
   const names = n > 1 ? `${people.slice(0, -1).map((p) => p.name).join(", ")} และ ${people[n - 1].name}` : people[0]?.name ?? "";
   const vars: [string, string][] = [["{จำนวน}", String(n)], ["{อีเมล}", email], ["{ชื่องาน}", T.title], ["{ชื่อ}", names], ["{รหัส}", people.map((p) => p.code).join(", ")], ["{รอบ}", "ตามบัตรของแต่ละท่าน"]];
   const fill = (t: string) => vars.reduce((acc, [k, v]) => acc.split(k).join(v), t);
