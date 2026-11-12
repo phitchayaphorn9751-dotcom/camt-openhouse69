@@ -47,3 +47,26 @@ export function dayPeriod(iso: string): "เช้า" | "บ่าย" {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Bangkok" }).format(new Date(iso)));
   return h < 12 ? "เช้า" : "บ่าย";
 }
+
+/**
+ * จัดกลุ่มผู้เข้าร่วมตามรอบ: มีรอบพร้อมเวลา = คีย์ "YYYY-MM-DD HH:mm" · มีแต่วัน (เช่น "12 พ.ย. 2569") = คีย์วัน "YYYY-MM-DD" · ไม่มี = "none"
+ */
+export function slotBucket(slot?: string | null, key?: string | null): string {
+  if (key) return key;
+  if (!slot) return "none";
+  const d = slot.trim().match(/(\d{1,2})\s*([ก-๙][ก-๙.]*)\s*(\d{4})/);
+  if (!d) return "none";
+  let m = ABBR.indexOf(d[2]);
+  if (m < 0) m = FULL.indexOf(d[2]);
+  if (m < 0) return "none";
+  let y = Number(d[3]);
+  if (y > 2400) y -= 543;
+  return `${y}-${p2(m + 1)}-${p2(Number(d[1]))}`;
+}
+/** ชื่อแสดงของคีย์รอบ: "12 พ.ย. · 11:00 น." / "12 พ.ย. (ไม่ระบุเวลา)" / "ไม่ระบุรอบ" */
+export function bucketLabel(key: string): string {
+  if (key === "none") return "ไม่ระบุรอบ";
+  const [date, time] = key.split(" ");
+  const [, mo, da] = date.split("-").map(Number);
+  return time ? `${da} ${ABBR[mo - 1]} · ${time} น.` : `${da} ${ABBR[mo - 1]} (ไม่ระบุเวลา)`;
+}
