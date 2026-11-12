@@ -97,7 +97,7 @@ const LAST_EVENT_DAY = "2026-11-13";
  * จำนวนต่อกลุ่มแยกวัน: เช็คอิน = นับจากวันที่เช็คอินจริง (เวลาไทย) · ลงทะเบียน = วันที่ระบุตอนลงทะเบียน (ถ้ามี) ที่ไม่มีวัน = unknown
  * คีย์กลุ่ม "none" = ผู้เข้าร่วมทั่วไป (ไม่อยู่กลุ่มใด)
  */
-export async function groupDays(): Promise<{ days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }>; groupCk: Record<string, Record<string, number>>; totalByDay: Record<string, number>; regByDay: Record<string, number>; regBasis: Record<string, Record<RegBasis, number>>; regUnknown: number }> {
+export async function groupDays(): Promise<{ days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }>; groupCk: Record<string, Record<string, number>>; totalByDay: Record<string, number>; regByDay: Record<string, number>; regBasis: Record<string, Record<RegBasis, number>>; regUnknown: number; shownTotal: Record<string, number> }> {
   const sb = db();
   const labels = await listGroups();
   const [pg, ck, ps, gck] = await Promise.all([
@@ -138,10 +138,18 @@ export async function groupDays(): Promise<{ days: string[]; groups: Record<stri
       if (ciDay) { daySet.add(ciDay); cell(gid, ciDay).checkedIn++; }
     }
   }
+  // รวมเช็คอินต่อวันเฉพาะกลุ่มที่ "มีลงทะเบียนวันนั้น" (เช่น Roblox ลงทะเบียนวันที่ 13 จึงไม่นับคนที่มาเดินงานวันที่ 12) นับคนไม่ซ้ำแม้อยู่หลายกลุ่ม
+  const shownTotal: Record<string, number> = {};
+  for (const p of (ps.data ?? []) as { id: string }[]) {
+    const d = inDay.get(p.id);
+    if (!d) continue;
+    const gids = gOf.get(p.id) ?? ["none"];
+    if (gids.some((gid) => (out[gid]?.byDay[d]?.registered ?? 0) > 0)) shownTotal[d] = (shownTotal[d] ?? 0) + 1;
+  }
   // เช็คอินงานของกลุ่ม (ตาราง group_checkins) แยกวัน: กลุ่ม → วัน → จำนวนคน
   const groupCk: Record<string, Record<string, number>> = {};
   const totalByDay: Record<string, number> = {};
   for (const d of inDay.values()) { daySet.add(d); totalByDay[d] = (totalByDay[d] ?? 0) + 1; } // เช็คอินงาน Open House ต่อวัน (นับคนไม่ซ้ำ)
   for (const r of gck) { const d = bkk(r.checked_in_at); daySet.add(d); (groupCk[r.group_id] ??= {})[d] = ((groupCk[r.group_id] ??= {})[d] ?? 0) + 1; }
-  return { days: [...daySet].sort(), groups: out, groupCk, totalByDay, regByDay, regBasis, regUnknown };
+  return { days: [...daySet].sort(), groups: out, groupCk, totalByDay, regByDay, regBasis, regUnknown, shownTotal };
 }
