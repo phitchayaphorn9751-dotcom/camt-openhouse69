@@ -23,9 +23,11 @@ const dayLabel = (d: string) => { const [, m, da] = d.split("-").map(Number); re
 function DailySummary({ s }: { s: DashboardStats }) {
   const pd = s.perDay;
   const [copied, setCopied] = useState(false);
+  const [sel, setSel] = useState("");
   if (!pd) return null;
   const names: [string, string][] = [["none", "ผู้เข้าร่วมทั่วไป"], ...s.groups.map((g) => [g.id, g.label] as [string, string])];
-  const days = pd.days.filter((d) => (pd.regByDay[d] ?? 0) > 0);
+  const allDays = pd.days.filter((d) => (pd.regByDay[d] ?? 0) > 0);
+  const days = sel && allDays.includes(sel) ? [sel] : allDays;
   const blocks = days.map((d) => ({
     d,
     total: `${n(pd.shownTotal?.[d] ?? 0)} / ${n(pd.regByDay[d] ?? 0)}`,
@@ -33,14 +35,19 @@ function DailySummary({ s }: { s: DashboardStats }) {
     assumed: pd.regBasis?.[d]?.assumed ?? 0,
   }));
   const text = blocks.map((b) => `${dayLabel(b.d).replace("วันที่ ", "")} (รวม ${b.total})\n${b.rows.map((r) => `- ${r.label} ${r.v}`).join("\n")}`).join("\n\n");
-  const overlap = blocks.some((b) => b.rows.reduce((a, r) => a + Number(r.v.split(" / ")[1].replace(/,/g, "")), 0) !== Number(b.total.split(" / ")[1].replace(/,/g, "")));
   return (
     <section className="card p-4 md:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[1rem] font-extrabold md:text-lg">สรุปรายวัน · แยกตามกลุ่ม <span className="text-[0.8125rem] font-semibold text-muted">เข้าร่วม / ลงทะเบียน</span></h2>
-        <button onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); }} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">{copied ? "คัดลอกแล้ว ✓" : "คัดลอกเป็นข้อความ"}</button>
+        <h2 className="text-[1rem] font-extrabold md:text-lg">สรุปรายวัน <span className="text-[0.8125rem] font-semibold text-muted">เข้าร่วม / ลงทะเบียน</span></h2>
+        <div className="flex items-center gap-2">
+          <select className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[0.8125rem] font-semibold text-ink" value={sel} onChange={(e) => setSel(e.target.value)} aria-label="เลือกวันที่">
+            <option value="">ทุกวัน</option>
+            {allDays.map((d) => <option key={d} value={d}>{dayLabel(d)}</option>)}
+          </select>
+          <button onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); }} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">{copied ? "คัดลอกแล้ว ✓" : "คัดลอกเป็นข้อความ"}</button>
+        </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className={`grid gap-3 ${blocks.length > 1 ? "sm:grid-cols-2" : ""}`}>
         {blocks.map((b) => (
           <div key={b.d} className="rounded-xl border border-line bg-surface-2 p-3.5">
             <p className="text-[0.9375rem] font-extrabold">{dayLabel(b.d).replace("วันที่ ", "")} <span className="font-semibold text-muted">(รวม {b.total})</span></p>
@@ -51,33 +58,6 @@ function DailySummary({ s }: { s: DashboardStats }) {
           </div>
         ))}
       </div>
-      {s.groups.length > 0 && (
-        <div className="mt-4 border-t border-line pt-3">
-          <p className="mb-2 text-[0.8125rem] font-bold">เช็คอินงานกลุ่ม <span className="font-semibold text-muted">(จุดเช็คอินแยกของแต่ละกลุ่ม)</span></p>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {s.groups.map((g) => {
-              const ck = pd.groupCk?.[g.id] ?? {};
-              const total = Object.values(ck).reduce((a, b) => a + b, 0);
-              const p = pct(total, g.members);
-              const byDay = Object.entries(ck).sort(([x], [y]) => x.localeCompare(y)).map(([d, v]) => `${dayLabel(d).replace("วันที่ ", "")} ${n(v)}`).join(" · ");
-              return (
-                <a key={g.id} href={`/participants?group=${g.id}`} className="block overflow-hidden rounded-xl border border-line bg-surface-2 p-3 hover:border-brand">
-                  <div className="flex items-center gap-2 text-[0.9375rem] font-bold"><i className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.color }} /><span className="truncate">{g.label}</span></div>
-                  <div className="mt-1.5 flex items-baseline gap-1.5">
-                    <span className="text-2xl font-extrabold tabular-nums">{n(total)}</span>
-                    <span className="text-[0.8125rem] text-muted">/ {n(g.members)} คน ({p}%)</span>
-                  </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(p, p ? 3 : 0)}%`, background: g.color }} /></div>
-                  <p className="mt-1.5 text-[0.75rem] leading-snug text-muted">{byDay ? `แยกวัน: ${byDay}` : "ยังไม่มีการเช็คอินงานกลุ่ม"}</p>
-                </a>
-              );
-            })}
-          </div>
-        </div>
-      )}
-      <p className="mt-3 text-[0.75rem] leading-snug text-muted">
-        ตัวเลขหน้า = คนที่เช็คอินงาน Open House ในวันนั้น · ตัวเลขหลัง = ลงทะเบียนวันนั้น · ไม่แสดงกลุ่มที่ไม่มีลงทะเบียนวันนั้น (เช่น Roblox วันที่ 12) · ยอด “รวม” นับคนไม่ซ้ำ{overlap ? " (ผลรวมรายกลุ่มอาจมากกว่าเพราะบางคนอยู่หลายกลุ่ม)" : ""}
-      </p>
     </section>
   );
 }
