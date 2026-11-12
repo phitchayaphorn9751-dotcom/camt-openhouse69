@@ -37,7 +37,7 @@ function DailySummary({ s }: { s: DashboardStats }) {
   return (
     <section className="card p-4 md:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[1rem] font-extrabold md:text-lg">สรุปรายวัน <span className="text-[0.8125rem] font-semibold text-muted">เข้าร่วม / ลงทะเบียน</span></h2>
+        <h2 className="text-[1rem] font-extrabold md:text-lg">สรุปรายวัน · แยกตามกลุ่ม <span className="text-[0.8125rem] font-semibold text-muted">เข้าร่วม / ลงทะเบียน</span></h2>
         <button onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); }} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">{copied ? "คัดลอกแล้ว ✓" : "คัดลอกเป็นข้อความ"}</button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -51,6 +51,30 @@ function DailySummary({ s }: { s: DashboardStats }) {
           </div>
         ))}
       </div>
+      {s.groups.length > 0 && (
+        <div className="mt-4 border-t border-line pt-3">
+          <p className="mb-2 text-[0.8125rem] font-bold">เช็คอินงานกลุ่ม <span className="font-semibold text-muted">(จุดเช็คอินแยกของแต่ละกลุ่ม)</span></p>
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {s.groups.map((g) => {
+              const ck = pd.groupCk?.[g.id] ?? {};
+              const total = Object.values(ck).reduce((a, b) => a + b, 0);
+              const p = pct(total, g.members);
+              const byDay = Object.entries(ck).sort(([x], [y]) => x.localeCompare(y)).map(([d, v]) => `${dayLabel(d).replace("วันที่ ", "")} ${n(v)}`).join(" · ");
+              return (
+                <a key={g.id} href={`/participants?group=${g.id}`} className="block overflow-hidden rounded-xl border border-line bg-surface-2 p-3 hover:border-brand">
+                  <div className="flex items-center gap-2 text-[0.9375rem] font-bold"><i className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.color }} /><span className="truncate">{g.label}</span></div>
+                  <div className="mt-1.5 flex items-baseline gap-1.5">
+                    <span className="text-2xl font-extrabold tabular-nums">{n(total)}</span>
+                    <span className="text-[0.8125rem] text-muted">/ {n(g.members)} คน ({p}%)</span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(p, p ? 3 : 0)}%`, background: g.color }} /></div>
+                  <p className="mt-1.5 text-[0.75rem] leading-snug text-muted">{byDay ? `แยกวัน: ${byDay}` : "ยังไม่มีการเช็คอินงานกลุ่ม"}</p>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      )}
       <p className="mt-3 text-[0.75rem] leading-snug text-muted">
         ตัวเลขหน้า = คนที่เช็คอินงาน Open House ในวันนั้น · ตัวเลขหลัง = ลงทะเบียนวันนั้น · ไม่แสดงกลุ่มที่ไม่มีลงทะเบียนวันนั้น (เช่น Roblox วันที่ 12) · ยอด “รวม” นับคนไม่ซ้ำ{overlap ? " (ผลรวมรายกลุ่มอาจมากกว่าเพราะบางคนอยู่หลายกลุ่ม)" : ""}
       </p>
@@ -61,7 +85,6 @@ function DailySummary({ s }: { s: DashboardStats }) {
 export default function LiveDashboard({ initial, refreshDigest }: { initial: DashboardStats; refreshDigest: boolean }) {
   const router = useRouter();
   const [s, setS] = useState(initial);
-  const [day, setDay] = useState("");
   const [bump, setBump] = useState<string[]>([]);
   const [online, setOnline] = useState(true);
   const cur = useRef(initial);
@@ -133,70 +156,6 @@ export default function LiveDashboard({ initial, refreshDigest }: { initial: Das
       </div>
 
       <DailySummary s={s} />
-
-      {s.groups.length > 0 && (() => {
-        // วันที่ให้เลือก = เฉพาะวันที่มีการลงทะเบียนหรือเช็คอินจริงอย่างน้อย 1 คน
-        const perDay = s.perDay?.groups ?? {};
-        const dayOpts = (s.perDay?.days ?? []).filter((d) => Object.values(perDay).some((g) => (g.byDay[d]?.checkedIn ?? 0) > 0 || (g.byDay[d]?.registered ?? 0) > 0));
-        const sel = day && dayOpts.includes(day) ? day : "";
-        return (
-          <section className="card p-4 md:p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-[1rem] font-extrabold md:text-lg">แยกตามกลุ่ม</h2>
-              <select className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[0.8125rem] font-semibold text-ink" value={sel} onChange={(e) => setDay(e.target.value)} aria-label="เลือกวันที่">
-                <option value="">ทุกวัน</option>
-                {dayOpts.map((d) => <option key={d} value={d}>{dayLabel(d)}</option>)}
-              </select>
-            </div>
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {(() => {
-                const ohChecked = sel ? (s.perDay?.totalByDay?.[sel] ?? 0) : s.checkedIn;
-                const ohPct = pct(s.checkedIn, s.registered);
-                const part = (gid: string, total: number) => (sel ? (perDay[gid]?.byDay[sel]?.checkedIn ?? 0) : total);
-                return (
-                  <a href="/participants" className="block overflow-hidden rounded-xl border border-line bg-surface-2 p-3 hover:border-brand">
-                    <div className="flex items-center gap-2 text-[0.9375rem] font-bold"><i className="h-3 w-3 shrink-0 rounded-full bg-emerald-500" /><span className="truncate">งาน Open House</span></div>
-                    <div className="mt-1.5 flex items-baseline gap-1.5">
-                      <span className="text-2xl font-extrabold tabular-nums">{n(ohChecked)}</span>
-                      <span className="text-[0.8125rem] text-muted">{sel ? `คน เช็คอิน${dayLabel(sel)}` : `/ ${n(s.registered)} คน เข้างานแล้ว (${ohPct}%)`}</span>
-                    </div>
-                    {!sel && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-emerald-500 transition-all duration-700" style={{ width: `${Math.max(ohPct, ohPct ? 3 : 0)}%` }} /></div>}
-                    <p className="mt-1.5 text-[0.75rem] leading-snug text-muted">
-                      {sel ? `ลงทะเบียนมาวัน${dayLabel(sel).replace("วันที่ ", "ที่ ")} ${n(s.perDay?.regByDay?.[sel] ?? 0)} คน` : `ลงทะเบียนแยกวัน: ${(s.perDay?.days ?? []).filter((d) => (s.perDay?.regByDay?.[d] ?? 0) > 0).map((d) => `${dayLabel(d)} ${n(s.perDay.regByDay[d])}`).join(" · ") || "—"}${(s.perDay?.regUnknown ?? 0) > 0 ? ` · ไม่ทราบวัน ${n(s.perDay.regUnknown)}` : ""} คน`}
-                    </p>
-                    {(() => {
-                      const days = sel ? [sel] : (s.perDay?.days ?? []);
-                      const sum = (k: "form" | "checkin" | "group" | "assumed") => days.reduce((a, d) => a + (s.perDay?.regBasis?.[d]?.[k] ?? 0), 0);
-                      const parts = [[`ระบุไว้ในข้อมูล`, sum("form")], [`อนุมานจากวันที่เช็คอิน`, sum("checkin")], [`ตามวันแข่งขันของกลุ่ม`, sum("group")], [`คาดว่ามาวันถัดไป (ยังไม่เช็คอิน)`, sum("assumed")]].filter(([, v]) => (v as number) > 0);
-                      return parts.length ? <p className="mt-0.5 text-[0.6875rem] leading-snug text-muted">ที่มาของวันลงทะเบียน: {parts.map(([k, v]) => `${k} ${n(v as number)}`).join(" · ")}</p> : null;
-                    })()}
-                    <p className="mt-1 text-[0.75rem] leading-snug text-muted">
-                      ผู้เข้าร่วมทั่วไป {n(part("none", s.general.checkedIn))}{s.groups.map((g) => ` · ${g.label} ${n(part(g.id, g.checkedIn))}`).join("")}
-                    </p>
-                  </a>
-                );
-              })()}
-              {s.groups.map((g) => {
-                const ck = s.perDay?.groupCk?.[g.id] ?? {};
-                const nGroup = sel ? (ck[sel] ?? 0) : Object.values(ck).reduce((a, b) => a + b, 0);
-                const p = pct(nGroup, g.members);
-                const oh = sel ? (perDay[g.id]?.byDay[sel]?.checkedIn ?? 0) : g.checkedIn;
-                return (
-                  <a key={g.id} href={`/participants?group=${g.id}`} className="block overflow-hidden rounded-xl border border-line bg-surface-2 p-3 hover:border-brand">
-                    <div className="flex items-center gap-2 text-[0.9375rem] font-bold"><i className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.color }} /><span className="truncate">งานกลุ่ม {g.label}</span></div>
-                    <div className="mt-1.5 flex items-baseline gap-1.5">
-                      <span className="text-2xl font-extrabold tabular-nums">{n(nGroup)}</span>
-                      <span className="text-[0.8125rem] text-muted">/ {n(g.members)} คน เช็คอินงานกลุ่ม{sel ? ` (${dayLabel(sel)})` : ` (${p}%)`}</span>
-                    </div>
-                    {!sel && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(p, p ? 3 : 0)}%`, background: g.color }} /></div>}
-                    <p className="mt-1.5 text-[0.75rem] leading-snug text-muted">สมาชิกกลุ่มนี้ที่มางาน Open House: {n(oh)} คน</p>
-                  </a>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })()}
     </>
   );
 }
