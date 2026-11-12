@@ -22,6 +22,7 @@ const dayLabel = (d: string) => { const [, m, da] = d.split("-").map(Number); re
 export default function LiveDashboard({ initial, refreshDigest }: { initial: DashboardStats; refreshDigest: boolean }) {
   const router = useRouter();
   const [s, setS] = useState(initial);
+  const [day, setDay] = useState("");
   const [bump, setBump] = useState<string[]>([]);
   const [online, setOnline] = useState(true);
   const cur = useRef(initial);
@@ -92,41 +93,44 @@ export default function LiveDashboard({ initial, refreshDigest }: { initial: Das
         ))}
       </div>
 
-      {s.groups.length > 0 && (
-        <section className="card p-4 md:p-5">
-          <h2 className="mb-3 text-[1rem] font-extrabold md:text-lg">แยกตามกลุ่ม</h2>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {[{ id: "none", label: "ผู้เข้าร่วมทั่วไป", color: "#64748b", ...s.general }, ...s.groups].map((g) => {
-              const p = pct(g.checkedIn, g.members);
-              return (
-                <a key={g.id} href={`/participants?group=${g.id}`} className="block overflow-hidden rounded-xl border border-line bg-surface-2 p-3 hover:border-brand">
-                  <div className="flex items-center gap-2 text-[0.9375rem] font-bold"><i className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.color }} /><span className="truncate">{g.label}</span></div>
-                  <div className="mt-1.5 flex items-baseline gap-1.5">
-                    <span className="text-2xl font-extrabold tabular-nums">{n(g.checkedIn)}</span>
-                    <span className="text-[0.8125rem] text-muted">/ {n(g.members)} คน เข้างานแล้ว ({p}%)</span>
-                  </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(p, p ? 3 : 0)}%`, background: g.color }} /></div>
-                  {(() => {
-                    const pd = s.perDay?.groups[g.id];
-                    const rows = (s.perDay?.days ?? []).map((d) => ({ d, c: pd?.byDay[d] ?? { checkedIn: 0, registered: 0 } })).filter(({ d, c }) => c.checkedIn > 0 || c.registered > 0 || d === "2026-11-12" || d === "2026-11-13");
-                    return (
-                      <div className="mt-2.5 space-y-1 border-t border-line pt-2 text-[0.8125rem]">
-                        {rows.map(({ d, c }) => (
-                          <div key={d} className="flex items-baseline justify-between gap-2">
-                            <span className="font-semibold">{dayLabel(d)}</span>
-                            <span className="tabular-nums text-muted">เช็คอิน <b className="text-ink">{n(c.checkedIn)}</b>{c.registered > 0 ? <> / ลงทะเบียน {n(c.registered)}</> : null}</span>
-                          </div>
-                        ))}
-                        {pd && pd.unknown > 0 && <p className="text-[0.75rem] text-muted">ลงทะเบียนโดยยังไม่ระบุวัน {n(pd.unknown)} คน</p>}
-                      </div>
-                    );
-                  })()}
-                </a>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      {s.groups.length > 0 && (() => {
+        // วันที่ให้เลือก = เฉพาะวันที่มีการลงทะเบียนหรือเช็คอินจริงอย่างน้อย 1 คน
+        const perDay = s.perDay?.groups ?? {};
+        const dayOpts = (s.perDay?.days ?? []).filter((d) => Object.values(perDay).some((g) => (g.byDay[d]?.checkedIn ?? 0) > 0 || (g.byDay[d]?.registered ?? 0) > 0));
+        const sel = day && dayOpts.includes(day) ? day : "";
+        return (
+          <section className="card p-4 md:p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[1rem] font-extrabold md:text-lg">แยกตามกลุ่ม</h2>
+              <select className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[0.8125rem] font-semibold text-ink" value={sel} onChange={(e) => setDay(e.target.value)} aria-label="เลือกวันที่">
+                <option value="">ทุกวัน</option>
+                {dayOpts.map((d) => <option key={d} value={d}>{dayLabel(d)}</option>)}
+              </select>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {[{ id: "none", label: "ผู้เข้าร่วมทั่วไป", color: "#64748b", ...s.general }, ...s.groups].map((g) => {
+                const pd = perDay[g.id];
+                const c = sel ? (pd?.byDay[sel] ?? { checkedIn: 0, registered: 0 }) : null;
+                const checked = c ? c.checkedIn : g.checkedIn;
+                const p = pct(g.checkedIn, g.members);
+                return (
+                  <a key={g.id} href={`/participants?group=${g.id}`} className="block overflow-hidden rounded-xl border border-line bg-surface-2 p-3 hover:border-brand">
+                    <div className="flex items-center gap-2 text-[0.9375rem] font-bold"><i className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.color }} /><span className="truncate">{g.label}</span></div>
+                    <div className="mt-1.5 flex items-baseline gap-1.5">
+                      <span className="text-2xl font-extrabold tabular-nums">{n(checked)}</span>
+                      {c
+                        ? <span className="text-[0.8125rem] text-muted">คน เช็คอิน{dayLabel(sel)}{c.registered > 0 ? ` · ลงทะเบียนวันนั้น ${n(c.registered)}` : ""}</span>
+                        : <span className="text-[0.8125rem] text-muted">/ {n(g.members)} คน เข้างานแล้ว ({p}%)</span>}
+                    </div>
+                    {!c && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(p, p ? 3 : 0)}%`, background: g.color }} /></div>}
+                    {c && <p className="mt-1.5 text-[0.75rem] text-muted">ทั้งกลุ่มลงทะเบียน {n(g.members)} คน · เช็คอินรวม {n(g.checkedIn)} คน</p>}
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
     </>
   );
 }
