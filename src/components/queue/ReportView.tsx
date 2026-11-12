@@ -139,7 +139,7 @@ export default function ReportView({ board }: { board: Board }) {
         </div>
         <div className="demo-note"><b>นิยามข้อมูล:</b> “จำนวนรับคิว” คือจำนวนบัตรคิวที่ออก ไม่ใช่จำนวนบุคคลไม่ซ้ำ (นักเรียนคนเดียวอาจรับมากกว่า 1 คิว) · “ให้คำปรึกษาแล้ว” นับเฉพาะคิวที่พี่กดเสร็จสิ้น · เวลาเป็นเวลาจริงจากการกดเริ่มจนกดเสร็จสิ้น ไม่ใช่เวลาประมาณ 10 นาที</div>
       </div>
-      <div className="report-grid">
+      <div className="report-grid three">
         <div className="card pad"><small className="helper">บัตรคิวที่ออก</small><div className="report-value">{sum.count}</div><small className="helper">ทั้งหมดในช่วงที่เลือก</small></div>
         <div className="card pad"><small className="helper">ปรึกษาจริง</small><div className="report-value" style={{ color: "var(--good)" }}>{sum.done}</div><small className="helper">{sum.count ? Math.round((sum.done / sum.count) * 100) : 0}% ของบัตรคิวที่ออก</small></div>
         <div className="card pad"><small className="helper">ยกเลิก</small><div className="report-value" style={{ color: "#b91c1c" }}>{sum.cancelled}</div><small className="helper">น้องยกเลิกเอง {sum.selfCancelled} · ยกเลิกหลังเรียกแต่ไม่มา {sum.voided}</small></div>

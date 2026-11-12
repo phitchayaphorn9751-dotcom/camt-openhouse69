@@ -322,3 +322,7 @@ html[data-theme="dark"] .qp .b-DG { --branch-soft: rgb(42 166 108 / .16); --bran
 .qp .open-row.closed em { color: #b91c1c; }
 html[data-theme="dark"] .qp .open-row.open em { color: #4ade80; }
 html[data-theme="dark"] .qp .open-row.closed em { color: #f87171; }
+
+/* การ์ดสรุป 3 ใบ เรียงแถวเดียวทุกขนาดจอ */
+.qp .report-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 880px) { .qp .report-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .qp .report-grid.three .card.pad { padding: 12px; } .qp .report-grid.three .report-value { font-size: 26px; } }
