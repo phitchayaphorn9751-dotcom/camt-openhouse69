@@ -86,7 +86,7 @@ export default function AdvisorView({ board, isAdmin, act, reload }: { board: Bo
                   ) : active.status === "called" ? (
                     <div className="stack">
                       <button className="btn green big" onClick={() => void act("start", { id: active.id })}>✓ น้องมาถึง · เริ่มปรึกษา</button>
-                      <button className="btn danger" onClick={() => void voidTicket(active)}>ไม่มารับคิว · ยกเลิกคิว</button>
+                      <button className="btn danger" onClick={() => void voidTicket(active)}>ยกเลิกคิว</button>
                     </div>
                   ) : (<>
                     <LiveElapsed since={active.started_at} />

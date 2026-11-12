@@ -141,22 +141,9 @@ export default function ReportView({ board }: { board: Board }) {
       </div>
       <div className="report-grid">
         <div className="card pad"><small className="helper">บัตรคิวที่ออก</small><div className="report-value">{sum.count}</div><small className="helper">ทั้งหมดในช่วงที่เลือก</small></div>
-        <div className="card pad"><small className="helper">ให้คำปรึกษาเสร็จ</small><div className="report-value" style={{ color: "var(--good)" }}>{sum.done}</div><small className="helper">ปิดคิวสำเร็จ</small></div>
-        <div className="card pad"><small className="helper">ระยะเวลาเฉลี่ยต่อคิว</small><div className="report-value">{sum.avg === null ? "—" : fmtDuration(sum.avg)}</div><small className="helper">คิวที่เสร็จสิ้นเท่านั้น</small></div>
-        <div className="card pad"><small className="helper">เวลาปรึกษารวม</small><div className="report-value">{fmtDuration(sum.total)}</div><small className="helper">รวมเวลาของทุกโต๊ะ</small></div>
+        <div className="card pad"><small className="helper">ปรึกษาจริง</small><div className="report-value" style={{ color: "var(--good)" }}>{sum.done}</div><small className="helper">{sum.count ? Math.round((sum.done / sum.count) * 100) : 0}% ของบัตรคิวที่ออก</small></div>
+        <div className="card pad"><small className="helper">ยกเลิก</small><div className="report-value" style={{ color: "#b91c1c" }}>{sum.cancelled}</div><small className="helper">น้องยกเลิกเอง {sum.selfCancelled} · ยกเลิกหลังเรียกแต่ไม่มา {sum.voided}</small></div>
       </div>
-      <section className="card pad" style={{ marginTop: 14 }}>
-        <h2 className="section-title">คิวที่น้องจองมา เกิดอะไรขึ้นบ้าง</h2>
-        <p className="sub">ออกบัตรคิว <b>{sum.count}</b> = ปรึกษาจริง <b>{sum.done}</b> + ยกเลิก <b>{sum.cancelled}</b> + ยังอยู่ในระบบ <b>{sum.open}</b></p>
-        <div className="report-grid">
-          <div className="card pad"><small className="helper">ปรึกษาจริง</small><div className="report-value" style={{ color: "var(--good)" }}>{sum.done}</div><small className="helper">{sum.count ? Math.round((sum.done / sum.count) * 100) : 0}% ของบัตรคิวที่ออก</small></div>
-          <div className="card pad"><small className="helper">ยกเลิก</small><div className="report-value" style={{ color: "#b91c1c" }}>{sum.cancelled}</div><small className="helper">น้องยกเลิกเองตอนรอ {sum.selfCancelled} · ยกเลิกหลังเรียกแต่ไม่มา {sum.voided}</small></div>
-          <div className="card pad"><small className="helper">ยังอยู่ในระบบ</small><div className="report-value">{sum.open}</div><small className="helper">รอ / เรียกอยู่ / กำลังปรึกษา</small></div>
-        </div>
-        <div className="demo-note" style={{ marginTop: 10 }}>
-          <b>ยกเลิก</b> = คิวถูกปิดแบบจบเลย ไม่วนกลับมาเรียกอีก (ไม่มี “ข้าม” หรือ “คืนเข้าคิว” แล้ว) เกิดได้ 2 แบบ: (1) น้องกด “ยกเลิกคิว” เองระหว่างรอ (2) เจ้าหน้าที่เรียกคิวหรือรุ่นพี่ประจำโต๊ะกด “ยกเลิกคิว” หลังเรียกแล้วน้องไม่ไปที่โต๊ะ — ถ้ายังอยากปรึกษา ต้องสแกน QR รับคิวใหม่ (เลขคิวใหม่ ไปต่อท้ายแถว)
-        </div>
-      </section>
       <section className="card pad" style={{ marginTop: 14 }}>
         <div className="row between"><h2 className="section-title">จำนวนคิวแยกตามสาขา</h2><span className="helper">ครบ 5 สาขา</span></div>
         <div className="report-breakdown">{byBranch.map((b) => (
@@ -166,8 +153,8 @@ export default function ReportView({ board }: { board: Board }) {
       <section className="card pad" style={{ marginTop: 14 }}>
         <h2 className="section-title">รายงานแยกรายวัน</h2><p className="sub">วันที่ยังไม่มีคิวจะแสดงค่า 0</p>
         <div className="table-wrap"><table className="table report-table">
-          <thead><tr><th>วันที่</th><th>ออกคิว</th><th>ปรึกษาเสร็จ</th><th>ยกเลิก</th><th>คิวค้าง</th><th>เวลารวม</th><th>เฉลี่ยต่อคิว</th></tr></thead>
-          <tbody>{days.map((d) => { const r = summaries(forDate(d)); return <tr key={d}><td>{dateLabel(d)}</td><td>{r.count}</td><td>{r.done}</td><td>{r.cancelled}</td><td>{r.open}</td><td>{fmtDuration(r.total)}</td><td>{fmtDuration(r.avg)}</td></tr>; })}</tbody>
+          <thead><tr><th>วันที่</th><th>บัตรคิวที่ออก</th><th>ปรึกษาจริง</th><th>ยกเลิก</th></tr></thead>
+          <tbody>{days.map((d) => { const r = summaries(forDate(d)); return <tr key={d}><td>{dateLabel(d)}</td><td>{r.count}</td><td>{r.done}</td><td>{r.cancelled}</td></tr>; })}</tbody>
         </table></div>
       </section>
       <section className="card pad" style={{ marginTop: 14 }}>
