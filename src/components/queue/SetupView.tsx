@@ -73,10 +73,10 @@ export default function SetupView({ board, reload }: { board: Board; reload: () 
           {BRANCHES.map((b) => {
             const isOpen = !board.closed.includes(b.id);
             return (
-              <label key={b.id} className={`point-chip ${isOpen ? "on" : ""}`} style={{ "--bc": b.color, "--bi": b.ink } as React.CSSProperties}>
+              <label key={b.id} className={`open-row ${isOpen ? "open" : "closed"}`}>
                 <input type="checkbox" checked={isOpen} onChange={(e) => void patch({ branch: b.id, open: e.target.checked }, `${b.id} ${e.target.checked ? "เปิดรับปรึกษาแล้ว" : "ปิดรับปรึกษาแล้ว"}`)} />
-                <i className="bdot" /><b>{b.id}</b><span>{b.name}</span>
-                <b style={{ marginLeft: "auto", color: isOpen ? "#13784d" : "#b91c1c" }}>{isOpen ? "เปิดรับ" : "ปิดรับ"}</b>
+                <b>{b.id}</b><span>{b.name}</span>
+                <em>{isOpen ? "เปิดรับ" : "ปิดรับ"}</em>
               </label>
             );
           })}
@@ -102,9 +102,9 @@ export default function SetupView({ board, reload }: { board: Board; reload: () 
                 {BRANCHES.map((b) => {
                   const on = p.branches.includes(b.id);
                   return (
-                    <label key={b.id} className={`point-chip ${on ? "on" : ""}`} style={{ "--bc": b.color, "--bi": b.ink } as React.CSSProperties}>
+                    <label key={b.id} className={`point-chip ${on ? "on" : ""}`}>
                       <input type="checkbox" checked={on} onChange={() => toggle(p.id, b.id)} />
-                      <i className="bdot" /><b>{b.id}</b><span>{b.name}</span>
+                      <b>{b.id}</b><span>{b.name}</span>
                     </label>
                   );
                 })}
