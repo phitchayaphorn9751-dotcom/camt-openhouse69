@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { fetchAll } from "@/lib/fetch-all";
 import { requireRole } from "@/lib/auth";
 
 const body = z.union([z.object({ id: z.string().min(1).max(64) }), z.object({ all: z.literal(true) })]);
@@ -12,9 +13,11 @@ export async function DELETE(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
 
   const sb = db();
-  let q = sb.from("participants").select("id, extra").not("extra->survey", "is", null).limit(20000);
-  if ("id" in parsed.data) q = q.eq("id", parsed.data.id);
-  const { data, error } = await q;
+  const one = "id" in parsed.data ? parsed.data.id : null;
+  const { data, error } = await fetchAll(() => {
+    const q = sb.from("participants").select("id, extra").not("extra->survey", "is", null).order("id");
+    return one ? q.eq("id", one) : q;
+  });
   if (error) return NextResponse.json({ error: "อ่านข้อมูลไม่สำเร็จ" }, { status: 500 });
 
   let removed = 0;

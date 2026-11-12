@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { fetchAll } from "@/lib/fetch-all";
 import { requireRole } from "@/lib/auth";
 import { getSurvey, type ParticipantExtra } from "@/lib/survey-server";
 
@@ -12,9 +13,7 @@ const esc = (v: unknown) => {
 export async function GET() {
   if (!(await requireRole("admin"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const survey = await getSurvey();
-  const { data, error } = await db()
-    .from("participants").select("code, name, school, extra")
-    .not("extra->survey", "is", null).limit(20000);
+  const { data, error } = await fetchAll(() => db().from("participants").select("code, name, school, extra").not("extra->survey", "is", null).order("id"));
   if (error) return NextResponse.json({ error: "query failed" }, { status: 500 });
 
   const head = ["รหัส", "ชื่อ-นามสกุล", "โรงเรียน", "ตอบเมื่อ", ...survey.questions.map((q) => q.label)];

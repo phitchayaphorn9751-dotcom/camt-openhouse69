@@ -16,6 +16,9 @@ type Card = { key: keyof Pick<DashboardStats, "registered" | "checkedIn" | "surv
  * Dashboard แบบสด: ลงทะเบียน / เข้างาน / ตอบแบบประเมิน / รับรางวัล
  * เลขเปลี่ยนเองโดยไม่ต้องรีเฟรช เลขที่เพิ่มขึ้นจะกระพริบสั้นๆ
  */
+const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const dayLabel = (d: string) => { const [, m, da] = d.split("-").map(Number); return `วันที่ ${da} ${MONTHS[m - 1]}`; };
+
 export default function LiveDashboard({ initial, refreshDigest }: { initial: DashboardStats; refreshDigest: boolean }) {
   const router = useRouter();
   const [s, setS] = useState(initial);
@@ -103,6 +106,21 @@ export default function LiveDashboard({ initial, refreshDigest }: { initial: Das
                     <span className="text-[0.8125rem] text-muted">/ {n(g.members)} คน เข้างานแล้ว ({p}%)</span>
                   </div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(p, p ? 3 : 0)}%`, background: g.color }} /></div>
+                  {(() => {
+                    const pd = s.perDay?.groups[g.id];
+                    const rows = (s.perDay?.days ?? []).map((d) => ({ d, c: pd?.byDay[d] ?? { checkedIn: 0, registered: 0 } })).filter(({ d, c }) => c.checkedIn > 0 || c.registered > 0 || d === "2026-11-12" || d === "2026-11-13");
+                    return (
+                      <div className="mt-2.5 space-y-1 border-t border-line pt-2 text-[0.8125rem]">
+                        {rows.map(({ d, c }) => (
+                          <div key={d} className="flex items-baseline justify-between gap-2">
+                            <span className="font-semibold">{dayLabel(d)}</span>
+                            <span className="tabular-nums text-muted">เช็คอิน <b className="text-ink">{n(c.checkedIn)}</b>{c.registered > 0 ? <> / ลงทะเบียน {n(c.registered)}</> : null}</span>
+                          </div>
+                        ))}
+                        {pd && pd.unknown > 0 && <p className="text-[0.75rem] text-muted">ลงทะเบียนโดยยังไม่ระบุวัน {n(pd.unknown)} คน</p>}
+                      </div>
+                    );
+                  })()}
                 </a>
               );
             })}

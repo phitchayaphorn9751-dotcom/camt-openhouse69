@@ -5,6 +5,7 @@ import SurveyQrCard from "@/components/admin/SurveyQrCard";
 import SurveyStudio from "@/components/admin/SurveyStudio";
 import SurveyResponses, { type Resp } from "@/components/admin/SurveyResponses";
 import { db } from "@/lib/db";
+import { fetchAll } from "@/lib/fetch-all";
 import { getRole } from "@/lib/auth";
 import { getSurvey, type ParticipantExtra } from "@/lib/survey-server";
 
@@ -16,7 +17,7 @@ export default async function AdminSurveyPage() {
 
   const [survey, { data: done }] = await Promise.all([
     getSurvey(),
-    db().from("participants").select("id, name, school, extra").not("extra->survey", "is", null).limit(20000),
+    fetchAll(() => db().from("participants").select("id, name, school, extra").not("extra->survey", "is", null).order("id")),
   ]);
   const rows: Resp[] = (done ?? [])
     .map((p) => {

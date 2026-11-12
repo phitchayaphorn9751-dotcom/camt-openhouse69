@@ -1,3 +1,4 @@
+import { fetchAll } from "@/lib/fetch-all";
 import { db } from "@/lib/db";
 
 type Extra = { level?: string; grade?: string; province?: string; slot?: string; slotKey?: string; survey?: unknown; reward?: { at?: string }; mail?: { sentAt?: string } };
@@ -37,7 +38,7 @@ export async function queryParticipants(o: { q?: string; filter?: string; slot?:
   };
 
   // รายการรอบเวลา (ทุกคน) ดึงพร้อมกับรายชื่อ ไม่รอกัน
-  const slotsQuery = wantSlots ? sb.from("participants").select("extra").limit(20000) : null;
+  const slotsQuery = wantSlots ? fetchAll(() => sb.from("participants").select("extra").order("id")) : null;
   const [first, slotsRes] = await Promise.all([build(true), slotsQuery ?? Promise.resolve({ data: null })]);
   let { data, error } = first;
   // ยังไม่ได้รัน SQL ตารางกลุ่ม → ใช้การดึงแบบเดิมที่ไม่มีกลุ่ม (เว็บยังทำงานต่อได้)

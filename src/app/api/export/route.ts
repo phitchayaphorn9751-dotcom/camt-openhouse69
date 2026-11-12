@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { fetchAll } from "@/lib/fetch-all";
 import { requireRole } from "@/lib/auth";
 import { groupsByParticipant, listGroups } from "@/lib/groups";
 
@@ -18,11 +19,14 @@ export async function GET(req: Request) {
   const gSel = gParam && gParam !== "none" ? (await listGroups()).find((g) => g.id === gParam) : undefined;
   const onlyNone = gParam === "none";
 
-  let q = sb.from("participants")
-    .select(`id, code, name, email, phone, school, source, extra, created_at, checkins(checked_in_at, method, station)${gSel ? ", pgf:participant_groups!inner(group_id)" : ""}` as "*")
-    .order("created_at", { ascending: true });
-  if (gSel) q = q.eq("pgf.group_id", gSel.id);
-  const { data: all, error } = await q.limit(20000);
+  const build = () => {
+    let q = sb.from("participants")
+      .select(`id, code, name, email, phone, school, source, extra, created_at, checkins(checked_in_at, method, station)${gSel ? ", pgf:participant_groups!inner(group_id)" : ""}` as "*")
+      .order("created_at", { ascending: true }).order("id");
+    if (gSel) q = q.eq("pgf.group_id", gSel.id);
+    return q;
+  };
+  const { data: all, error } = await fetchAll(build);
   if (error) return NextResponse.json({ error: "query failed" }, { status: 500 });
 
   // กลุ่มของแต่ละคน (ดึงเป็นชุด ชุดละ 500 คน)

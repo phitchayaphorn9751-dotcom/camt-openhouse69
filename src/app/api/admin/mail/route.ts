@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { fetchAll } from "@/lib/fetch-all";
 import { getMailTemplate } from "@/lib/mail-template";
 import { defaultVariant, familyCid, familyTicketEmail, mailConfigured, mailSender, QR_CID, sendMail, siteUrl, ticketEmail, ticketQrPng } from "@/lib/mail";
 import { slotDisplay } from "@/lib/slot";
@@ -32,10 +33,12 @@ export async function GET(req: Request) {
   const withWalkin = sp.get("walkin") === "1";
   const group = validGid(sp.get("group"));
   if (sp.get("list") === "1") {
-    let lq = db().from("participants").select(`id, name, email, source, extra${groupEmbed(group)}` as "*").not("email", "is", null);
-    lq = scoped(lq, group);
-    if (!withWalkin) lq = lq.neq("source", "walkin");
-    const { data: all } = await lq.order("name", { ascending: true }).limit(20000);
+    const { data: all } = await fetchAll(() => {
+      let lq = db().from("participants").select(`id, name, email, source, extra${groupEmbed(group)}` as "*").not("email", "is", null);
+      lq = scoped(lq, group);
+      if (!withWalkin) lq = lq.neq("source", "walkin");
+      return lq.order("name", { ascending: true }).order("id");
+    });
     const items = (all ?? []).map((p) => {
       const x = (p.extra ?? {}) as Extra;
       const sm = sentOf(x, realGroup(group));
@@ -43,9 +46,10 @@ export async function GET(req: Request) {
     });
     return NextResponse.json({ items });
   }
-  let sq = db().from("participants").select(`email, source, extra${groupEmbed(group)}` as "*");
-  sq = scoped(sq, group);
-  const { data } = await sq.limit(20000);
+  const { data } = await fetchAll(() => {
+    const sq = db().from("participants").select(`email, source, extra${groupEmbed(group)}` as "*");
+    return scoped(sq, group).order("id");
+  });
   let withEmail = 0, sent = 0, pending = 0;
   for (const p of data ?? []) {
     if (!p.email || (p.source === "walkin" && !withWalkin)) continue;

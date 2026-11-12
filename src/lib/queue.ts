@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { fetchAll } from "@/lib/fetch-all";
 import { bust, cached } from "@/lib/memo";
 
 /** สาขาทั้ง 5 และสีประจำสาขา (ใช้ทั้งฝั่งน้องและเจ้าหน้าที่) */
@@ -60,7 +61,7 @@ export async function setBranchOpen(branch: string, open: boolean): Promise<bool
 
 /** คิวที่รออยู่ของวันนี้ (แคช 3 วินาที ใช้ร่วมกันทุกคนที่เปิดหน้า /my) */
 const waitingRows = () => cached(`queue:waiting:${eventDate()}`, 3_000, async () => {
-  const { data } = await db().from("queue_tickets").select("branch, queued_at").eq("event_date", eventDate()).eq("status", "waiting").limit(5000);
+  const { data } = await fetchAll(() => db().from("queue_tickets").select("branch, queued_at").eq("event_date", eventDate()).eq("status", "waiting").order("queued_at").order("id"));
   return (data ?? []) as { branch: string; queued_at: string }[];
 });
 
@@ -226,7 +227,7 @@ export async function getBoard(device?: string): Promise<Board> {
   const day = eventDate();
   const [desksRes, ticketsRes, open, points, closed] = await Promise.all([
     sb.from("queue_desks").select("key, branch, num, point, enabled, claimed_by, claimed_at"),
-    sb.from("queue_tickets").select(`${COLS}, participants(name, school, extra)`).eq("event_date", day).limit(5000),
+    fetchAll(() => sb.from("queue_tickets").select(`${COLS}, participants(name, school, extra)`).eq("event_date", day).order("created_at").order("id")),
     queueOpen(),
     getPoints(),
     getClosedBranches(),
@@ -258,7 +259,7 @@ export const DEFAULT_CONSULT_MIN = 10;
 const etaStats = () => cached(`queue:eta:${eventDate()}`, 15_000, async () => {
   const sb = db();
   const [doneRes, deskRes] = await Promise.all([
-    sb.from("queue_tickets").select("branch, started_at, finished_at").eq("event_date", eventDate()).eq("status", "done").not("started_at", "is", null).not("finished_at", "is", null).limit(5000),
+    fetchAll(() => sb.from("queue_tickets").select("branch, started_at, finished_at").eq("event_date", eventDate()).eq("status", "done").not("started_at", "is", null).not("finished_at", "is", null).order("id")),
     sb.from("queue_desks").select("branch, enabled, claimed_by"),
   ]);
   const sum: Record<string, { n: number; min: number }> = {};

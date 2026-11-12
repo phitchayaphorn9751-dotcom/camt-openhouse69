@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { fetchAll } from "@/lib/fetch-all";
 import { dayPeriod } from "@/lib/slot";
 
 type Row = { checked_in_at: string; participants: { code: string; name: string; school: string | null; source: string } | { code: string; name: string; school: string | null; source: string }[] | null };
@@ -15,7 +16,7 @@ export type RosterSlot = { key: string; label: string; count: number; level: "al
  * want: "" = ทั้งหมด · "day:YYYY-MM-DD" = ทั้งวัน · "YYYY-MM-DD|เช้า" / "YYYY-MM-DD|บ่าย" = ช่วงนั้น
  */
 export async function checkinRoster(want: string) {
-  const { data, error } = await db().from("checkins").select("checked_in_at, participants(code, name, school, source)").order("checked_in_at", { ascending: false }).limit(20000);
+  const { data, error } = await fetchAll(() => db().from("checkins").select("checked_in_at, participants(code, name, school, source)").order("checked_in_at", { ascending: false }).order("id"));
   if (error) throw new Error("query failed");
   const rows = ((data ?? []) as unknown as Row[]).map((r) => {
     const p = Array.isArray(r.participants) ? r.participants[0] : r.participants;

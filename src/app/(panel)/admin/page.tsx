@@ -5,6 +5,7 @@ import LiveDashboard from "@/components/admin/LiveDashboard";
 import SurveyDigest from "@/components/admin/SurveyDigest";
 import { getRole } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { fetchAll } from "@/lib/fetch-all";
 import { listGroups } from "@/lib/groups";
 import { getDashboardStats } from "@/lib/stats";
 import { getSurvey, type ParticipantExtra } from "@/lib/survey-server";
@@ -21,7 +22,7 @@ export default async function AdminPage() {
   const [stats, surveyDef, { data: surveyRows }, groups] = await Promise.all([
     getDashboardStats(),
     role === "admin" ? getSurvey() : Promise.resolve(null),
-    role === "admin" ? db().from("participants").select("extra").not("extra->survey", "is", null).limit(20000) : Promise.resolve({ data: null }),
+    role === "admin" ? fetchAll(() => db().from("participants").select("extra").not("extra->survey", "is", null).order("id")) : Promise.resolve({ data: null }),
     role === "admin" ? listGroups() : Promise.resolve([]),
   ]);
   const surveyAnswers = (surveyRows ?? []).map((p) => (((p.extra ?? {}) as ParticipantExtra).survey?.answers ?? {}) as Record<string, unknown>);

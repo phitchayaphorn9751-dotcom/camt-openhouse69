@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { fetchAll } from "@/lib/fetch-all";
 import { urlQrDataUrl, urlQrPng, mailConfigured, sendMail } from "@/lib/mail";
 import { CAMPAIGN_CID, campaignEmail, createCampaign, deleteCampaign, getCampaign, hasQr, listCampaigns, mergeCampaign, qrImageAttachment, saveCampaign, type Campaign } from "@/lib/mail-campaign";
 
@@ -36,10 +37,12 @@ export async function GET(req: Request) {
   if (sp.get("preview") === "1") return NextResponse.json(await previewOf(config));
   const group = validGid(sp.get("group"));
   const walkin = sp.get("walkin") === "1";
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let q: any = db().from("participants").select(`id, name, email, source, extra${groupEmbed(group)}` as "*").not("email", "is", null);
-  q = scoped(q, group);
-  const { data } = await q.order("name", { ascending: true }).limit(20000);
+  const { data } = await fetchAll(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let q: any = db().from("participants").select(`id, name, email, source, extra${groupEmbed(group)}` as "*").not("email", "is", null);
+    q = scoped(q, group);
+    return q.order("name", { ascending: true }).order("id");
+  });
   const rows = ((data ?? []) as Row[]).filter((p) => walkin || p.source !== "walkin");
   if (sp.get("list") === "1") {
     return NextResponse.json({ items: rows.map((p) => { const m = markOf(p.extra, config.id); return { id: p.id, name: p.name, email: p.email, status: m?.sentAt ? "sent" : "pending", sentAt: m?.sentAt ?? null }; }) });

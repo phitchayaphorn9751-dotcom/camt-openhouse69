@@ -1,4 +1,6 @@
 import { db } from "@/lib/db";
+import { fetchAll } from "@/lib/fetch-all";
+import { slotBucket } from "@/lib/slot";
 
 export type Group = { id: string; label: string; color: string; sort: number };
 export type GroupStat = Group & { members: number; checkedIn: number };
@@ -17,7 +19,7 @@ export async function groupStats(): Promise<GroupStat[]> {
   const sb = db();
   const groups = await listGroups();
   if (!groups.length) return [];
-  const { data } = await sb.from("participant_groups").select("group_id, participants!inner(checkins(id))").limit(50000);
+  const { data } = await fetchAll(() => sb.from("participant_groups").select("group_id, participants!inner(checkins(id))").order("group_id").order("participant_id"));
   const m = new Map<string, { members: number; checkedIn: number }>();
   for (const g of groups) m.set(g.id, { members: 0, checkedIn: 0 });
   for (const row of (data ?? []) as unknown as { group_id: string; participants: { checkins: unknown } | { checkins: unknown }[] }[]) {
@@ -74,7 +76,7 @@ export async function isInGroup(participantId: string, groupId: string): Promise
 
 /** จำนวนคน (ไม่ซ้ำ) ที่อยู่ในกลุ่มอย่างน้อย 1 กลุ่ม และในนั้นเช็คอินแล้วกี่คน — ใช้หาจำนวน "ผู้เข้าร่วมทั่วไป" */
 export async function groupedPeople(): Promise<{ people: number; checked: number }> {
-  const { data, error } = await db().from("participant_groups").select("participant_id, participants!inner(checkins(id))").limit(50000);
+  const { data, error } = await fetchAll(() => db().from("participant_groups").select("participant_id, participants!inner(checkins(id))").order("participant_id").order("group_id"));
   if (error) return { people: 0, checked: 0 };
   const seen = new Map<string, boolean>();
   for (const row of (data ?? []) as unknown as { participant_id: string; participants: { checkins: unknown } | { checkins: unknown }[] }[]) {
@@ -83,4 +85,38 @@ export async function groupedPeople(): Promise<{ people: number; checked: number
     seen.set(row.participant_id, Array.isArray(ck) ? ck.length > 0 : !!ck);
   }
   return { people: seen.size, checked: [...seen.values()].filter(Boolean).length };
+}
+
+export type DayCount = { checkedIn: number; registered: number };
+/**
+ * จำนวนต่อกลุ่มแยกวัน: เช็คอิน = นับจากวันที่เช็คอินจริง (เวลาไทย) · ลงทะเบียน = วันที่ระบุตอนลงทะเบียน (ถ้ามี) ที่ไม่มีวัน = unknown
+ * คีย์กลุ่ม "none" = ผู้เข้าร่วมทั่วไป (ไม่อยู่กลุ่มใด)
+ */
+export async function groupDays(): Promise<{ days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }> }> {
+  const sb = db();
+  const [pg, ck, ps] = await Promise.all([
+    fetchAll(() => sb.from("participant_groups").select("participant_id, group_id").order("participant_id").order("group_id")),
+    fetchAll(() => sb.from("checkins").select("participant_id, checked_in_at").order("checked_in_at", { ascending: true }).order("id")),
+    fetchAll(() => sb.from("participants").select("id, extra").order("id")),
+  ]);
+  const bkk = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date(iso));
+  const gOf = new Map<string, string[]>();
+  for (const r of (pg.data ?? []) as { participant_id: string; group_id: string }[]) (gOf.get(r.participant_id) ?? gOf.set(r.participant_id, []).get(r.participant_id)!).push(r.group_id);
+  const inDay = new Map<string, string>();
+  for (const r of (ck.data ?? []) as { participant_id: string; checked_in_at: string }[]) if (!inDay.has(r.participant_id)) inDay.set(r.participant_id, bkk(r.checked_in_at));
+  const out: Record<string, { byDay: Record<string, DayCount>; unknown: number }> = {};
+  const daySet = new Set<string>(["2026-11-12", "2026-11-13"]);
+  const cell = (gid: string, d: string) => ((out[gid] ??= { byDay: {}, unknown: 0 }).byDay[d] ??= { checkedIn: 0, registered: 0 });
+  for (const p of (ps.data ?? []) as { id: string; extra: { slot?: string; slotKey?: string } | null }[]) {
+    const gids = gOf.get(p.id) ?? ["none"];
+    const b = slotBucket(p.extra?.slot, p.extra?.slotKey);
+    const regDay = b === "none" ? null : b.slice(0, 10);
+    const ciDay = inDay.get(p.id) ?? null;
+    for (const gid of gids) {
+      (out[gid] ??= { byDay: {}, unknown: 0 });
+      if (regDay) { daySet.add(regDay); cell(gid, regDay).registered++; } else out[gid].unknown++;
+      if (ciDay) { daySet.add(ciDay); cell(gid, ciDay).checkedIn++; }
+    }
+  }
+  return { days: [...daySet].sort(), groups: out };
 }

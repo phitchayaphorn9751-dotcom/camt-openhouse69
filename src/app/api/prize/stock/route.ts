@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAny } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { fetchAll } from "@/lib/fetch-all";
 import { listPrizes } from "@/lib/prizes";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export async function GET() {
   if (!(await requireAny("prize"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const [prizes, { data }] = await Promise.all([
     listPrizes(),
-    db().from("participants").select("id, code, name, school, extra").not("extra->prize", "is", null).limit(10000),
+    fetchAll(() => db().from("participants").select("id, code, name, school, extra").not("extra->prize", "is", null).order("id")),
   ]);
   const labelOf = new Map(prizes.map((p) => [p.id, p.label]));
   const winners = ((data ?? []) as unknown as { id: string; code: string; name: string; school: string | null; extra: X }[])

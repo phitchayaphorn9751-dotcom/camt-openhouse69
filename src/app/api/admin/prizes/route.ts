@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { fetchAll } from "@/lib/fetch-all";
 import { bustPrizes, getSoldOutMessage, listPrizes, logStock, restockPrize } from "@/lib/prizes";
 import { voidPrize } from "@/lib/reward-server";
 
@@ -25,7 +26,7 @@ export async function GET() {
   const t = await sb.from("prizes").select("id").limit(1);
   if (t.error) return NextResponse.json({ error: "ยังไม่ได้สร้างตารางของรางวัล (รันไฟล์ SQL 0007_prizes.sql ใน Supabase ก่อน)", prizes: [], winners: [], actual: {}, soldOutMessage: "", log: [], logReady: false }, { status: 200, ...noStore });
   const logRes = await sb.from("prize_stock_log").select("id, prize_id, label, delta, stock_after, note, created_at").order("created_at", { ascending: false }).limit(300);
-  const [soldOutMessage, prizes, { data }] = await Promise.all([getSoldOutMessage(), listPrizes(), sb.from("participants").select("id, code, name, school, extra").not("extra->prize", "is", null).limit(10000)]);
+  const [soldOutMessage, prizes, { data }] = await Promise.all([getSoldOutMessage(), listPrizes(), fetchAll(() => sb.from("participants").select("id, code, name, school, extra").not("extra->prize", "is", null).order("id"))]);
   const labelOf = new Map(prizes.map((p) => [p.id, p.label]));
   const winners = ((data ?? []) as unknown as { id: string; code: string; name: string; school: string | null; extra: X }[])
     .map((r) => ({ id: r.id, code: r.code, name: r.name, school: r.school, prize: labelOf.get(r.extra.prize!.id) ?? r.extra.prize!.label, prizeId: r.extra.prize!.id, drawnAt: r.extra.prize!.at, redeemedAt: r.extra.reward?.at ?? null }))
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
   if (body?.action === "recount") {
-    const { data } = await sb.from("participants").select("extra").not("extra->prize", "is", null).limit(10000);
+    const { data } = await fetchAll(() => sb.from("participants").select("extra").not("extra->prize", "is", null).order("id"));
     const actual: Record<string, number> = {};
     for (const r of (data ?? []) as unknown as { extra: X }[]) { const id = r.extra.prize?.id; if (id) actual[id] = (actual[id] ?? 0) + 1; }
     for (const p of await listPrizes()) await sb.from("prizes").update({ won: actual[p.id] ?? 0 }).eq("id", p.id);
