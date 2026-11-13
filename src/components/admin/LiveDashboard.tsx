@@ -31,7 +31,7 @@ function DailySummary({ s }: { s: DashboardStats }) {
   const blocks = days.map((d) => ({
     d,
     total: `${n(pd.shownTotal?.[d] ?? 0)} / ${n(pd.regByDay[d] ?? 0)}`,
-    rows: names.map(([id, label]) => ({ label, c: pd.groups[id]?.byDay[d] })).filter((r) => (r.c?.registered ?? 0) > 0).map((r) => ({ label: r.label, v: `${n(r.c!.checkedIn)} / ${n(r.c!.registered)}` })),
+    rows: names.map(([id, label]) => ({ label, c: pd.groups[id]?.byDay[d] })).map((r) => ({ label: r.label, v: `${n(r.c?.checkedIn ?? 0)} / ${n(r.c?.registered ?? 0)}` })),
     assumed: pd.regBasis?.[d]?.assumed ?? 0,
   }));
   const text = blocks.map((b) => `${dayLabel(b.d).replace("วันที่ ", "")} (รวม ${b.total})\n${b.rows.map((r) => `- ${r.label} ${r.v}`).join("\n")}`).join("\n\n");
