@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/admin/AdminShell";
+import PrizeHelpDesk from "@/components/admin/PrizeHelpDesk";
 import PrizeStockView from "@/components/admin/PrizeStockView";
 import { getRole, homeOf } from "@/lib/auth";
 
@@ -12,7 +13,8 @@ export default async function PrizeDeskPage() {
   if (role !== "prize" && role !== "admin") redirect(homeOf(role));
   return (
     <>
-      <PageHeader title="ของรางวัล" subtitle="ดูจำนวนคงเหลือของแต่ละรายการ · อัปเดตอัตโนมัติ" icon="gift" />
+      <PageHeader title="ของรางวัล" subtitle="ช่วยรับรางวัลให้น้อง · ดูจำนวนคงเหลือ (อัปเดตอัตโนมัติ)" icon="gift" />
+      <PrizeHelpDesk />
       <PrizeStockView />
     </>
   );

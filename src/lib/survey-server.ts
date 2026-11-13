@@ -13,12 +13,17 @@ export function getSurvey(): Promise<Survey> {
 }
 
 export type ParticipantExtra = {
-  survey?: { answers: Record<string, unknown>; at: string };
+  survey?: { answers: Record<string, unknown>; at: string; by?: string };
   [k: string]: unknown;
 };
 
 /** บันทึกคำตอบแบบประเมินของผู้ใช้ (ระบุด้วยอีเมลที่ล็อกอิน): ต้องเช็คอินแล้ว และส่งได้ครั้งเดียว */
 export async function submitSurvey(email: string, rawAnswers: unknown): Promise<{ status: number; body: { ok?: true; error?: string } }> {
+  return submitSurveyById((await peopleOf(email)).selectedId, rawAnswers);
+}
+
+/** เหมือน submitSurvey แต่ระบุด้วย id ผู้เข้าร่วม (เจ้าหน้าที่ช่วยทำให้ ใส่ by = บทบาทที่กด) */
+export async function submitSurveyById(selectedId: string | null, rawAnswers: unknown, by?: string): Promise<{ status: number; body: { ok?: true; error?: string } }> {
   const survey = await getSurvey();
   if (!survey.enabled) return { status: 403, body: { error: "ขณะนี้ยังไม่เปิดแบบประเมิน" } };
 
@@ -26,7 +31,6 @@ export async function submitSurvey(email: string, rawAnswers: unknown): Promise<
   if (!v.ok) return { status: 400, body: { error: v.error } };
 
   const sb = db();
-  const { selectedId } = await peopleOf(email);
   const { data: p } = selectedId
     ? await sb.from("participants").select("id, extra, checkins(id)").eq("id", selectedId).maybeSingle()
     : { data: null };
@@ -41,7 +45,7 @@ export async function submitSurvey(email: string, rawAnswers: unknown): Promise<
   // เขียนเฉพาะเมื่อยังไม่เคยมีคำตอบ (กันส่งซ้ำพร้อมกัน)
   const { data: done, error } = await sb
     .from("participants")
-    .update({ extra: { ...extra, survey: { answers: v.answers, at: new Date().toISOString() } } })
+    .update({ extra: { ...extra, survey: { answers: v.answers, at: new Date().toISOString(), ...(by ? { by } : {}) } } })
     .eq("id", p.id)
     .is("extra->survey", null)
     .select("id");

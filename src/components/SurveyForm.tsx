@@ -6,7 +6,7 @@ import { isHead, type Answers, type Question, type Survey } from "@/lib/survey";
 import { confirmDialog, notify } from "@/lib/toast";
 
 /** แบบประเมินฝั่งผู้ใช้: ให้ดาว / เลือกข้อเดียว / เลือกหลายข้อ / ข้อความ */
-export default function SurveyForm({ survey, preview = false }: { survey: Survey; preview?: boolean }) {
+export default function SurveyForm({ survey, preview = false, submitFn, onDone }: { survey: Survey; preview?: boolean; submitFn?: (a: Answers) => Promise<{ ok: boolean; status: number; error?: string }>; onDone?: () => void }) {
   const router = useRouter();
   const { t } = useLang();
   const [a, setA] = useState<Answers>({});
@@ -59,11 +59,13 @@ export default function SurveyForm({ survey, preview = false }: { survey: Survey
     }
     if (!(await confirmDialog(t("ยืนยันส่งแบบประเมิน?"), t("ส่งแล้วจะแก้ไขคำตอบไม่ได้"), { okLabel: t("ส่งเลย") }))) return;
     setBusy(true); setErr("");
-    const r = await fetch("/api/survey/submit", { method: "POST", body: JSON.stringify({ answers: a }) });
+    // ส่งแทนผู้เข้าร่วม (เจ้าหน้าที่ช่วยทำ) ใช้ submitFn แทนการเรียก API ของผู้ใช้
+    const r = submitFn ? await submitFn(a).then((x) => ({ ok: x.ok, status: x.status, json: async () => ({ error: x.error }) })) : await fetch("/api/survey/submit", { method: "POST", body: JSON.stringify({ answers: a }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok && r.status !== 409) { setErr(j.error ? t(j.error) : t("ส่งไม่สำเร็จ กรุณาลองใหม่")); notify("error", t("ส่งแบบประเมินไม่สำเร็จ"), j.error ? t(j.error) : t("กรุณาลองใหม่")); setBusy(false); return; }
     if (r.status === 409) notify("info", t("คุณส่งแบบประเมินไปแล้ว"));
     else notify("success", t("ส่งแบบประเมินเรียบร้อย"), t("ขอบคุณที่ร่วมตอบแบบประเมิน"));
+    if (onDone) { onDone(); return; }
     router.replace("/my");
     router.refresh();
   }

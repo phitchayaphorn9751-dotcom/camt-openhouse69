@@ -4,14 +4,18 @@ import { getSoldOutMessage, prizesEnabled, releasePrize, reservePrize } from "@/
 import { rewardEligible } from "@/lib/survey";
 import { getSurvey, type ParticipantExtra } from "@/lib/survey-server";
 
-type DrawnPrize = { id: string; label: string; at: string };
-type Extra = ParticipantExtra & { reward?: { at: string }; prize?: DrawnPrize };
+type DrawnPrize = { id: string; label: string; at: string; by?: string };
+type Extra = ParticipantExtra & { reward?: { at: string; by?: string }; prize?: DrawnPrize };
 type Out = { status: number; body: { ok?: true; claimedAt?: string; error?: string } };
 
 /** บันทึกว่าผู้ใช้รับของที่ระลึกแล้ว (ระบุด้วยอีเมลที่ล็อกอิน): ต้องเช็คอิน+ประเมินแล้ว และรับได้ครั้งเดียว */
 export async function claimReward(email: string): Promise<Out> {
+  return claimRewardById((await peopleOf(email)).selectedId);
+}
+
+/** เหมือน claimReward แต่ระบุด้วย id ผู้เข้าร่วม (เจ้าหน้าที่ช่วยทำให้ ใส่ by = บทบาทที่กด) */
+export async function claimRewardById(selectedId: string | null, by?: string): Promise<Out> {
   const sb = db();
-  const { selectedId } = await peopleOf(email);
   const { data: p } = selectedId
     ? await sb.from("participants").select("id, extra, checkins(id)").eq("id", selectedId).maybeSingle()
     : { data: null };
@@ -30,7 +34,7 @@ export async function claimReward(email: string): Promise<Out> {
   const at = new Date().toISOString();
   const { data: done, error } = await sb
     .from("participants")
-    .update({ extra: { ...extra, reward: { at } } })
+    .update({ extra: { ...extra, reward: { at, ...(by ? { by } : {}) } } })
     .eq("id", p.id)
     .is("extra->reward", null)
     .select("id");
@@ -54,8 +58,12 @@ type DrawOut = { status: number; body: { ok?: true; prize?: { label: string }; e
 
 /** ผู้ใช้กด "สุ่มรางวัล" บนตั๋วของตัวเอง: ต้องเช็คอิน (+ทำแบบประเมินถ้าเปิดอยู่) สุ่มได้ครั้งเดียว ได้ของจากรายการที่แอดมินใส่ไว้ตามน้ำหนักโอกาส */
 export async function drawReward(email: string): Promise<DrawOut> {
+  return drawRewardById((await peopleOf(email)).selectedId);
+}
+
+/** เหมือน drawReward แต่ระบุด้วย id ผู้เข้าร่วม (เจ้าหน้าที่ช่วยทำให้ ใส่ by = บทบาทที่กด) */
+export async function drawRewardById(selectedId: string | null, by?: string): Promise<DrawOut> {
   const sb = db();
-  const { selectedId } = await peopleOf(email);
   const { data: p } = selectedId ? await sb.from("participants").select("id, extra, checkins(id)").eq("id", selectedId).maybeSingle() : { data: null };
   if (!p) return { status: 404, body: { error: "ไม่พบข้อมูลการลงทะเบียน" } };
   const extra = (p.extra ?? {}) as Extra;
@@ -67,7 +75,7 @@ export async function drawReward(email: string): Promise<DrawOut> {
 
   const prize = await reservePrize();
   if (!prize) return { status: 409, body: { error: "ของรางวัลหมดแล้ว", soldOut: await getSoldOutMessage() } };
-  const drawn: DrawnPrize = { id: prize.id, label: prize.label, at: new Date().toISOString() };
+  const drawn: DrawnPrize = { id: prize.id, label: prize.label, at: new Date().toISOString(), ...(by ? { by } : {}) };
   // เขียนเฉพาะเมื่อยังไม่เคยสุ่ม (กันกดซ้ำพร้อมกัน) ถ้าไม่สำเร็จคืนรางวัลที่จองไว้
   const { data: done, error } = await sb.from("participants").update({ extra: { ...extra, prize: drawn } }).eq("id", p.id).is("extra->prize", null).select("id");
   if (error || !done || done.length === 0) {
