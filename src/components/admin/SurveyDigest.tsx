@@ -114,19 +114,29 @@ export default function SurveyDigest({ survey, answers, checkedIn }: { survey: S
               <>
                 {rated.length > 0 && (
                   <div className="mt-4 border-t border-line pt-4">
-                    <p className="mb-3 text-[0.8125rem] font-bold text-muted">คะแนนเฉลี่ยรายข้อ (เต็ม 5)</p>
-                    <ul className="space-y-2.5">
+                    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                      <p className="text-[0.8125rem] font-bold text-muted">คะแนนเฉลี่ยรายข้อ (เต็ม 5)</p>
+                      <p className="text-[0.75rem] text-muted">แถบแสดงช่วง 1–5 เพื่อให้เห็นความต่างชัดขึ้น</p>
+                    </div>
+                    <ul className="space-y-1">
                       {rated.map(({ q, i }, k) => {
                         const m = mean(q.id);
                         const newGroup = q.group && q.group !== rated[k - 1]?.q.group;
+                        const [name, ...restParts] = q.label.split(" — ");
+                        const detail = restParts.join(" — ");
+                        const color = m == null ? "#cbd5e1" : m >= 4.7 ? "#10b981" : m >= 4.5 ? "#ff7a00" : "#f59e0b";
                         return (
                           <li key={q.id}>
-                            {newGroup && <p className="mb-1.5 mt-2 text-[0.75rem] font-bold uppercase tracking-wide text-muted">{q.group}</p>}
-                            <div className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
-                              <span className="min-w-0 truncate">{i + 1}. {q.label}</span>
-                              <span className="shrink-0 font-extrabold text-brand">{m == null ? "–" : n1(m)}</span>
+                            {newGroup && <p className="mb-1 mt-3 text-[0.75rem] font-bold uppercase tracking-wide text-muted">{q.group}</p>}
+                            <div className="flex items-start gap-3 rounded-lg px-2 py-2 odd:bg-surface-2/60">
+                              <span className="w-5 shrink-0 pt-0.5 text-right text-[0.8125rem] tabular-nums text-muted">{i + 1}</span>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[0.875rem] font-semibold leading-snug">{name}</p>
+                                {detail && <p className="text-[0.75rem] leading-snug text-muted">{detail}</p>}
+                                <div className="mt-1.5"><Bar value={m == null ? 0 : ((m - 1) / 4) * 100} color={color} /></div>
+                              </div>
+                              <span className="w-10 shrink-0 text-right text-[1.0625rem] font-extrabold tabular-nums" style={{ color }}>{m == null ? "–" : n1(m)}</span>
                             </div>
-                            <Bar value={m == null ? 0 : (m / 5) * 100} />
                           </li>
                         );
                       })}
