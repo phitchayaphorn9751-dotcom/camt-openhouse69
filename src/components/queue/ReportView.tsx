@@ -137,20 +137,22 @@ export default function ReportView({ board }: { board: Board }) {
           <button className="btn outline" onClick={() => exportReport("detail")}>↓ รายการคิวพร้อมเวลา .CSV</button>
         </div>
       </div>
-      <div className="report-grid three">
-        <div className="card pad"><small className="helper">บัตรคิวที่ออก</small><div className="report-value">{sum.count}</div><small className="helper">ทั้งหมดในช่วงที่เลือก</small></div>
-        <div className="card pad"><small className="helper">ปรึกษาจริง</small><div className="report-value" style={{ color: "var(--good)" }}>{sum.done}</div><small className="helper">{sum.count ? Math.round((sum.done / sum.count) * 100) : 0}% ของบัตรคิวที่ออก</small></div>
-        <div className="card pad"><small className="helper">ยกเลิก</small><div className="report-value" style={{ color: "#b91c1c" }}>{sum.cancelled}</div><small className="helper">น้องยกเลิกเอง {sum.selfCancelled} · ยกเลิกหลังเรียกแต่ไม่มา {sum.voided}</small></div>
+      <div className="report-grid">
+        <div className="card pad"><small className="helper">บัตรคิวที่ออก</small><div className="report-value">{sum.count}</div><small className="helper">{days.length > 1 && filter === "all" ? days.map((d) => `${dateLabel(d).replace(/ \d{4}$/, "")} ${forDate(d).length}`).join(" · ") : "ทั้งหมดในช่วงที่เลือก"}</small></div>
+        <div className="card pad"><small className="helper">ปรึกษาจริง</small><div className="report-value" style={{ color: "var(--good)" }}>{sum.done}</div><small className="helper">ร้อยละ {sum.count ? Math.round((sum.done / sum.count) * 100) : 0} ของบัตรคิว</small></div>
+        <div className="card pad"><small className="helper">ยกเลิกคิว</small><div className="report-value" style={{ color: "#b91c1c" }}>{sum.cancelled}</div><small className="helper">{sum.open > 0 ? `ค้างสถานะรอเรียก ${sum.open} ใบ` : "ไม่มีคิวค้าง"}</small></div>
+        <div className="card pad"><small className="helper">เวลาปรึกษาเฉลี่ย</small><div className="report-value">{sum.avg == null ? "—" : `${(sum.avg / 60).toFixed(1)} นาที`}</div><small className="helper">เกิน 10 นาที {sum.overTen} จาก {sum.done} คิว</small></div>
       </div>
       <section className="card pad" style={{ marginTop: 14 }}>
         <div className="row between"><h2 className="section-title">จำนวนคิวแยกตามสาขา</h2><span className="helper">ครบ 5 สาขา</span></div>
         <div className="table-wrap"><table className="table report-table">
-          <thead><tr><th></th><th>บัตรคิวที่ออก</th><th>ปรึกษาจริง</th><th>ยกเลิกคิว</th></tr></thead>
+          <thead><tr><th>สาขา</th><th>บัตรคิวที่ออก</th><th>ปรึกษาจริง</th><th>ยกเลิกคิว</th></tr></thead>
           <tbody>
-            <tr><td>รวม</td><td>{sum.count}</td><td>{sum.done}</td><td>{sum.cancelled}</td></tr>
-            {byBranch.map((b) => <tr key={b.id}><td>{b.id}</td><td>{b.data.count}</td><td>{b.data.done}</td><td>{b.data.cancelled}</td></tr>)}
+            {byBranch.map((b) => <tr key={b.id}><td><b>{b.id}</b> <span className="helper">{BRANCHES.find((x) => x.id === b.id)?.name}</span></td><td>{b.data.count}</td><td>{b.data.done}</td><td>{b.data.cancelled}</td></tr>)}
+            <tr style={{ fontWeight: 800 }}><td>รวม</td><td>{sum.count}</td><td>{sum.done}</td><td>{sum.cancelled}</td></tr>
           </tbody>
         </table></div>
+        <p className="helper" style={{ marginTop: 10 }}>นับเป็นบัตรคิว ไม่ใช่จำนวนคนไม่ซ้ำ · “ยกเลิกคิว” รวมคิวที่น้องยกเลิกเอง {sum.selfCancelled} และคิวที่เรียกแล้วแต่น้องไม่ไปที่โต๊ะ {sum.voided}</p>
       </section>
       <section className="card pad" style={{ marginTop: 14 }}>
         <h2 className="section-title">รายงานแยกรายวัน</h2><p className="sub">วันที่ยังไม่มีคิวจะแสดงค่า 0</p>
