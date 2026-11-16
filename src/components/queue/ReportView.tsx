@@ -146,9 +146,13 @@ export default function ReportView({ board }: { board: Board }) {
       </div>
       <section className="card pad" style={{ marginTop: 14 }}>
         <div className="row between"><h2 className="section-title">จำนวนคิวแยกตามสาขา</h2><span className="helper">ครบ 5 สาขา</span></div>
-        <div className="report-breakdown">{byBranch.map((b) => (
-          <div key={b.id} className={`report-branch b-${b.id}`}><strong><span className="branch-dot" />{b.id}</strong><div className="count">{b.data.count}</div><small>ให้คำปรึกษาแล้ว {b.data.done} คิว</small><small style={{ display: "block", marginTop: 2 }}>ยกเลิก {b.data.cancelled}</small></div>
-        ))}</div>
+        <div className="table-wrap"><table className="table report-table">
+          <thead><tr><th></th><th>บัตรคิวที่ออก</th><th>ปรึกษาจริง</th><th>ยกเลิกคิว</th></tr></thead>
+          <tbody>
+            <tr><td>รวม</td><td>{sum.count}</td><td>{sum.done}</td><td>{sum.cancelled}</td></tr>
+            {byBranch.map((b) => <tr key={b.id}><td>{b.id}</td><td>{b.data.count}</td><td>{b.data.done}</td><td>{b.data.cancelled}</td></tr>)}
+          </tbody>
+        </table></div>
       </section>
       <section className="card pad" style={{ marginTop: 14 }}>
         <h2 className="section-title">รายงานแยกรายวัน</h2><p className="sub">วันที่ยังไม่มีคิวจะแสดงค่า 0</p>
