@@ -122,7 +122,7 @@ export default function ReportView({ board }: { board: Board }) {
       <Hero kicker="EVENT REPORT & EXPORT" title="รายงาน Portfolio Clinic" desc="สรุปคิวรายวันและประสิทธิภาพของแต่ละโต๊ะ พร้อมเวลาเริ่ม–สิ้นสุดจริง สามารถส่งออกไฟล์ CSV ที่เปิดใน Excel ได้" />
       <div className="card pad">
         <div className="row between">
-          <div><h2 className="section-title">เลือกช่วงเวลาของรายงาน</h2><p className="sub" style={{ marginBottom: 0 }}>กำลังดู: <b>{allLabel}</b> · เวลาอ้างอิงประเทศไทย (Asia/Bangkok)</p></div>
+          <h2 className="section-title">เลือกช่วงเวลาของรายงาน</h2>
           <div className="report-filter">
             <button className={filter === "day" ? "active" : ""} onClick={() => setFilter("day")}>วันที่เลือก</button>
             <select aria-label="วันจัดงาน" value={day} onChange={(e) => { setDay(e.target.value); setFilter("day"); }}>
@@ -131,13 +131,11 @@ export default function ReportView({ board }: { board: Board }) {
             <button className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>{days.length === 2 ? "รวม 2 วัน" : "รวมทุกวัน"}</button>
           </div>
         </div>
-        <p className="helper" style={{ marginTop: 8 }}>มุมมองรับคิว/โต๊ะ/เรียกคิว ใช้วันที่จริงของวันนี้ ({board.day}) เสมอ · ตัวเลือกวันที่มีผลเฉพาะหน้ารายงาน</p>
         <div className="report-actions">
           <button className="btn primary" onClick={() => exportReport("days")}>↓ รายงานรายวัน .CSV</button>
           <button className="btn purple" onClick={() => exportReport("desks")}>↓ ผลงานแต่ละโต๊ะ .CSV</button>
           <button className="btn outline" onClick={() => exportReport("detail")}>↓ รายการคิวพร้อมเวลา .CSV</button>
         </div>
-        <div className="demo-note"><b>นิยามข้อมูล:</b> “จำนวนรับคิว” คือจำนวนบัตรคิวที่ออก ไม่ใช่จำนวนบุคคลไม่ซ้ำ (นักเรียนคนเดียวอาจรับมากกว่า 1 คิว) · “ให้คำปรึกษาแล้ว” นับเฉพาะคิวที่พี่กดเสร็จสิ้น · เวลาเป็นเวลาจริงจากการกดเริ่มจนกดเสร็จสิ้น ไม่ใช่เวลาประมาณ 10 นาที</div>
       </div>
       <div className="report-grid three">
         <div className="card pad"><small className="helper">บัตรคิวที่ออก</small><div className="report-value">{sum.count}</div><small className="helper">ทั้งหมดในช่วงที่เลือก</small></div>
