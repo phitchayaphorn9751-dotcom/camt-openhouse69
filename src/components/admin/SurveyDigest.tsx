@@ -18,46 +18,42 @@ function Bar({ value, color = "#ff7a00" }: { value: number; color?: string }) {
 function QuestionDigest({ q, i, answers }: { q: Question; i: number; answers: Answers[] }) {
   const vals = answers.map((a) => a[q.id]).filter(present);
   const head = (
-    <div className="flex items-baseline justify-between gap-3">
-      <p className="min-w-0 text-[0.875rem] font-semibold leading-snug">{i + 1}. {q.label}</p>
-      <span className="shrink-0 text-[0.8125rem] text-muted">{vals.length} คำตอบ</span>
+    <div className="mb-2.5 flex items-baseline justify-between gap-3">
+      <p className="min-w-0 text-[0.9375rem] font-bold leading-snug">{i + 1}. {q.label}</p>
+      <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[0.75rem] font-semibold text-muted">{vals.length} คน</span>
     </div>
   );
-  if (vals.length === 0) return <li className="space-y-1">{head}<p className="text-[0.8125rem] text-muted">ยังไม่มีคำตอบข้อนี้</p></li>;
+  const box = "rounded-2xl border border-line bg-surface-2/60 p-3.5";
+  if (vals.length === 0) return <li className={box}>{head}<p className="text-[0.8125rem] text-muted">ยังไม่มีคำตอบข้อนี้</p></li>;
 
-  if (q.type === "rating") {
-    const nums = vals.map(Number).filter((x) => x >= 1 && x <= 5);
-    const avg = nums.reduce((a, b) => a + b, 0) / (nums.length || 1);
-    return (
-      <li className="space-y-1.5">
-        {head}
-        <div className="flex items-center gap-3">
-          <Bar value={(avg / 5) * 100} />
-          <span className="shrink-0 text-[0.9375rem] font-extrabold text-brand">{n1(avg)}<span className="text-[0.8125rem] font-semibold text-muted"> / 5</span></span>
-        </div>
-      </li>
-    );
-  }
   if (q.type === "single" || q.type === "multi") {
     const count = new Map<string, number>();
     for (const v of vals) for (const o of Array.isArray(v) ? (v as string[]) : [String(v)]) count.set(o, (count.get(o) ?? 0) + 1);
     const top = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const max = top[0]?.[1] ?? 1;
     return (
-      <li className="space-y-1.5">
+      <li className={box}>
         {head}
-        <div className="space-y-1.5">
-          {top.map(([label, c]) => (
-            <div key={label}>
-              <div className="flex justify-between gap-3 text-[0.8125rem]"><span className="min-w-0 truncate">{label}</span><span className="shrink-0 font-semibold">{pct(c, vals.length)}%</span></div>
-              <Bar value={pct(c, vals.length)} color="#3b82f6" />
-            </div>
-          ))}
-        </div>
+        <ol className="space-y-2">
+          {top.map(([label, c], k) => {
+            const [name, ...rest] = label.split(" — ");
+            return (
+              <li key={label} className="flex items-center gap-2.5">
+                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.75rem] font-extrabold ${k === 0 ? "bg-brand text-white" : "bg-white text-muted"}`}>{k + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[0.8125rem] font-semibold leading-snug">{name}{rest.length > 0 && <span className="font-normal text-muted"> — {rest.join(" — ")}</span>}</p>
+                  <div className="mt-1"><Bar value={(c / max) * 100} color={k === 0 ? "#ff7a00" : "#94a3b8"} /></div>
+                </div>
+                <div className="w-14 shrink-0 text-right leading-tight"><p className="text-[0.9375rem] font-extrabold tabular-nums">{pct(c, vals.length)}%</p><p className="text-[0.6875rem] text-muted">{c} คน</p></div>
+              </li>
+            );
+          })}
+        </ol>
       </li>
     );
   }
   return (
-    <li className="space-y-2">
+    <li className={box}>
       {head}
       <FeedbackDigest texts={vals.map(String)} />
     </li>
@@ -144,7 +140,7 @@ export default function SurveyDigest({ survey, answers, checkedIn }: { survey: S
                   </div>
                 )}
                 {rest.length > 0 && (
-                  <ul className="mt-4 space-y-4 border-t border-line pt-4">
+                  <ul className="mt-4 space-y-3 border-t border-line pt-4">
                     {rest.map(({ q, i }) => <QuestionDigest key={q.id} q={q} i={i} answers={answers} />)}
                   </ul>
                 )}
