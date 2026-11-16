@@ -63,14 +63,14 @@ function QuestionDigest({ q, i, answers }: { q: Question; i: number; answers: An
 /**
  * สรุปแบบประเมินคร่าวๆ บน Dashboard: ทำงานกับคำถามใดก็ได้ที่แอดมินสร้าง (ยังไม่มีคำถาม/คำตอบก็แสดงสถานะว่างให้)
  */
-export default function SurveyDigest({ survey, answers, checkedIn }: { survey: Survey; answers: Answers[]; checkedIn: number }) {
+export default function SurveyDigest({ survey, answers, checkedIn, bare = false }: { survey: Survey; answers: Answers[]; checkedIn: number; bare?: boolean }) {
   const done = answers.length;
   const qs = survey.questions;
   const ratingVals = qs.filter((q) => q.type === "rating").flatMap((q) => answers.map((a) => Number(a[q.id])).filter((x) => x >= 1 && x <= 5));
   const avg = ratingVals.length ? ratingVals.reduce((a, b) => a + b, 0) / ratingVals.length : null;
 
   return (
-    <section className="card p-5 md:p-6">
+    <section className={bare ? "" : "card p-5 md:p-6"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="font-bold">สรุปแบบประเมิน</h2>
