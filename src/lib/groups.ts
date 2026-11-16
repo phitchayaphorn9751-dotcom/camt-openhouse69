@@ -97,7 +97,7 @@ const LAST_EVENT_DAY = "2026-11-13";
  * จำนวนต่อกลุ่มแยกวัน: เช็คอิน = นับจากวันที่เช็คอินจริง (เวลาไทย) · ลงทะเบียน = วันที่ระบุตอนลงทะเบียน (ถ้ามี) ที่ไม่มีวัน = unknown
  * คีย์กลุ่ม "none" = ผู้เข้าร่วมทั่วไป (ไม่อยู่กลุ่มใด)
  */
-export async function groupDays(): Promise<{ days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }>; groupCk: Record<string, Record<string, number>>; totalByDay: Record<string, number>; regByDay: Record<string, number>; regBasis: Record<string, Record<RegBasis, number>>; regUnknown: number; shownTotal: Record<string, number> }> {
+export async function groupDays(): Promise<{ days: string[]; groups: Record<string, { byDay: Record<string, DayCount>; unknown: number }>; groupCk: Record<string, Record<string, number>>; totalByDay: Record<string, number>; regByDay: Record<string, number>; regBasis: Record<string, Record<RegBasis, number>>; regUnknown: number; shownTotal: Record<string, number>; regDayOf: Record<string, string | null> }> {
   const sb = db();
   const labels = await listGroups();
   const [pg, ck, ps, gck] = await Promise.all([
@@ -116,6 +116,7 @@ export async function groupDays(): Promise<{ days: string[]; groups: Record<stri
   const regByDay: Record<string, number> = {};
   const regBasis: Record<string, Record<RegBasis, number>> = {};
   let regUnknown = 0;
+  const regDayOf: Record<string, string | null> = {};
   const eventDay = new Map<string, string>(); // group id -> วันที่จัดงานของกลุ่ม
   for (const gr of labels) { const m = GROUP_EVENT_DAY.find((x) => x.match.test(gr.label)); if (m) eventDay.set(gr.id, m.day); }
   const todayBkk = bkk(new Date().toISOString());
@@ -132,6 +133,7 @@ export async function groupDays(): Promise<{ days: string[]; groups: Record<stri
     else if (b !== "none") regDay = b.slice(0, 10);
     else if (ciDay) { regDay = ciDay; basis = "checkin"; }
     else if (todayBkk < LAST_EVENT_DAY) { regDay = LAST_EVENT_DAY; basis = "assumed"; }
+    regDayOf[p.id] = regDay;
     if (regDay) { daySet.add(regDay); regByDay[regDay] = (regByDay[regDay] ?? 0) + 1; ((regBasis[regDay] ??= { form: 0, checkin: 0, group: 0, assumed: 0 })[basis])++; } else regUnknown++; // นับคนไม่ซ้ำ
     for (const gid of gids) {
       (out[gid] ??= { byDay: {}, unknown: 0 });
@@ -152,5 +154,5 @@ export async function groupDays(): Promise<{ days: string[]; groups: Record<stri
   const totalByDay: Record<string, number> = {};
   for (const d of inDay.values()) { daySet.add(d); totalByDay[d] = (totalByDay[d] ?? 0) + 1; } // เช็คอินงาน Open House ต่อวัน (นับคนไม่ซ้ำ)
   for (const r of gck) { const d = bkk(r.checked_in_at); daySet.add(d); (groupCk[r.group_id] ??= {})[d] = ((groupCk[r.group_id] ??= {})[d] ?? 0) + 1; }
-  return { days: [...daySet].sort(), groups: out, groupCk, totalByDay, regByDay, regBasis, regUnknown, shownTotal };
+  return { days: [...daySet].sort(), groups: out, groupCk, totalByDay, regByDay, regBasis, regUnknown, shownTotal, regDayOf };
 }

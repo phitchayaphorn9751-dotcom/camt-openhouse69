@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Icon, { type IconName } from "@/components/admin/Icon";
 import type { DashboardStats } from "@/lib/stats";
+import { OVERVIEW_DAYS, SEGMENTS, type OvCell } from "@/lib/overview-types";
 
 const POLL_MS = 5000; // ดึงตัวเลขใหม่ทุก 5 วินาที (เฉพาะตอนเปิดหน้านี้อยู่)
 const DIGEST_MS = 30000; // สรุปแบบประเมินด้านล่างรีเฟรชทุก 30 วินาที
@@ -10,7 +11,7 @@ const n = (v: number) => v.toLocaleString("th-TH");
 const pct = (a: number, b: number) => (b ? Math.min(100, Math.round((a / b) * 100)) : 0);
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Bangkok" });
 
-type Card = { key: keyof Pick<DashboardStats, "registered" | "checkedIn" | "surveyDone" | "rewardClaimed">; label: string; icon: IconName; grad: string; bar: string; hint: string; pct: number };
+type Card = { key: "registered" | "checkedIn" | "portfolio" | "surveyDone" | "rewardClaimed"; value: number; label: string; icon: IconName; grad: string; bar: string; hint: string; pct: number };
 
 /**
  * Dashboard แบบสด: ลงทะเบียน / เข้างาน / ตอบแบบประเมิน / รับรางวัล
@@ -19,45 +20,65 @@ type Card = { key: keyof Pick<DashboardStats, "registered" | "checkedIn" | "surv
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const dayLabel = (d: string) => { const [, m, da] = d.split("-").map(Number); return `วันที่ ${da} ${MONTHS[m - 1]}`; };
 
-/** สรุปรายวัน: เข้าร่วม (เช็คอิน) / ลงทะเบียน แยกกลุ่ม — เฉพาะกลุ่มที่มีลงทะเบียนวันนั้น · มีปุ่มคัดลอกเป็นข้อความ */
-function DailySummary({ s }: { s: DashboardStats }) {
-  const pd = s.perDay;
+/** ภาพรวมรายวัน (เหมือนรายงานสรุป): 3 ตาราง รวม 2 วัน / 12 / 13 — กลุ่ม × ลงทะเบียน เช็คอิน ปรึกษาพอร์ต ทำแบบประเมิน รับรางวัล */
+function Overview({ s }: { s: DashboardStats }) {
+  const [sel, setSel] = useState("sum");
   const [copied, setCopied] = useState(false);
-  const [sel, setSel] = useState("");
-  if (!pd) return null;
-  const names: [string, string][] = [["none", "ผู้เข้าร่วมทั่วไป"], ...s.groups.map((g) => [g.id, g.label] as [string, string])];
-  const allDays = pd.days.filter((d) => (pd.regByDay[d] ?? 0) > 0);
-  const days = sel && allDays.includes(sel) ? [sel] : allDays;
-  const blocks = days.map((d) => ({
-    d,
-    total: `${n(pd.shownTotal?.[d] ?? 0)} / ${n(pd.regByDay[d] ?? 0)}`,
-    rows: names.map(([id, label]) => ({ label, c: pd.groups[id]?.byDay[d] })).map((r) => ({ label: r.label, v: `${n(r.c?.checkedIn ?? 0)} / ${n(r.c?.registered ?? 0)}` })),
-    assumed: pd.regBasis?.[d]?.assumed ?? 0,
-  }));
-  const text = blocks.map((b) => `${dayLabel(b.d).replace("วันที่ ", "")} (รวม ${b.total})\n${b.rows.map((r) => `- ${r.label} ${r.v}`).join("\n")}`).join("\n\n");
+  const ov = s.overview;
+  if (!ov || !ov.all) return null;
+  const views = [{ k: "sum", label: "รวม 2 วัน (12–13 พ.ย.)" }, ...OVERVIEW_DAYS.map((d) => ({ k: d, label: dayLabel(d) }))];
+  const shown = sel === "all" ? views : views.filter((v) => v.k === sel);
+  const head = ["ลงทะเบียน", "เช็คอิน", "ปรึกษาพอร์ต", "ทำแบบประเมิน", "รับรางวัล"];
+  const row = (c: OvCell) => [n(c.reg), n(c.in), `${n(c.clinic)}`, n(c.survey), n(c.reward)];
+  const text = views.map((v) => `${v.label}\n${SEGMENTS.map((g) => `- ${g.label}: ${head.map((h, i) => `${h} ${row(ov[g.key][v.k])[i]}`).join(" · ")}`).join("\n")}`).join("\n\n");
   return (
     <section className="card p-4 md:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[1rem] font-extrabold md:text-lg">สรุปรายวัน <span className="text-[0.8125rem] font-semibold text-muted">เข้าร่วม / ลงทะเบียน</span></h2>
+        <h2 className="text-[1rem] font-extrabold md:text-lg">ภาพรวมรายวัน</h2>
         <div className="flex items-center gap-2">
-          <select className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[0.8125rem] font-semibold text-ink" value={sel} onChange={(e) => setSel(e.target.value)} aria-label="เลือกวันที่">
-            <option value="">ทุกวัน</option>
-            {allDays.map((d) => <option key={d} value={d}>{dayLabel(d)}</option>)}
+          <select className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[0.8125rem] font-semibold text-ink" value={sel} onChange={(e) => setSel(e.target.value)} aria-label="เลือกช่วงวันที่">
+            <option value="all">ดูทุกตาราง</option>
+            {views.map((v) => <option key={v.k} value={v.k}>{v.label}</option>)}
           </select>
           <button onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); }} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">{copied ? "คัดลอกแล้ว ✓" : "คัดลอกเป็นข้อความ"}</button>
         </div>
       </div>
-      <div className={`grid gap-3 ${blocks.length > 1 ? "sm:grid-cols-2" : ""}`}>
-        {blocks.map((b) => (
-          <div key={b.d} className="rounded-xl border border-line bg-surface-2 p-3.5">
-            <p className="text-[0.9375rem] font-extrabold">{dayLabel(b.d).replace("วันที่ ", "")} <span className="font-semibold text-muted">(รวม {b.total})</span></p>
-            <ul className="mt-2 space-y-1 text-[0.875rem]">
-              {b.rows.map((r) => <li key={r.label} className="flex justify-between gap-3"><span>{r.label}</span><b className="tabular-nums">{r.v}</b></li>)}
-            </ul>
-            {b.assumed > 0 && <p className="mt-2 text-[0.75rem] leading-snug text-muted">รวมที่ <b>คาดว่า</b>มาวันนี้ (ยังไม่เช็คอินและไม่ระบุวัน) {n(b.assumed)} คน</p>}
+      <div className="space-y-4">
+        {shown.map((v) => (
+          <div key={v.k}>
+            <h3 className="mb-1.5 text-[0.9375rem] font-extrabold">{v.label}</h3>
+            <div className="overflow-x-auto rounded-xl border border-line">
+              <table className="w-full min-w-[34rem] border-collapse text-[0.875rem]">
+                <thead>
+                  <tr className="bg-surface-2 text-left text-[0.8125rem] text-muted">
+                    <th className="px-3 py-2 font-bold">กลุ่ม</th>
+                    {head.map((h) => <th key={h} className="px-3 py-2 text-right font-bold">{h}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {SEGMENTS.map((g, i) => {
+                    const c = ov[g.key][v.k];
+                    const cells = row(c);
+                    return (
+                      <tr key={g.key} className={`border-t border-line ${i === 0 ? "bg-orange-50/60 font-extrabold" : ""}`}>
+                        <td className="px-3 py-2">{g.label}</td>
+                        {cells.map((x, j) => (
+                          <td key={j} className="px-3 py-2 text-right tabular-nums">
+                            {x}{j === 2 && <span className="ml-1 text-[0.75rem] font-normal text-muted">/ {n(c.clinicIssued)} คิว</span>}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         ))}
       </div>
+      <p className="mt-3 text-[0.75rem] leading-relaxed text-muted">
+        ลงทะเบียน = นับตามวันที่เลือกมาเยี่ยมชม (Roblox แข่งวันที่ 13 วันเดียว) ถ้าไม่มีข้อมูลใช้วันที่เช็คอิน · เช็คอิน = วันที่สแกนเข้างาน · ปรึกษาพอร์ต = คิวที่ปรึกษาจริง / บัตรคิวที่ออก · ทำแบบประเมินและรับรางวัล = นับตามวันที่ทำรายการ · สำนักพัฒและ Roblox ซ้อนกับผู้ลงทะเบียนล่วงหน้า/Walk-in จึงรวมแถวไม่ได้
+      </p>
     </section>
   );
 }
@@ -99,12 +120,13 @@ export default function LiveDashboard({ initial, refreshDigest }: { initial: Das
   }, [refreshDigest, router]);
 
   const advance = Math.max(s.registered - s.walkin, 0);
-  const rewardBase = s.surveyEnabled ? s.surveyDone : s.checkedIn;
+    const rewardBase = s.surveyEnabled ? s.surveyDone : s.checkedIn;
   const cards: Card[] = [
-    { key: "registered", label: "ลงทะเบียนทั้งหมด", icon: "users", grad: "from-sky-50 to-sky-100/60 border-sky-200 text-sky-800", bar: "#0ea5e9", hint: `สมัครล่วงหน้า ${n(advance)} · Walk-in ${n(s.walkin)}`, pct: 100 },
-    { key: "checkedIn", label: "เข้างานแล้ว", icon: "check", grad: "from-emerald-50 to-emerald-100/60 border-emerald-200 text-emerald-800", bar: "#10b981", hint: `${pct(s.checkedIn, s.registered)}% ของผู้ลงทะเบียน · ขาด ${n(Math.max(s.registered - s.checkedIn, 0))}`, pct: pct(s.checkedIn, s.registered) },
-    { key: "surveyDone", label: "ตอบแบบประเมินแล้ว", icon: "clipboard", grad: "from-violet-50 to-violet-100/60 border-violet-200 text-violet-800", bar: "#8b5cf6", hint: `${pct(s.surveyDone, s.checkedIn)}% ของผู้เข้างาน`, pct: pct(s.surveyDone, s.checkedIn) },
-    { key: "rewardClaimed", label: "รับรางวัลแล้ว", icon: "gift", grad: "from-amber-50 to-orange-100/70 border-amber-200 text-amber-800", bar: "#f59e0b", hint: `${pct(s.rewardClaimed, rewardBase)}% ของผู้ ${s.surveyEnabled ? "ตอบแบบประเมิน" : "เข้างาน"}`, pct: pct(s.rewardClaimed, rewardBase) },
+    { key: "registered", value: s.registered, label: "ลงทะเบียนทั้งหมด", icon: "users", grad: "from-sky-50 to-sky-100/60 border-sky-200 text-sky-800", bar: "#0ea5e9", hint: `สมัครล่วงหน้า ${n(advance)} · Walk-in ${n(s.walkin)}`, pct: 100 },
+    { key: "checkedIn", value: s.checkedIn, label: "เข้างานแล้ว", icon: "check", grad: "from-emerald-50 to-emerald-100/60 border-emerald-200 text-emerald-800", bar: "#10b981", hint: `${pct(s.checkedIn, s.registered)}% ของผู้ลงทะเบียน · ขาด ${n(Math.max(s.registered - s.checkedIn, 0))}`, pct: pct(s.checkedIn, s.registered) },
+    { key: "portfolio", value: s.queue.done, label: "ปรึกษา Portfolio", icon: "queue", grad: "from-pink-50 to-pink-100/60 border-pink-200 text-pink-800", bar: "#ec4899", hint: `ออกบัตรคิว ${n(s.queue.issued)} · ยกเลิก ${n(s.queue.cancelled)}${s.queue.active ? ` · รอ ${n(s.queue.active)}` : ""}`, pct: pct(s.queue.done, s.queue.issued) },
+    { key: "surveyDone", value: s.surveyDone, label: "ตอบแบบประเมินแล้ว", icon: "clipboard", grad: "from-violet-50 to-violet-100/60 border-violet-200 text-violet-800", bar: "#8b5cf6", hint: `${pct(s.surveyDone, s.checkedIn)}% ของผู้เข้างาน`, pct: pct(s.surveyDone, s.checkedIn) },
+    { key: "rewardClaimed", value: s.rewardClaimed, label: "รับรางวัลแล้ว", icon: "gift", grad: "from-amber-50 to-orange-100/70 border-amber-200 text-amber-800", bar: "#f59e0b", hint: `สุ่มแล้ว ${n(s.prizes.drawn)}${s.prizes.left != null ? ` · เหลือ ${n(s.prizes.left)} ชิ้น` : ""}`, pct: pct(s.rewardClaimed, rewardBase) },
   ];
 
   return (
@@ -116,12 +138,12 @@ export default function LiveDashboard({ initial, refreshDigest }: { initial: Das
         <span className="text-muted">อัปเดตล่าสุด {clock(s.at)} (อัตโนมัติทุก {POLL_MS / 1000} วินาที)</span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4 lg:gap-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
         {cards.map((c) => (
           <div key={c.key} className={`relative min-w-0 overflow-hidden rounded-2xl border bg-gradient-to-br p-3.5 sm:p-4 md:p-5 ${c.grad} ${bump.includes(c.key) ? "stat-flash" : ""}`}>
             <div className="text-[0.8125rem] font-bold leading-tight sm:text-[0.875rem]">{c.label}</div>
             <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="text-[2rem] font-extrabold leading-none tabular-nums sm:text-4xl">{n(s[c.key])}</span>
+              <span className="text-[2rem] font-extrabold leading-none tabular-nums sm:text-4xl">{n(c.value)}</span>
               <span className="text-[0.8125rem] font-semibold opacity-70">คน</span>
             </div>
             {c.key !== "registered" && (
@@ -135,7 +157,7 @@ export default function LiveDashboard({ initial, refreshDigest }: { initial: Das
         ))}
       </div>
 
-      <DailySummary s={s} />
+      <Overview s={s} />
     </>
   );
 }
