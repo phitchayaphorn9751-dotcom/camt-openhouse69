@@ -2,10 +2,10 @@
 export const OVERVIEW_DAYS = ["2026-11-12", "2026-11-13"] as const;
 export type SegKey = "all" | "adv" | "walkin" | "dev" | "rbx";
 export const SEGMENTS: { key: SegKey; label: string }[] = [
-  { key: "all", label: "ทั้งหมด" },
-  { key: "adv", label: "ผู้ลงทะเบียนล่วงหน้า" },
-  { key: "walkin", label: "Walk-in" },
-  { key: "dev", label: "สำนักพัฒ" },
+  { key: "all", label: "รวมทั้งหมด" },
+  { key: "adv", label: "สมัครล่วงหน้า" },
+  { key: "walkin", label: "สมัครหน้างาน" },
+  { key: "dev", label: "สมัครจากสำนักพัฒ" },
   { key: "rbx", label: "Roblox" },
 ];
 export type OvCell = { reg: number; in: number; clinic: number; clinicIssued: number; survey: number; reward: number };
