@@ -26,13 +26,14 @@ const IMPROVE = ["ควร", "อยากให้", "น่าจะ", "ข�
 // คำชมทั่วไป: ถ้าตัดคำเหล่านี้ออกแล้วไม่เหลือเนื้อหา = คำชมทั่วไป
 const PRAISE = ["ดีมาก", "ดีค่ะ", "ดีครับ", "ดีเยี่ยม", "เยี่ยมมาก", "เยี่ยม", "สุดยอด", "สนุกมาก", "สนุกค่ะ", "สนุกครับ", "สนุก", "ชอบมาก", "ชอบ", "ประทับใจ", "ขอบคุณ", "ขอบใจ", "ดีที่สุด", "ดี", "เก่ง", "เจ๋ง", "โอเค", "ok", "สวย", "น่ารัก", "ครับ", "ค่ะ", "คะ", "นะคะ", "นะครับ", "นะ", "จ้า", "จ้ะ", "มากๆ", "มาก", "ๆ", "งาน", "ทุกอย่าง", "ทั้งหมด", "เลย", "มากที่สุด", "ที่สุด", "good", "great", "nice", "best"];
 
-export type Topical = { key: string; label: string; total: number; improve: number; examples: string[] };
+export type Topical = { key: string; label: string; total: number; improve: number; examples: string[]; improveTexts: string[] };
 export type FeedbackSummary = {
   total: number;
   generic: number; // คำชมทั่วไปที่ไม่มีสาระ
   useful: number; // ความเห็นที่มีสาระ
   topics: Topical[]; // เรียงจากประเด็นที่มีข้อเสนอแนะ/ปัญหาเยอะสุด
-  other: string[]; // ความเห็นที่มีสาระแต่ไม่เข้าประเด็นใดเลย
+  other: string[]; // ความเห็นที่มีสาระแต่ไม่เข้าประเด็นใดเลย (ทั้งหมด)
+  genericTexts: string[]; // คำชมทั่วไป
 };
 
 const clean = (s: string) => s.replace(/[\p{P}\p{S}\s\d]+/gu, " ").trim();
@@ -48,10 +49,11 @@ export function analyzeFeedback(raw: string[]): FeedbackSummary {
   const texts = raw.map((t) => t.trim()).filter(Boolean);
   const topics = new Map<string, Topical>();
   const other: string[] = [];
+  const genericTexts: string[] = [];
   let generic = 0;
 
   for (const text of texts) {
-    if (isGeneric(text)) { generic++; continue; }
+    if (isGeneric(text)) { generic++; genericTexts.push(text); continue; }
     const low = text.toLowerCase();
     const isImprove = IMPROVE.some((w) => low.includes(w));
     let matched = false;
@@ -60,23 +62,18 @@ export function analyzeFeedback(raw: string[]): FeedbackSummary {
       const hay = t.key === "food" ? low.split("ห้องน้ำ").join(" ") : low;
       if (!t.words.some((w) => hay.includes(w))) continue;
       matched = true;
-      const cur = topics.get(t.key) ?? { key: t.key, label: t.label, total: 0, improve: 0, examples: [] };
+      const cur = topics.get(t.key) ?? { key: t.key, label: t.label, total: 0, improve: 0, examples: [], improveTexts: [] };
       cur.total++;
-      if (isImprove) cur.improve++;
+      if (isImprove) { cur.improve++; cur.improveTexts.push(text); }
       cur.examples.push(text);
       topics.set(t.key, cur);
     }
     if (!matched) other.push(text);
   }
 
-  const list = [...topics.values()].map((t) => ({
-    ...t,
-    // ตัวอย่างที่เป็นข้อเสนอแนะมาก่อน แล้วเลือกข้อความที่ยาวพอ (ไม่ยาวเกินไป)
-    examples: [...new Set(t.examples)]
-      .sort((a, b) => Number(IMPROVE.some((w) => b.includes(w))) - Number(IMPROVE.some((w) => a.includes(w))) || Math.abs(a.length - 60) - Math.abs(b.length - 60))
-      .slice(0, 2),
-  }));
+  // ทุกความเห็นของประเด็น (ไม่ซ้ำ) ข้อเสนอแนะ/ปัญหามาก่อน
+  const list = [...topics.values()].map((t) => ({ ...t, examples: [...new Set(t.examples)].sort((a, b) => Number(IMPROVE.some((w) => b.toLowerCase().includes(w))) - Number(IMPROVE.some((w) => a.toLowerCase().includes(w)))) }));
   list.sort((a, b) => b.improve - a.improve || b.total - a.total);
 
-  return { total: texts.length, generic, useful: texts.length - generic, topics: list, other: other.slice(-3).reverse() };
+  return { total: texts.length, generic, useful: texts.length - generic, topics: list, other: [...new Set(other)], genericTexts: [...new Set(genericTexts)] };
 }

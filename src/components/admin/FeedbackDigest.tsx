@@ -1,58 +1,54 @@
 import { analyzeFeedback } from "@/lib/feedback";
 
-/**
- * สรุปความเห็นแบบข้อความ: แสดงเป็นชิปประเด็น (ชื่อ + จำนวนคน) ดูทีเดียวจบ
- * ส้ม = มีคนเสนอให้ปรับปรุง, เขียว = คำชม · ตัวอย่างความเห็นพับไว้ให้กดดู
- * คำชมทั่วไป (เช่น "ดีมาก สนุกมาก") นับเป็นตัวเลขเดียว ไม่แสดงรายข้อความ
- */
-export default function FeedbackDigest({ texts, max = 8 }: { texts: string[]; max?: number }) {
-  const f = analyzeFeedback(texts);
-  if (f.total === 0) return null;
-  const topics = f.topics.slice(0, max);
-  const improveTotal = f.topics.reduce((a, t) => a + t.improve, 0);
+const PREVIEW = 3;
 
+function Group({ label, total, texts, improve = [], tone }: { label: string; total: number; texts: string[]; improve?: string[]; tone: "orange" | "green" | "gray" }) {
+  const bad = new Set(improve);
+  const dot = tone === "orange" ? "bg-orange-500" : tone === "green" ? "bg-emerald-500" : "bg-slate-400";
+  const shown = texts.slice(0, PREVIEW), more = texts.slice(PREVIEW);
+  const li = (t: string, i: number) => (
+    <li key={i} className="flex gap-2 text-[0.8125rem] leading-snug text-body">
+      <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${bad.has(t) ? "bg-orange-500" : dot}`} />
+      <span className={bad.has(t) ? "font-semibold text-orange-800" : ""}>{t}</span>
+    </li>
+  );
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-xl bg-surface-2 px-2 py-2"><p className="text-lg font-extrabold leading-none">{f.total}</p><p className="mt-1 text-[0.75rem] text-muted">ความเห็นทั้งหมด</p></div>
-        <div className="rounded-xl bg-surface-2 px-2 py-2"><p className="text-lg font-extrabold leading-none">{f.useful}</p><p className="mt-1 text-[0.75rem] text-muted">ระบุประเด็น</p></div>
-        <div className={`rounded-xl px-2 py-2 ${improveTotal > 0 ? "bg-orange-50" : "bg-surface-2"}`}><p className={`text-lg font-extrabold leading-none ${improveTotal > 0 ? "text-orange-600" : ""}`}>{improveTotal}</p><p className="mt-1 text-[0.75rem] text-muted">ควรปรับปรุง</p></div>
+    <li className="rounded-xl border border-line bg-white p-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 text-[0.9375rem] font-bold leading-snug">{label}</p>
+        <span className="shrink-0 text-[0.9375rem] font-extrabold tabular-nums">{total} <span className="text-[0.75rem] font-semibold text-muted">ความเห็น</span></span>
       </div>
-
-      {f.useful === 0 && <p className="rounded-lg bg-surface-2 px-3 py-2 text-[0.8125rem] text-muted">ยังไม่มีข้อเสนอแนะที่ระบุประเด็นชัดเจน ตอนนี้เป็นคำชมทั่วไป {f.generic} รายการ</p>}
-
-      {topics.length > 0 && (
+      {texts.length > 0 && (
         <>
-          <div className="flex flex-wrap gap-1.5">
-            {topics.map((t) => (
-              <span key={t.key} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.8125rem] font-semibold ${t.improve > 0 ? "bg-orange-50 text-orange-700" : "bg-emerald-50 text-emerald-700"}`}>
-                {t.label}
-                <b className="rounded-full bg-white/70 px-1.5 tabular-nums">{t.total}</b>
-              </span>
-            ))}
-          </div>
-          <p className="text-[0.75rem] text-muted"><span className="font-bold text-orange-600">ส้ม</span> = มีคนเสนอให้ปรับปรุง · <span className="font-bold text-emerald-700">เขียว</span> = คำชม · ตัวเลข = จำนวนคนที่พูดถึง · คำชมทั่วไป {f.generic} รายการไม่นับในนี้</p>
-
-          <details className="group rounded-xl border border-line">
-            <summary className="cursor-pointer list-none px-3 py-2 text-[0.8125rem] font-bold text-brand marker:hidden">ดูตัวอย่างความเห็น ▾</summary>
-            <ul className="space-y-2.5 border-t border-line px-3 py-3">
-              {topics.map((t) => (
-                <li key={t.key}>
-                  <p className="text-[0.8125rem] font-bold">{t.label}{t.improve > 0 && <span className="ml-1.5 text-orange-600">· ควรปรับปรุง {t.improve} คน</span>}</p>
-                  <p className="mt-0.5 text-[0.8125rem] leading-snug text-slate-500">“{t.examples[0]}”</p>
-                </li>
-              ))}
-            </ul>
-          </details>
+          <ul className="mt-2 space-y-1.5">{shown.map(li)}</ul>
+          {more.length > 0 && (
+            <details className="mt-1.5">
+              <summary className="cursor-pointer list-none text-[0.75rem] font-bold text-brand marker:hidden">ดูอีก {more.length} ความเห็น ▾</summary>
+              <ul className="mt-1.5 space-y-1.5">{more.map((t, i) => li(t, i + PREVIEW))}</ul>
+            </details>
+          )}
         </>
       )}
+    </li>
+  );
+}
 
-      {f.other.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-[0.8125rem] font-semibold text-muted">ข้อเสนอแนะอื่น ๆ</p>
-          {f.other.slice(0, 2).map((t, i) => <p key={i} className="line-clamp-2 rounded-lg bg-surface-2 px-3 py-1.5 text-[0.8125rem] text-slate-600">“{t}”</p>)}
-        </div>
-      )}
+/**
+ * สรุปความเห็นแบบข้อความ: แสดงจำนวนความเห็นทั้งหมด แล้วจัดกลุ่มตามประเด็น
+ * แต่ละกลุ่มมีจำนวน + ประเด็นที่คนพูด (ข้อความจริง ไม่ซ้ำกัน) · ข้อความสีส้ม = เป็นข้อเสนอแนะ/ปัญหา
+ */
+export default function FeedbackDigest({ texts }: { texts: string[] }) {
+  const f = analyzeFeedback(texts);
+  if (f.total === 0) return null;
+  return (
+    <div className="space-y-3">
+      <p className="text-[0.875rem]"><b className="text-[1.25rem] font-extrabold tabular-nums">{f.total}</b> ความเห็นทั้งหมด · จัดกลุ่มตามประเด็น</p>
+      <ul className="space-y-2">
+        {f.topics.map((t) => <Group key={t.key} label={t.label} total={t.total} texts={t.examples} improve={t.improveTexts} tone={t.improve > 0 ? "orange" : "green"} />)}
+        {f.other.length > 0 && <Group label="ประเด็นอื่น ๆ" total={f.other.length} texts={f.other} tone="gray" />}
+        {f.generic > 0 && <Group label="คำชมทั่วไป" total={f.generic} texts={f.genericTexts} tone="gray" />}
+      </ul>
+      <p className="text-[0.75rem] text-muted">ข้อความ<span className="font-semibold text-orange-700">สีส้ม</span>คือข้อเสนอแนะ/ปัญหา · หนึ่งความเห็นอาจอยู่หลายประเด็นพร้อมกัน จึงรวมแต่ละกลุ่มแล้วอาจมากกว่าจำนวนทั้งหมด</p>
     </div>
   );
 }

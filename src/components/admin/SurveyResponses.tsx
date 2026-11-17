@@ -174,7 +174,7 @@ function HBars({ q, vals }: { q: Question; vals: string[][] }) {
 function TextList({ items, names }: { items: string[]; names?: string[] }) {
   return (
     <>
-    {items.length >= 3 && <div className="mb-4 rounded-xl border border-line p-3 md:p-4"><p className="mb-2 text-[0.8125rem] font-bold text-brand">สรุปประเด็นที่คนพูดถึง</p><FeedbackDigest texts={items} max={8} /></div>}
+    {items.length >= 3 && <div className="mb-4 rounded-xl border border-line p-3 md:p-4"><p className="mb-2 text-[0.8125rem] font-bold text-brand">สรุปประเด็นที่คนพูดถึง</p><FeedbackDigest texts={items} /></div>}
     <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8, maxHeight: 360, overflowY: "auto" }}>
       {items.map((t, k) => (
         <li key={k} style={{ background: "#f4f6fa", borderRadius: 6, padding: "10px 14px", fontSize: 14, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
