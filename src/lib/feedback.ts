@@ -95,3 +95,22 @@ export function analyzeFeedback(raw: string[]): FeedbackSummary {
 
   return { total: texts.length, none, generic, useful: texts.length - generic - none, topics: list, other: [...new Set(other)], genericTexts: [...new Set(genericTexts)], problems, praises: [...new Set(praises)] };
 }
+
+// คำเชื่อม/คำลงท้ายที่ไม่บอกประเด็น (ใช้ตอนสรุปเป็นคำ)
+const STOP = new Set(["ที่", "มี", "ให้", "และ", "ของ", "ได้", "ไป", "มา", "เป็น", "ก็", "ใน", "จะ", "ว่า", "ด้วย", "อยาก", "ค่ะ", "ครับ", "คับ", "คะ", "นะ", "จ้า", "เลย", "แต่", "หรือ", "กับ", "จาก", "ไม่", "การ", "ความ", "ทำ", "แล้ว", "อีก", "ๆ", "นี้", "นั้น", "ให", "แบบ", "อย่าง", "ทุก", "คือ", "ถึง", "แค่", "จริง", "ขอ", "หน่อย", "นิด", "ก่อน", "ตอน", "เรา", "ผม", "หนู", "เพราะ", "ค่า", "น้า", "ที", "ซึ่ง", "ทั้ง", "ยัง", "เอา", "ไว้", "อยู่", "ต้อง", "คน", "ก", "ใช่", "มาก", "น่า", "กก", "ใจ", "กว่า", "มากกว่า", "ช่าง", "แต่ละ", "เกิน", "เยอะ", "ที่สุด", "ๆ"]);
+
+/** คำที่พูดถึงบ่อยในกลุ่มความเห็น (นับจำนวนความเห็นที่มีคำนั้น) ใช้ตัดคำภาษาไทยของ Intl.Segmenter */
+export function topWords(texts: string[], max = 10, min = 1): { word: string; n: number }[] {
+  const seg = new Intl.Segmenter("th", { granularity: "word" });
+  const count = new Map<string, number>();
+  for (const t of texts) {
+    const seen = new Set<string>();
+    for (const s of seg.segment(t.toLowerCase())) {
+      const w = s.segment.trim().replace(/ๆ+$/g, "");
+      if (!s.isWordLike || w.length < 2 || STOP.has(w) || /^\d+$/.test(w)) continue;
+      seen.add(w);
+    }
+    for (const w of seen) count.set(w, (count.get(w) ?? 0) + 1);
+  }
+  return [...count.entries()].filter(([, n]) => n >= min).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, max).map(([word, n]) => ({ word, n }));
+}
