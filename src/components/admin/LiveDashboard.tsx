@@ -17,70 +17,62 @@ type Card = { key: "registered" | "checkedIn" | "portfolio" | "surveyDone" | "re
  * Dashboard แบบสด: ลงทะเบียน / เข้างาน / ตอบแบบประเมิน / รับรางวัล
  * เลขเปลี่ยนเองโดยไม่ต้องรีเฟรช เลขที่เพิ่มขึ้นจะกระพริบสั้นๆ
  */
-const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-const dayLabel = (d: string) => { const [, m, da] = d.split("-").map(Number); return `วันที่ ${da} ${MONTHS[m - 1]}`; };
 
-/** ภาพรวมรายวัน: 3 ตาราง รวม 2 วัน / 12 / 13 — สมัครล่วงหน้า + สมัครหน้างาน + สมัครจากสำนักพัฒ = ทั้งหมด (ไม่ซ้ำกัน) · Roblox เป็นอีกงาน แยกตารางล่าง */
+/** ภาพรวม: ตารางเดียว คอลัมน์หลัก สมัคร / เข้าร่วม / ปรึกษาพอร์ต แต่ละอันแยกย่อย รวม · 12 · 13 — สมัครล่วงหน้า + หน้างาน + สำนักพัฒ = ทั้งหมด (ไม่ซ้ำกัน) · Roblox เป็นอีกงาน แยกตารางล่าง */
+const SUBS = [...OVERVIEW_DAYS.map((d) => ({ k: d, label: d.slice(8).replace(/^0/, "") + " พ.ย." }))];
+const TINT: Record<string, string> = { reg: "bg-sky-50 text-sky-800", in: "bg-emerald-50 text-emerald-800", clinic: "bg-pink-50 text-pink-800" };
+type Metric = { key: "reg" | "in" | "clinic"; label: string; hint?: string };
+const METRICS: Metric[] = [{ key: "reg", label: "สมัคร" }, { key: "in", label: "เข้าร่วม" }, { key: "clinic", label: "ปรึกษาพอร์ต" }];
+
+function OverviewTable({ first, rows, metrics, ov, strongKey }: { first: string; rows: { key: SegKey; label: string }[]; metrics: Metric[]; ov: DashboardStats["overview"]; strongKey?: SegKey }) {
+  const cell = (c: OvCell, m: Metric) => n(c[m.key]);
+  const edge = "border-l-2 border-line";
+  return (
+    <div className="overflow-x-auto rounded-xl border border-line">
+      <table className="w-full min-w-[34rem] border-collapse text-[0.875rem]">
+        <thead>
+          <tr className="bg-surface-2 text-[0.8125rem] text-muted">
+            <th rowSpan={2} className="bg-surface-2 px-3 py-2 text-left align-bottom font-bold">{first}</th>
+            {metrics.map((m) => <th key={m.key} colSpan={SUBS.length} className={`${edge} ${TINT[m.key]} px-3 py-1.5 text-center font-extrabold`}>{m.label}</th>)}
+          </tr>
+          <tr className="bg-surface-2 text-[0.8125rem] text-muted">
+            {metrics.flatMap((m) => SUBS.map((x, i) => <th key={m.key + x.k} className={`${i === 0 ? edge : "border-l border-line"} px-3 py-1.5 text-right font-semibold`}>{x.label}</th>))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((g) => (
+            <tr key={g.key} className={`border-t border-line ${g.key === strongKey ? "bg-orange-50/60 font-extrabold" : ""}`}>
+              <td className="px-3 py-2">{g.label}</td>
+              {metrics.flatMap((m) => SUBS.map((x, i) => <td key={m.key + x.k} className={`${i === 0 ? edge : "border-l border-line"} whitespace-nowrap px-3 py-2 text-right tabular-nums`}>{cell(ov[g.key][x.k], m)}</td>))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function Overview({ s }: { s: DashboardStats }) {
-  const [sel, setSel] = useState("sum");
   const [copied, setCopied] = useState(false);
   const ov = s.overview;
   if (!ov || !ov.all) return null;
-  const views = [{ k: "sum", label: "รวม 2 วัน (12–13 พ.ย.)" }, ...OVERVIEW_DAYS.map((d) => ({ k: d, label: dayLabel(d) }))];
-  const shown = sel === "all" ? views : views.filter((v) => v.k === sel);
-  const head = ["สมัคร", "เข้าร่วม", "ปรึกษาพอร์ต"];
-  const row = (c: OvCell) => [n(c.reg), n(c.in), n(c.clinic)];
-  const main = SEGMENTS.filter((g) => g.key !== "all" && g.key !== "rbx");
+  const main = SEGMENTS.filter((g) => g.key !== "rbx" && g.key !== "all");
   const total = SEGMENTS.find((g) => g.key === "all")!;
-  const line = (g: { label: string; key: SegKey }, v: string) => `- ${g.label}: ${head.map((h, i) => `${h} ${row(ov[g.key][v])[i]}`).join(" · ")}`;
-  const text = views.map((v) => `${v.label}\n${[...main, total].map((g) => line(g, v.k)).join("\n")}\n(งาน Roblox แยก) สมัคร ${n(ov.rbx[v.k].reg)} · เข้าร่วม ${n(ov.rbx[v.k].in)}`).join("\n\n");
-  const Row = ({ g, c, strong, cols = 3 }: { g: { label: string }; c: OvCell; strong?: boolean; cols?: number }) => (
-    <tr className={`border-t border-line ${strong ? "bg-orange-50/60 font-extrabold" : ""}`}>
-      <td className="px-3 py-2">{g.label}</td>
-      {row(c).slice(0, cols).map((x, j) => (
-        <td key={j} className="px-3 py-2 text-right tabular-nums">{x}{j === 2 && <span className="ml-1 text-[0.75rem] font-normal text-muted">/ {n(c.clinicIssued)} คิว</span>}</td>
-      ))}
-    </tr>
-  );
-  const Head = ({ first, cols = 3 }: { first: string; cols?: number }) => (
-    <thead><tr className="bg-surface-2 text-left text-[0.8125rem] text-muted"><th className="px-3 py-2 font-bold">{first}</th>{head.slice(0, cols).map((h) => <th key={h} className="px-3 py-2 text-right font-bold">{h}</th>)}</tr></thead>
-  );
+  const rbx = SEGMENTS.find((g) => g.key === "rbx")!;
+  const sub = (g: { key: SegKey; label: string }, ms: Metric[]) => `- ${g.label}: ${ms.map((m) => `${m.label} ${SUBS.map((x) => `${x.label} ${n(ov[g.key][x.k][m.key])}`).join(" · ")}`).join(" | ")}`;
+  const text = `${[...main, total].map((g) => sub(g, METRICS)).join("\n")}\n\nงาน Roblox (แยกอีกงาน)\n${sub(rbx, METRICS.slice(0, 2))}`;
   return (
     <section className="card p-4 md:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[1rem] font-extrabold md:text-lg">ภาพรวมรายวัน</h2>
-        <div className="flex items-center gap-2">
-          <select className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[0.8125rem] font-semibold text-ink" value={sel} onChange={(e) => setSel(e.target.value)} aria-label="เลือกช่วงวันที่">
-            <option value="all">ดูทุกตาราง</option>
-            {views.map((v) => <option key={v.k} value={v.k}>{v.label}</option>)}
-          </select>
-          <button onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); }} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">{copied ? "คัดลอกแล้ว ✓" : "คัดลอกเป็นข้อความ"}</button>
-        </div>
+        <button onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); }} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-page">{copied ? "คัดลอกแล้ว ✓" : "คัดลอกเป็นข้อความ"}</button>
       </div>
-      <div className="space-y-5">
-        {shown.map((v) => (
-          <div key={v.k}>
-            <h3 className="mb-1.5 text-[0.9375rem] font-extrabold">{v.label}</h3>
-            <div className="overflow-x-auto rounded-xl border border-line">
-              <table className="w-full min-w-[26rem] border-collapse text-[0.875rem]">
-                <Head first="งาน Open House" />
-                <tbody>
-                  {main.map((g) => <Row key={g.key} g={g} c={ov[g.key][v.k]} />)}
-                  <Row g={total} c={ov.all[v.k]} strong />
-                </tbody>
-              </table>
-            </div>
-            <div className="mt-2 overflow-x-auto rounded-xl border border-line">
-              <table className="w-full min-w-[26rem] border-collapse text-[0.875rem]">
-                <Head first="งาน Roblox (แยกอีกงาน)" cols={2} />
-                <tbody><Row g={{ label: "Roblox" }} c={ov.rbx[v.k]} cols={2} /></tbody>
-              </table>
-            </div>
-          </div>
-        ))}
+      <div className="space-y-2.5">
+        <OverviewTable first="งาน Open House" rows={[...main, total]} metrics={METRICS} ov={ov} strongKey="all" />
+        <OverviewTable first="งาน Roblox (แยกอีกงาน)" rows={[rbx]} metrics={METRICS.slice(0, 2)} ov={ov} />
       </div>
       <p className="mt-3 text-[0.75rem] leading-relaxed text-muted">
-        สมัครล่วงหน้า + สมัครหน้างาน + สมัครจากสำนักพัฒ = ทั้งหมด (แต่ละคนอยู่ในกลุ่มเดียว) · Roblox เป็นอีกงาน (ไม่มีการปรึกษาพอร์ต) นักเรียนหนึ่งคนเข้าร่วมได้ทั้งสองงาน จึงนับซ้อนกันได้และไม่นับ Roblox เป็นแถวรวมในยอดทั้งหมด · เข้าร่วม Roblox = สแกนเข้างาน Roblox · สมัคร = นับตามวันที่เลือกมาเยี่ยมชม (Roblox วันที่ 13 วันเดียว) ถ้าไม่มีข้อมูลใช้วันที่เช็คอิน · เข้าร่วม = วันที่สแกนเข้างาน · ปรึกษาพอร์ต = คิวที่ปรึกษาจริง / บัตรคิวที่ออก
+        สมัครล่วงหน้า + สมัครหน้างาน + สมัครจากสำนักพัฒ = ทั้งหมด (แต่ละคนอยู่ในกลุ่มเดียว) · Roblox เป็นอีกงาน (ไม่มีการปรึกษาพอร์ต) นักเรียนหนึ่งคนเข้าร่วมได้ทั้งสองงาน จึงนับซ้อนกันได้และไม่นับ Roblox เป็นแถวรวมในยอดทั้งหมด · สมัคร = นับตามวันที่เลือกมาเยี่ยมชม (Roblox วันที่ 13 วันเดียว) ถ้าไม่มีข้อมูลใช้วันที่เช็คอิน · เข้าร่วม = วันที่สแกนเข้างาน (Roblox = สแกนเข้างาน Roblox) · ปรึกษาพอร์ต = จำนวนคิวที่ปรึกษาจริง (นับตามวันของบัตรคิว)
       </p>
     </section>
   );
