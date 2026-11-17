@@ -1,54 +1,49 @@
 import { analyzeFeedback } from "@/lib/feedback";
 
-const PREVIEW = 3;
+const PREVIEW = 4;
 
-function Group({ label, total, texts, improve = [], tone }: { label: string; total: number; texts: string[]; improve?: string[]; tone: "orange" | "green" | "gray" }) {
-  const bad = new Set(improve);
-  const dot = tone === "orange" ? "bg-orange-500" : tone === "green" ? "bg-emerald-500" : "bg-slate-400";
-  const shown = texts.slice(0, PREVIEW), more = texts.slice(PREVIEW);
-  const li = (t: string, i: number) => (
+function Block({ title, tone, items }: { title: string; tone: "bad" | "good"; items: { text: string; tag?: string }[] }) {
+  const c = tone === "bad" ? { box: "border-orange-200 bg-orange-50/50", head: "text-orange-700", dot: "bg-orange-500" } : { box: "border-emerald-200 bg-emerald-50/50", head: "text-emerald-700", dot: "bg-emerald-500" };
+  const li = (x: { text: string; tag?: string }, i: number) => (
     <li key={i} className="flex gap-2 text-[0.8125rem] leading-snug text-body">
-      <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${bad.has(t) ? "bg-orange-500" : dot}`} />
-      <span className={bad.has(t) ? "font-semibold text-orange-800" : ""}>{t}</span>
+      <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${c.dot}`} />
+      <span>{x.text}{x.tag && <span className="ml-1.5 rounded-full bg-white px-2 py-0.5 text-[0.6875rem] font-semibold text-muted">{x.tag}</span>}</span>
     </li>
   );
   return (
-    <li className="rounded-xl border border-line bg-white p-3">
+    <div className={`rounded-xl border p-3.5 ${c.box}`}>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="min-w-0 text-[0.9375rem] font-bold leading-snug">{label}</p>
-        <span className="shrink-0 text-[0.9375rem] font-extrabold tabular-nums">{total} <span className="text-[0.75rem] font-semibold text-muted">ความเห็น</span></span>
+        <p className={`text-[0.9375rem] font-extrabold ${c.head}`}>{title}</p>
+        <span className="text-[1.25rem] font-extrabold tabular-nums">{items.length}<span className="ml-1 text-[0.75rem] font-semibold text-muted">ความเห็น</span></span>
       </div>
-      {texts.length > 0 && (
+      {items.length === 0 ? <p className="mt-2 text-[0.8125rem] text-muted">ไม่มี</p> : (
         <>
-          <ul className="mt-2 space-y-1.5">{shown.map(li)}</ul>
-          {more.length > 0 && (
-            <details className="mt-1.5">
-              <summary className="cursor-pointer list-none text-[0.75rem] font-bold text-brand marker:hidden">ดูอีก {more.length} ความเห็น ▾</summary>
-              <ul className="mt-1.5 space-y-1.5">{more.map((t, i) => li(t, i + PREVIEW))}</ul>
+          <ul className="mt-2.5 space-y-1.5">{items.slice(0, PREVIEW).map(li)}</ul>
+          {items.length > PREVIEW && (
+            <details className="mt-2">
+              <summary className="cursor-pointer list-none text-[0.75rem] font-bold text-brand marker:hidden">ดูอีก {items.length - PREVIEW} ความเห็น ▾</summary>
+              <ul className="mt-2 space-y-1.5">{items.slice(PREVIEW).map((x, i) => li(x, i + PREVIEW))}</ul>
             </details>
           )}
         </>
       )}
-    </li>
+    </div>
   );
 }
 
 /**
- * สรุปความเห็นแบบข้อความ: แสดงจำนวนความเห็นทั้งหมด แล้วจัดกลุ่มตามประเด็น
- * แต่ละกลุ่มมีจำนวน + ประเด็นที่คนพูด (ข้อความจริง ไม่ซ้ำกัน) · ข้อความสีส้ม = เป็นข้อเสนอแนะ/ปัญหา
+ * สรุปความเห็นแบบข้อความ: แบ่งเป็น 2 กลุ่ม — ปัญหา/ควรปรับปรุง และ ชื่นชม (ความเห็นละหนึ่งกลุ่ม ไม่ซ้ำกัน)
+ * ปัญหามีป้ายประเด็นกำกับ (เช่น อาหาร, ห้องน้ำ) เพื่อดูว่าเรื่องอะไร
  */
 export default function FeedbackDigest({ texts }: { texts: string[] }) {
   const f = analyzeFeedback(texts);
   if (f.total === 0) return null;
   return (
     <div className="space-y-3">
-      <p className="text-[0.875rem]"><b className="text-[1.25rem] font-extrabold tabular-nums">{f.total}</b> ความเห็นทั้งหมด · จัดกลุ่มตามประเด็น</p>
-      <ul className="space-y-2">
-        {f.topics.map((t) => <Group key={t.key} label={t.label} total={t.total} texts={t.examples} improve={t.improveTexts} tone={t.improve > 0 ? "orange" : "green"} />)}
-        {f.other.length > 0 && <Group label="ประเด็นอื่น ๆ" total={f.other.length} texts={f.other} tone="gray" />}
-        {f.generic > 0 && <Group label="คำชมทั่วไป" total={f.generic} texts={f.genericTexts} tone="gray" />}
-      </ul>
-      <p className="text-[0.75rem] text-muted">ข้อความ<span className="font-semibold text-orange-700">สีส้ม</span>คือข้อเสนอแนะ/ปัญหา · หนึ่งความเห็นอาจอยู่หลายประเด็นพร้อมกัน จึงรวมแต่ละกลุ่มแล้วอาจมากกว่าจำนวนทั้งหมด</p>
+      <p className="text-[0.875rem]"><b className="text-[1.25rem] font-extrabold tabular-nums">{f.total}</b> ความเห็นทั้งหมด{f.none > 0 && <span className="text-muted"> · ตอบว่า “ไม่มี” {f.none} คน (ไม่นับในสองกลุ่มด้านล่าง)</span>}</p>
+      <Block title="ปัญหา / ควรปรับปรุง" tone="bad" items={f.problems.map((p) => ({ text: p.text, tag: p.topics.slice(0, 2).join(" · ") || undefined }))} />
+      <Block title="ชื่นชม" tone="good" items={f.praises.map((text) => ({ text }))} />
+      <p className="text-[0.75rem] text-muted">ระบบแบ่งอัตโนมัติจากคำในข้อความ ความเห็นที่เป็นกลางหรือคำชมทั่วไปรวมอยู่ในกลุ่มชื่นชม</p>
     </div>
   );
 }

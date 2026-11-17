@@ -21,7 +21,14 @@ export const TOPICS: Topic[] = [
 ];
 
 // คำที่บอกว่าเป็นข้อเสนอแนะ/ปัญหา (ไม่ใช่คำชมล้วน)
-const IMPROVE = ["ควร", "อยากให้", "น่าจะ", "ขอให้", "ปรับปรุง", "เพิ่ม", "ไม่พอ", "ไม่ค่อย", "ไม่ชัด", "ไม่สะดวก", "ไม่มี", "ไม่เจอ", "ไม่เห็น", "ไม่ได้", "น้อย", "ช้า", "นาน", "แน่น", "ร้อน", "แย่", "สับสน", "ยาก", "แคบ", "ไกล", "เบา", "ดับ", "ขาด", "หมด", "ติดขัด", "ปัญหา", "ลำบาก", "ผิดหวัง", "เสียดาย"];
+// "ยาก" ตรวจแยก (ต้องไม่ใช่ส่วนของ "อยาก") — ดู isImprove
+const IMPROVE = ["ควร", "อยากให้", "น่าจะ", "ขอให้", "ปรับปรุง", "เพิ่ม", "ไม่พอ", "ไม่ค่อย", "ไม่ชัด", "ไม่สะดวก", "ไม่มี", "ไม่เจอ", "ไม่เห็น", "ไม่ได้", "น้อย", "ช้า", "นาน", "แน่น", "ร้อน", "แย่", "สับสน", "แคบ", "ไกล", "เบา", "ดับ", "ขาด", "หมด", "ติดขัด", "ปัญหา", "ลำบาก", "ผิดหวัง", "เสียดาย"];
+
+// วลีที่มีคำเตือนซ่อนอยู่แต่ไม่ใช่ปัญหา (เช่น "สนุกสนาน" มี "นาน", "เล็กน้อย" มี "น้อย", "ชอบหมด" มี "หมด")
+const BENIGN = /สนุกสนาน|เล็กน้อย|มานาน|(?:ชอบ|ดี|ประทับใจ|ถูกใจ|รัก|สนุก|ชื่นชอบ)หมด|เพิ่มขึ้น|เพิ่มเติม|ศึกษาเพิ่ม|น่าจะได้ใช้|ไม่มีเหตุผล/g;
+const isImprove = (raw: string) => { const low = raw.replace(BENIGN, " "); return IMPROVE.some((w) => low.includes(w)) || /(?<!อ)ยาก/.test(low); };
+// ตอบว่า "ไม่มี" (ไม่มีข้อเสนอ) เช่น "ไม่มี" "ไม่มีค่ะ" "ไม่มี สนุกมาก" — ต่างจาก "ไม่มีที่นั่ง" ที่เป็นปัญหา
+const NONE_RE = /^ไม่มี(?:ค่ะ|ครับ|คับ|คะ|ค่า+|น้า+|นะ|จ้า)*(?:\s+|$)/;
 
 // คำชมทั่วไป: ถ้าตัดคำเหล่านี้ออกแล้วไม่เหลือเนื้อหา = คำชมทั่วไป
 const PRAISE = ["ดีมาก", "ดีค่ะ", "ดีครับ", "ดีเยี่ยม", "เยี่ยมมาก", "เยี่ยม", "สุดยอด", "สนุกมาก", "สนุกค่ะ", "สนุกครับ", "สนุก", "ชอบมาก", "ชอบ", "ประทับใจ", "ขอบคุณ", "ขอบใจ", "ดีที่สุด", "ดี", "เก่ง", "เจ๋ง", "โอเค", "ok", "สวย", "น่ารัก", "ครับ", "ค่ะ", "คะ", "นะคะ", "นะครับ", "นะ", "จ้า", "จ้ะ", "มากๆ", "มาก", "ๆ", "งาน", "ทุกอย่าง", "ทั้งหมด", "เลย", "มากที่สุด", "ที่สุด", "good", "great", "nice", "best"];
@@ -29,11 +36,14 @@ const PRAISE = ["ดีมาก", "ดีค่ะ", "ดีครับ", "ด
 export type Topical = { key: string; label: string; total: number; improve: number; examples: string[]; improveTexts: string[] };
 export type FeedbackSummary = {
   total: number;
+  none: number; // ตอบว่า "ไม่มี" (ไม่มีข้อเสนอแนะ)
   generic: number; // คำชมทั่วไปที่ไม่มีสาระ
   useful: number; // ความเห็นที่มีสาระ
   topics: Topical[]; // เรียงจากประเด็นที่มีข้อเสนอแนะ/ปัญหาเยอะสุด
   other: string[]; // ความเห็นที่มีสาระแต่ไม่เข้าประเด็นใดเลย (ทั้งหมด)
   genericTexts: string[]; // คำชมทั่วไป
+  problems: { text: string; topics: string[] }[]; // ปัญหา/ควรปรับปรุง (ความเห็นละหนึ่งรายการ)
+  praises: string[]; // ชื่นชมและความเห็นอื่นที่ไม่ใช่ปัญหา
 };
 
 const clean = (s: string) => s.replace(/[\p{P}\p{S}\s\d]+/gu, " ").trim();
@@ -50,30 +60,38 @@ export function analyzeFeedback(raw: string[]): FeedbackSummary {
   const topics = new Map<string, Topical>();
   const other: string[] = [];
   const genericTexts: string[] = [];
-  let generic = 0;
+  const problems: { text: string; topics: string[] }[] = [];
+  const praises: string[] = [];
+  let generic = 0, none = 0;
 
-  for (const text of texts) {
-    if (isGeneric(text)) { generic++; genericTexts.push(text); continue; }
+  for (const rawText of texts) {
+    let text = rawText;
+    const m = text.match(NONE_RE);
+    if (m) { text = text.slice(m[0].length).trim(); if (!text) { none++; continue; } }
+    if (isGeneric(text)) { generic++; genericTexts.push(text); praises.push(text); continue; }
     const low = text.toLowerCase();
-    const isImprove = IMPROVE.some((w) => low.includes(w));
+    const improve = isImprove(low);
     let matched = false;
+    const hit: string[] = [];
     for (const t of TOPICS) {
       // "ห้องน้ำ" มีคำว่า "น้ำ" อยู่ด้วย: ตัดออกก่อนตรวจหมวดอาหาร กันนับซ้ำผิดหมวด
       const hay = t.key === "food" ? low.split("ห้องน้ำ").join(" ") : low;
       if (!t.words.some((w) => hay.includes(w))) continue;
       matched = true;
+      hit.push(t.label);
       const cur = topics.get(t.key) ?? { key: t.key, label: t.label, total: 0, improve: 0, examples: [], improveTexts: [] };
       cur.total++;
-      if (isImprove) { cur.improve++; cur.improveTexts.push(text); }
+      if (improve) { cur.improve++; cur.improveTexts.push(text); }
       cur.examples.push(text);
       topics.set(t.key, cur);
     }
     if (!matched) other.push(text);
+    if (improve) problems.push({ text, topics: hit }); else praises.push(text);
   }
 
   // ทุกความเห็นของประเด็น (ไม่ซ้ำ) ข้อเสนอแนะ/ปัญหามาก่อน
-  const list = [...topics.values()].map((t) => ({ ...t, examples: [...new Set(t.examples)].sort((a, b) => Number(IMPROVE.some((w) => b.toLowerCase().includes(w))) - Number(IMPROVE.some((w) => a.toLowerCase().includes(w)))) }));
+  const list = [...topics.values()].map((t) => ({ ...t, examples: [...new Set(t.examples)].sort((a, b) => Number(isImprove(b.toLowerCase())) - Number(isImprove(a.toLowerCase()))) }));
   list.sort((a, b) => b.improve - a.improve || b.total - a.total);
 
-  return { total: texts.length, generic, useful: texts.length - generic, topics: list, other: [...new Set(other)], genericTexts: [...new Set(genericTexts)] };
+  return { total: texts.length, none, generic, useful: texts.length - generic - none, topics: list, other: [...new Set(other)], genericTexts: [...new Set(genericTexts)], problems, praises: [...new Set(praises)] };
 }
