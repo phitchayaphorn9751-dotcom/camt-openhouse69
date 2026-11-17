@@ -103,6 +103,12 @@ export function RegistrationSection({ s, d }: { s: DashboardStats; d: DashDetail
   );
 }
 
+const GROUPS: { k: "issued" | "done" | "cancelled"; label: string; tint: string }[] = [
+  { k: "issued", label: "บัตรคิวที่ออก", tint: "bg-sky-50 text-sky-800" },
+  { k: "done", label: "ปรึกษาจริง", tint: "bg-emerald-50 text-emerald-800" },
+  { k: "cancelled", label: "ยกเลิกคิว", tint: "bg-red-50 text-red-700" },
+];
+
 /** 2. ปรึกษา Portfolio */
 export function PortfolioSection({ s, d }: { s: DashboardStats; d: DashDetail }) {
   const q = d.queue;
@@ -110,14 +116,36 @@ export function PortfolioSection({ s, d }: { s: DashboardStats; d: DashDetail })
   return (
     <Section id="portfolio" no={2} title="ปรึกษา Portfolio (Portfolio Clinic)" sub="บัตรคิวที่ออก การปรึกษาจริง และการยกเลิก แยกตามสาขา">
       <Tiles>
-        <Tile label="บัตรคิวที่ออก" value={n(issued)} sub={Object.keys(q.byDay).sort().map((k) => `${dayText(k)} ${n(q.byDay[k])}`).join(" · ")} />
-        <Tile label="ปรึกษาจริง" value={n(s.queue.done)} sub={`${pct(s.queue.done, issued)}% ของบัตรคิว`} color="#059669" />
-        <Tile label="ยกเลิกคิว" value={n(s.queue.cancelled)} sub={s.queue.active ? `ค้างสถานะรอเรียก ${n(s.queue.active)} ใบ` : "ไม่มีคิวค้าง"} color="#b91c1c" />
+        <Tile label="บัตรคิวที่ออก" value={n(issued)} sub={q.days.map((k) => `${dayText(k)} ${n(q.dayTotals[k].issued)}`).join(" · ")} />
+        <Tile label="ปรึกษาจริง" value={n(s.queue.done)} sub={`${q.days.map((k) => `${dayText(k)} ${n(q.dayTotals[k].done)}`).join(" · ")} · ${pct(s.queue.done, issued)}% ของบัตรคิว`} color="#059669" />
+        <Tile label="ยกเลิกคิว" value={n(s.queue.cancelled)} sub={`${q.days.map((k) => `${dayText(k)} ${n(q.dayTotals[k].cancelled)}`).join(" · ")}${s.queue.active ? ` · ค้างรอเรียก ${n(s.queue.active)} ใบ` : ""}`} color="#b91c1c" />
         <Tile label="เวลาปรึกษาเฉลี่ย" value={q.avgMin == null ? "—" : `${q.avgMin.toFixed(1)} นาที`} sub={`เกิน 10 นาที ${n(q.overTen)} จาก ${n(q.done)} คิว`} />
       </Tiles>
-      <Table head={["สาขา", "บัตรคิวที่ออก", "ปรึกษาจริง", "ยกเลิกคิว"]}
-        rows={q.branches.map((b) => [<span key={b.id}><b>{b.id}</b> <span className="text-[0.75rem] text-muted">{b.name}</span></span>, n(b.issued), n(b.done), n(b.cancelled)])}
-        total={["รวม", n(issued), n(s.queue.done), n(s.queue.cancelled)]} />
+      <div className="overflow-x-auto rounded-xl border border-line">
+        <table className="w-full min-w-[30rem] border-collapse text-[0.875rem]">
+          <thead>
+            <tr className="bg-surface-2 text-[0.8125rem] text-muted">
+              <th rowSpan={2} className="px-3 py-2 text-left align-bottom font-bold">สาขา</th>
+              {GROUPS.map((g) => <th key={g.k} colSpan={q.days.length} className={`border-l-2 border-line px-3 py-1.5 text-center font-extrabold ${g.tint}`}>{g.label}</th>)}
+            </tr>
+            <tr className="bg-surface-2 text-[0.8125rem] text-muted">
+              {GROUPS.flatMap((g) => q.days.map((d, i) => <th key={g.k + d} className={`${i === 0 ? "border-l-2" : "border-l"} border-line px-3 py-1.5 text-right font-semibold`}>{dayText(d)}</th>))}
+            </tr>
+          </thead>
+          <tbody>
+            {q.branches.map((b) => (
+              <tr key={b.id} className="border-t border-line">
+                <td className="px-3 py-2"><b>{b.id}</b> <span className="text-[0.75rem] text-muted">{b.name}</span></td>
+                {GROUPS.flatMap((g) => q.days.map((d, i) => <td key={g.k + d} className={`${i === 0 ? "border-l-2" : "border-l"} border-line px-3 py-2 text-right tabular-nums`}>{n(b.byDay[d][g.k])}</td>))}
+              </tr>
+            ))}
+            <tr className="border-t border-line bg-orange-50/60 font-extrabold">
+              <td className="px-3 py-2">รวม</td>
+              {GROUPS.flatMap((g) => q.days.map((d, i) => <td key={g.k + d} className={`${i === 0 ? "border-l-2" : "border-l"} border-line px-3 py-2 text-right tabular-nums`}>{n(q.dayTotals[d][g.k])}</td>))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <p className="text-[0.75rem] text-muted">นับเป็นบัตรคิว ไม่ใช่จำนวนคนไม่ซ้ำ · ยกเลิกคิว รวมคิวที่น้องยกเลิกเองและคิวที่เรียกแล้วแต่ไม่ไปที่โต๊ะ</p>
     </Section>
   );

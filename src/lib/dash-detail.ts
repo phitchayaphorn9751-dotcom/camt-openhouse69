@@ -7,7 +7,7 @@ export type Bar = { label: string; n: number };
 export type DashDetail = {
   slots: Bar[]; levels: Bar[]; provinces: Bar[]; schools: Bar[];
   hours: Record<string, Bar[]>; // วัน -> ชั่วโมง -> จำนวนเช็คอิน
-  queue: { branches: { id: string; name: string; issued: number; done: number; cancelled: number }[]; avgMin: number | null; overTen: number; done: number; byDay: Record<string, number> };
+  queue: { days: string[]; branches: { id: string; name: string; issued: number; done: number; cancelled: number; byDay: Record<string, { issued: number; done: number; cancelled: number }> }[]; dayTotals: Record<string, { issued: number; done: number; cancelled: number }>; avgMin: number | null; overTen: number; done: number; byDay: Record<string, number> };
   prizes: { days: { day: string; stock: number; won: number }[]; items: { label: string; day: string | null; stock: number | null; won: number; left: number | null }[]; soldOut: number };
 };
 
@@ -55,10 +55,13 @@ export async function getDashDetail(): Promise<DashDetail> {
 
   type T = { branch: string; status: string; event_date: string; started_at: string | null; finished_at: string | null };
   const tickets = (tk.data ?? []) as T[];
+  const qDays = [...new Set(["2026-11-12", "2026-11-13", ...tickets.map((x) => x.event_date)])].sort();
+  const cnt = (xs: T[]) => ({ issued: xs.length, done: xs.filter((x) => x.status === "done").length, cancelled: xs.filter((x) => x.status === "cancelled" || x.status === "skipped").length });
   const branches = BRANCHES.map((b) => {
     const t = tickets.filter((x) => x.branch === b.id);
-    return { id: b.id as string, name: b.name as string, issued: t.length, done: t.filter((x) => x.status === "done").length, cancelled: t.filter((x) => x.status === "cancelled" || x.status === "skipped").length };
+    return { id: b.id as string, name: b.name as string, ...cnt(t), byDay: Object.fromEntries(qDays.map((d) => [d, cnt(t.filter((x) => x.event_date === d))])) };
   });
+  const dayTotals = Object.fromEntries(qDays.map((d) => [d, cnt(tickets.filter((x) => x.event_date === d))]));
   const secs = tickets.filter((x) => x.status === "done").map((x) => (Date.parse(x.finished_at ?? "") - Date.parse(x.started_at ?? "")) / 1000).filter((x) => Number.isFinite(x) && x >= 0);
   const byDay: Record<string, number> = {};
   for (const x of tickets) byDay[x.event_date] = (byDay[x.event_date] ?? 0) + 1;
@@ -67,7 +70,7 @@ export async function getDashDetail(): Promise<DashDetail> {
   for (const p of prizes) { const k = p.day ?? "ทุกวัน"; const c = dayMap.get(k) ?? { stock: 0, won: 0 }; c.stock += p.stock ?? 0; c.won += p.won; dayMap.set(k, c); }
   return {
     slots: slotBars, levels, provinces: top(prov, 10), schools: top(school, 8), hours: hoursOut,
-    queue: { branches, avgMin: secs.length ? secs.reduce((a, b) => a + b, 0) / secs.length / 60 : null, overTen: secs.filter((x) => x > 600).length, done: secs.length, byDay },
+    queue: { days: qDays, branches, dayTotals, avgMin: secs.length ? secs.reduce((a, b) => a + b, 0) / secs.length / 60 : null, overTen: secs.filter((x) => x > 600).length, done: secs.length, byDay },
     prizes: {
       days: [...dayMap.entries()].sort().map(([day, v]) => ({ day, ...v })),
       items: prizes.filter((p) => p.won > 0 || p.active).sort((a, b) => b.won - a.won).map((p) => ({ label: p.label, day: p.day, stock: p.stock, won: p.won, left: p.stock == null ? null : remaining(p) })),
