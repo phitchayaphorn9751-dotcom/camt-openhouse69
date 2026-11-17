@@ -1,5 +1,5 @@
 import Link from "next/link";
-import FeedbackDigest from "@/components/admin/FeedbackDigest";
+import FeedbackDigest, { ReasonDigest } from "@/components/admin/FeedbackDigest";
 import type { Question, Survey } from "@/lib/survey";
 
 type Answers = Record<string, unknown>;
@@ -55,7 +55,7 @@ function QuestionDigest({ q, i, answers }: { q: Question; i: number; answers: An
   return (
     <li className={box}>
       {head}
-      <FeedbackDigest texts={vals.map(String)} />
+      {q.id === "q_fav_why" || /เหตุผล/.test(q.label) ? <ReasonDigest texts={vals.map(String)} /> : <FeedbackDigest texts={vals.map(String)} />}
     </li>
   );
 }

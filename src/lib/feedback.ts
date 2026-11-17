@@ -114,3 +114,36 @@ export function topWords(texts: string[], max = 10, min = 1): { word: string; n:
   }
   return [...count.entries()].filter(([, n]) => n >= min).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, max).map(([word, n]) => ({ word, n }));
 }
+
+// กลุ่มคำสำหรับ "เหตุผลที่ประทับใจ" — ความเห็นหนึ่งข้ออยู่ได้หลายกลุ่ม · แต่ละคำเป็นชุดตัวสะกด (ตัวแรก = คำที่แสดง)
+export const REASON_THEMES: { key: string; label: string; words: string[][] }[] = [
+  { key: "fun", label: "สนุก / ไม่น่าเบื่อ", words: [["สนุก", "สนึก", "ม่วน", "สนุกสนาน"], ["เพลิน"], ["ไม่น่าเบื่อ"], ["ตื่นเต้น"], ["เริ่ด"], ["ทันสมัย"]] },
+  { key: "senior", label: "รุ่นพี่ / ทีมงาน น่ารัก เป็นกันเอง", words: [["พี่"], ["น่ารัก"], ["ใจดี"], ["เป็นกันเอง"], ["เฟรนลี่", "เฟลนลี่", "friendly"], ["เป็นมิตร"], ["สต้าฟ", "สตาฟ", "staff", "ทีมงาน"], ["อาจารย์"], ["ใส่ใจ"], ["ประธาน"]] },
+  { key: "game", label: "เกม / VR / ได้ลองเล่น", words: [["เกม"], ["เล่น"], ["vr", "วีอาร์"], ["ลอง", "ทดลอง", "สัมผัส"], ["roblox", "โรบล็อก"], ["steam"]] },
+  { key: "art", label: "แอนิเมชัน / ศิลปะ / 3D / คอสเพลย์", words: [["แอนิเมชัน", "อนิเมชั่น", "แอนนิเมชัน", "อนิเมะ", "animation"], ["3d", "2d"], ["วาด", "ศิลป"], ["คอส"], ["ปริ้น"], ["โมเดล"], ["ผลงาน"]] },
+  { key: "learn", label: "ได้ความรู้ / คำแนะนำ / ข้อมูล", words: [["ความรู้", "ได้รู้", "ตื้นรู้"], ["เรียนรู้"], ["แนะนำ", "ให้คำ"], ["ข้อมูล"], ["สอบถาม"], ["เข้าใจ", "อธิบาย"], ["แลกเปลี่ยน"], ["ประสบการณ์"]] },
+  { key: "interest", label: "ตรงกับความสนใจ / อนาคต / แรงบันดาลใจ", words: [["สนใจ"], ["ตรงสาย", "ตรงกับ", "ตรงตาม", "ชอบสาย", "ชอบแนวนี้"], ["ต่อยอด"], ["อนาคต"], ["คณะ"], ["สาขา"], ["แรงบันดาลใจ"], ["สร้างสรรค์"], ["อยากเข้า", "อยากเรียน"]] },
+  { key: "activity", label: "กิจกรรม / บูธ / ของแจก", words: [["กิจกรรม"], ["บูธ", "บูท"], ["ฐาน"], ["ขนม"], ["ของแจก", "ของรางวัล", "รางวัล"]] },
+];
+
+/** ความเห็นที่ไม่ใช่คำตอบจริง เช่น "-" "." "ไม่ทราบ" */
+const isBlankAnswer = (t: string) => !/[\p{L}\p{N}]/u.test(t) || /^(ไม่ทราบ|ไม่รู้|ไม่มี)[\s.]*$/.test(t.trim());
+
+export function analyzeReasons(raw: string[]): { total: number; blank: number; groups: { key: string; label: string; texts: string[]; words: { word: string; n: number }[] }[]; other: string[] } {
+  const texts = raw.map((t) => t.trim()).filter(Boolean);
+  const valid = texts.filter((t) => !isBlankAnswer(t));
+  const buckets = new Map<string, string[]>();
+  const other: string[] = [];
+  for (const t of valid) {
+    const low = t.toLowerCase();
+    const hit = REASON_THEMES.filter((th) => th.words.some((v) => v.some((w) => low.includes(w))));
+    if (hit.length === 0) { other.push(t); continue; }
+    for (const th of hit) (buckets.get(th.key) ?? buckets.set(th.key, []).get(th.key)!).push(t);
+  }
+  const groups = REASON_THEMES.filter((th) => buckets.has(th.key)).map((th) => {
+    const ts = [...new Set(buckets.get(th.key)!)];
+    const words = th.words.map((v) => ({ word: v[0], n: ts.filter((t) => v.some((w) => t.toLowerCase().includes(w))).length })).filter((w) => w.n > 0).sort((a, b) => b.n - a.n).slice(0, 8);
+    return { key: th.key, label: th.label, texts: ts, words };
+  }).sort((a, b) => b.texts.length - a.texts.length);
+  return { total: valid.length, blank: texts.length - valid.length, groups, other: [...new Set(other)] };
+}
