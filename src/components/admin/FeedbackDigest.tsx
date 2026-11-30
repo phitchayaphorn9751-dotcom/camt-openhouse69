@@ -2,7 +2,10 @@ import { analyzeFeedback, analyzeReasons } from "@/lib/feedback";
 
 const PREVIEW = 4;
 
-function Block({ title, tone, items }: { title: string; tone: "bad" | "good"; items: { text: string; tag?: string }[] }) {
+/** รวมคำตอบที่เหมือนกันเป็นบรรทัดเดียว เช่น "ดี (×7)" — จำนวนที่แสดงยังนับทุกคน */
+const praiseItems = (xs: string[]) => { const m = new Map<string, number>(); for (const t of xs) m.set(t, (m.get(t) ?? 0) + 1); return [...m.entries()].map(([text, n]) => ({ text: n > 1 ? `${text} (×${n})` : text })); };
+
+function Block({ title, tone, items, total }: { title: string; tone: "bad" | "good"; items: { text: string; tag?: string }[]; total?: number }) {
   const c = tone === "bad" ? { box: "border-orange-200 bg-orange-50/50", head: "text-orange-700", dot: "bg-orange-500" } : { box: "border-emerald-200 bg-emerald-50/50", head: "text-emerald-700", dot: "bg-emerald-500" };
   const li = (x: { text: string; tag?: string }, i: number) => (
     <li key={i} className="flex gap-2 text-[0.8125rem] leading-snug text-body">
@@ -14,7 +17,7 @@ function Block({ title, tone, items }: { title: string; tone: "bad" | "good"; it
     <div className={`rounded-xl border p-3.5 ${c.box}`}>
       <div className="flex items-baseline justify-between gap-3">
         <p className={`text-[0.9375rem] font-extrabold ${c.head}`}>{title}</p>
-        <span className="text-[1.25rem] font-extrabold tabular-nums">{items.length}<span className="ml-1 text-[0.75rem] font-semibold text-muted">ความเห็น</span></span>
+        <span className="text-[1.25rem] font-extrabold tabular-nums">{total ?? items.length}<span className="ml-1 text-[0.75rem] font-semibold text-muted">ความเห็น</span></span>
       </div>
       {items.length === 0 ? <p className="mt-2 text-[0.8125rem] text-muted">ไม่มี</p> : (
         <>
@@ -42,7 +45,7 @@ export default function FeedbackDigest({ texts }: { texts: string[] }) {
     <div className="space-y-3">
       <p className="text-[0.875rem]"><b className="text-[1.25rem] font-extrabold tabular-nums">{f.total}</b> ความเห็นทั้งหมด{f.none > 0 && <span className="text-muted"> · ตอบว่า “ไม่มี” {f.none} คน (ไม่นับในสองกลุ่มด้านล่าง)</span>}</p>
       <Block title="ปัญหา / ควรปรับปรุง" tone="bad" items={f.problems.map((p) => ({ text: p.text, tag: p.topics.slice(0, 2).join(" · ") || undefined }))} />
-      <Block title="ชื่นชม" tone="good" items={f.praises.map((text) => ({ text }))} />
+      <Block title="ชื่นชม" tone="good" items={praiseItems(f.praises)} total={f.praises.length} />
       <p className="text-[0.75rem] text-muted">ระบบแบ่งอัตโนมัติจากคำในข้อความ ความเห็นที่เป็นกลางหรือคำชมทั่วไปรวมอยู่ในกลุ่มชื่นชม</p>
     </div>
   );

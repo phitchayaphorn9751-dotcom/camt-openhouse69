@@ -28,6 +28,8 @@ const IMPROVE = ["ควร", "อยากให้", "น่าจะ", "ข�
 const BENIGN = /สนุกสนาน|เล็กน้อย|มานาน|(?:ชอบ|ดี|ประทับใจ|ถูกใจ|รัก|สนุก|ชื่นชอบ)หมด|เพิ่มขึ้น|เพิ่มเติม|ศึกษาเพิ่ม|น่าจะได้ใช้|ไม่มีเหตุผล/g;
 const isImprove = (raw: string) => { const low = raw.replace(BENIGN, " "); return IMPROVE.some((w) => low.includes(w)) || /(?<!อ)ยาก/.test(low); };
 // ตอบว่า "ไม่มี" (ไม่มีข้อเสนอ) เช่น "ไม่มี" "ไม่มีค่ะ" "ไม่มี สนุกมาก" — ต่างจาก "ไม่มีที่นั่ง" ที่เป็นปัญหา
+// ตอบเป็นเครื่องหมาย (- . …) หรือ No / ไม่รู้ / ไม่ทราบ = ไม่ได้ให้ความเห็น นับรวมกับ "ไม่มี"
+const isNoAnswer = (t: string) => !/[\p{L}\p{N}]/u.test(t) || /^(?:no|none|nope|nothing|n\/a|na|ไม่รู้|ไม่ทราบ)[\s.!]*$/i.test(t.trim());
 const NONE_RE = /^ไม่มี(?:ค่ะ|ครับ|คับ|คะ|ค่า+|น้า+|นะ|จ้า)*(?:\s+|$)/;
 
 // คำชมทั่วไป: ถ้าตัดคำเหล่านี้ออกแล้วไม่เหลือเนื้อหา = คำชมทั่วไป
@@ -66,6 +68,7 @@ export function analyzeFeedback(raw: string[]): FeedbackSummary {
 
   for (const rawText of texts) {
     let text = rawText;
+    if (isNoAnswer(text)) { none++; continue; }
     const m = text.match(NONE_RE);
     if (m) { text = text.slice(m[0].length).trim(); if (!text) { none++; continue; } }
     if (isGeneric(text)) { generic++; genericTexts.push(text); praises.push(text); continue; }
@@ -93,7 +96,7 @@ export function analyzeFeedback(raw: string[]): FeedbackSummary {
   const list = [...topics.values()].map((t) => ({ ...t, examples: [...new Set(t.examples)].sort((a, b) => Number(isImprove(b.toLowerCase())) - Number(isImprove(a.toLowerCase()))) }));
   list.sort((a, b) => b.improve - a.improve || b.total - a.total);
 
-  return { total: texts.length, none, generic, useful: texts.length - generic - none, topics: list, other: [...new Set(other)], genericTexts: [...new Set(genericTexts)], problems, praises: [...new Set(praises)] };
+  return { total: texts.length, none, generic, useful: texts.length - generic - none, topics: list, other: [...new Set(other)], genericTexts: [...new Set(genericTexts)], problems, praises };
 }
 
 // คำเชื่อม/คำลงท้ายที่ไม่บอกประเด็น (ใช้ตอนสรุปเป็นคำ)
