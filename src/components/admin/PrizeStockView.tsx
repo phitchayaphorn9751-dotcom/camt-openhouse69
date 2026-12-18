@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import WinnersExport from "@/components/admin/WinnersExport";
 
 type Prize = { id: string; label: string; stock: number | null; won: number; day: string | null; active: boolean };
 type Winner = { id: string; code: string; name: string; school: string | null; prize: string; drawnAt: string; redeemedAt: string | null };
@@ -87,6 +88,7 @@ export default function PrizeStockView() {
 
       <section className="card p-4 md:p-5">
         <h2 className="mb-3 text-[1rem] font-extrabold md:text-lg">ผู้ที่สุ่มได้รางวัล {winners.length ? `(${winners.length})` : ""}</h2>
+        <WinnersExport winners={winners} />
         {winners.length === 0 ? <p className="py-6 text-center text-[0.875rem] text-muted">ยังไม่มีใครสุ่มได้รางวัล</p> : (
           <ul className="max-h-[30rem] divide-y divide-line overflow-y-auto rounded-xl border border-line">
             {winners.map((w) => (

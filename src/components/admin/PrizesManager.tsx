@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import WinnersExport from "@/components/admin/WinnersExport";
 import Icon from "@/components/admin/Icon";
 import { confirmDialog, notify } from "@/lib/toast";
 
@@ -262,6 +263,7 @@ export default function PrizesManager() {
 
       <section className="card p-4 md:p-5">
         <h2 className="mb-3 text-[1rem] font-extrabold md:text-lg">ผู้ที่สุ่มได้รางวัล {winners.length ? `(${winners.length})` : ""}</h2>
+        <WinnersExport winners={winners} />
         {winners.length ? (
           <ul className="max-h-[35rem] divide-y divide-line overflow-y-auto rounded-xl border border-line">
             {winners.map((w) => (
